@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="TruckTrack.API/TruckTrack.API.csproj" />
+  <Project Path="TruckTrack.Core/TruckTrack.Core.csproj" />
+  <Project Path="TruckTrack.infra/TruckTrack.infra.csproj" />
+</Solution>
