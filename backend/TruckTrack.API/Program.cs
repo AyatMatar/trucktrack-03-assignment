@@ -59,7 +59,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-
+ 
 app.UseHttpsRedirection(); // secure requests http to https
 app.UseAuthorization();
 app.MapControllers();
