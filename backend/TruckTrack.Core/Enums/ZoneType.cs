@@ -2,7 +2,7 @@
 
 public enum ZoneType
 {
-    Customer,
+    Delivery,
     Warehouse,
     Restricted
 }

@@ -6,6 +6,8 @@ public class Zone
 {
     public int Id { get; set; }
 
+    public int? CustomerId { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     public ZoneType Type { get; set; }
