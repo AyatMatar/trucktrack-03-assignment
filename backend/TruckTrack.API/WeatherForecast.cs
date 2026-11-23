@@ -1,4 +1,4 @@
-namespace TruckTrack.API
+ namespace TruckTrack.API
 {
     public class WeatherForecast
     {
@@ -11,3 +11,4 @@ namespace TruckTrack.API
         public string? Summary { get; set; }
     }
 }
+ 
