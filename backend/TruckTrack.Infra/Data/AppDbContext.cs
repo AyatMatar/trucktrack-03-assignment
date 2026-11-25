@@ -46,6 +46,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             entity.HasKey(zone => zone.Id);
             entity.Property(zone => zone.Name).HasMaxLength(150).IsRequired();
+            entity.Property(zone => zone.Type).HasConversion<string>().HasMaxLength(50);
             entity.HasOne<Customer>().WithMany().HasForeignKey(zone => zone.CustomerId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
@@ -57,6 +58,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(truck => truck.Model).HasMaxLength(100).IsRequired();
             entity.Property(truck => truck.CapacityTons).HasPrecision(8, 2);
             entity.Property(truck => truck.PhotoUrl).HasMaxLength(500).IsRequired();
+            entity.Property(truck => truck.Status).HasConversion<string>().HasMaxLength(50);
             entity.HasIndex(truck => truck.PlateNumber).IsUnique();
         });
 
@@ -69,6 +71,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(trip => trip.CustomerEmail).HasMaxLength(256).IsRequired();
             entity.Property(trip => trip.TrackingToken).HasMaxLength(100).IsRequired();
             entity.Property(trip => trip.CancelReason).HasMaxLength(500);
+            entity.Property(trip => trip.Status).HasConversion<string>().HasMaxLength(50);
             entity.HasIndex(trip => trip.Reference).IsUnique();
             entity.HasIndex(trip => trip.TrackingToken).IsUnique();
             entity.HasOne<Customer>().WithMany().HasForeignKey(trip => trip.CustomerId)
@@ -112,6 +115,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.HasKey(alert => alert.Id);
             entity.Property(alert => alert.Message).HasMaxLength(500).IsRequired();
             entity.Property(alert => alert.ResolutionNote).HasMaxLength(500);
+            entity.Property(alert => alert.Type).HasConversion<string>().HasMaxLength(50);
+            entity.Property(alert => alert.Status).HasConversion<string>().HasMaxLength(50);
             entity.Property(alert => alert.CreatedAt)
                 .HasColumnType("timestamp with time zone")
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
