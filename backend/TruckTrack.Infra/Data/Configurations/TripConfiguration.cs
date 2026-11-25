@@ -31,6 +31,8 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
             .IsRequired();
 
         builder.Property(t => t.Status)
+            .HasConversion<string>()
+            .HasMaxLength(64)
             .HasDefaultValue(TripStatus.Planned)
             .IsRequired();
 
