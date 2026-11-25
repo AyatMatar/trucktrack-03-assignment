@@ -12,8 +12,8 @@ using TruckTrack.Infra.Data;
 namespace TruckTrack.Infra.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261125190210_InititalCreate")]
-    partial class InititalCreate
+    [Migration("20261125195652_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
