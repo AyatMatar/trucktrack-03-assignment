@@ -20,6 +20,7 @@ namespace TruckTrack.Infra.Data.Configurations
             builder.Property(a=>a.Status).HasConversion<string>().HasMaxLength(64).IsRequired();
             builder.Property(a=>a.CreatedAt).IsRequired();
             builder.HasOne<User>().WithMany().HasForeignKey(a => a.HandledById).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne<Trip>().WithMany().HasForeignKey(a => a.TripId).OnDelete(DeleteBehavior.Restrict);
             builder.Property(a => a.ResolutionNote).HasMaxLength(500);
 
                

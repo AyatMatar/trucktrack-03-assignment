@@ -16,7 +16,7 @@ namespace TruckTrack.Infra.Data.Configurations
             builder.Property(t => t.Model).HasMaxLength(128).IsRequired();
             builder.Property(t => t.CapacityTons).HasPrecision(10, 2).IsRequired();
             builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(64).IsRequired();
-            builder.Property(t => t.PhotoUrl).HasMaxLength(500).IsRequired();
+            builder.Property(t => t.PhotoUrl).HasMaxLength(500);
 
 
         }
