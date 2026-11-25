@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using TruckTrack.Core.Entities;
 using TruckTrack.Core.Enums;
@@ -10,58 +8,81 @@ public static class DatabaseSeeder
 {
     private const string DemoPassword = "Demo123!";
 
-    public static async Task SeedAsync(AppDbContext dbContext, CancellationToken cancellationToken = default)
+    public static void Seed(DbContext context)
     {
-        await dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        if (!context.Set<Role>().Any())
+        {
+            context.Set<Role>().AddRange(
+                new Role { Name = RoleNames.Admin },
+                new Role { Name = RoleNames.Dispatcher },
+                new Role { Name = RoleNames.Driver }
+            );
+            context.SaveChanges();
+        }
 
-        if (await dbContext.Users.AnyAsync(cancellationToken))
+        if (context.Set<User>().Any())
         {
             return;
         }
 
-        var users = CreateUsers();
+        var adminRoleId = context.Set<Role>().First(role => role.Name == RoleNames.Admin).Id;
+        var dispatcherRoleId = context.Set<Role>().First(role => role.Name == RoleNames.Dispatcher).Id;
+        var driverRoleId = context.Set<Role>().First(role => role.Name == RoleNames.Driver).Id;
+        var passwordHash = BCrypt.Net.BCrypt.HashPassword(DemoPassword);
+
+        var users = CreateUsers(adminRoleId, dispatcherRoleId, driverRoleId, passwordHash);
         var customers = CreateCustomers();
         var trucks = CreateTrucks();
-        var zones = CreateZones();
+
+        context.Set<User>().AddRange(users);
+        context.Set<Customer>().AddRange(customers);
+        context.Set<Truck>().AddRange(trucks);
+        context.SaveChanges();
+
+        var zones = CreateZones(customers);
+        context.Set<Zone>().AddRange(zones);
+        context.SaveChanges();
+
         var trips = CreateTrips(users, customers, trucks);
-        var stops = CreateTripStops(trips);
-        var pings = CreateLocationPings(trips);
-        var alerts = CreateAlerts(trips);
-        var notifications = CreateNotifications(alerts);
+        context.Set<Trip>().AddRange(trips);
+        context.SaveChanges();
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var stops = CreateTripStops(trips, zones);
+        var pings = CreateLocationPings(trips, zones);
+        var alerts = CreateAlerts(trips, zones, users);
+        context.Set<TripStop>().AddRange(stops);
+        context.Set<LocationPing>().AddRange(pings);
+        context.Set<Alert>().AddRange(alerts);
+        context.SaveChanges();
 
-        dbContext.Users.AddRange(users);
-        dbContext.Customers.AddRange(customers);
-        dbContext.Trucks.AddRange(trucks);
-        dbContext.Zones.AddRange(zones);
-        dbContext.Trips.AddRange(trips);
-        dbContext.TripStops.AddRange(stops);
-        dbContext.LocationPings.AddRange(pings);
-        dbContext.Alerts.AddRange(alerts);
-        dbContext.Notifications.AddRange(notifications);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        context.Set<Notification>().AddRange(CreateNotifications(alerts, users));
+        context.SaveChanges();
     }
 
-    private static List<User> CreateUsers()
+    private static List<User> CreateUsers(int adminRoleId, int dispatcherRoleId, int driverRoleId, string passwordHash)
     {
         var users = new List<User>
         {
-            CreateUser(1, 1, "Avery Admin", "admin@trucktrack.demo", "+1-555-0100"),
-            CreateUser(2, 2, "Drew Dispatcher", "dispatcher1@trucktrack.demo", "+1-555-0101"),
-            CreateUser(3, 2, "Sam Dispatcher", "dispatcher2@trucktrack.demo", "+1-555-0102")
+            CreateUser(adminRoleId, "Khaled Haddad", "admin@trucktrack.demo", "0791000001", passwordHash),
+            CreateUser(dispatcherRoleId, "Lina Mansour", "dispatcher1@trucktrack.demo", "0791000002", passwordHash),
+            CreateUser(dispatcherRoleId, "Sami Qasem", "dispatcher2@trucktrack.demo", "0791000003", passwordHash)
         };
 
-        for (var driver = 1; driver <= 6; driver++)
+        string[] driverNames =
+        {
+            "Omar Nasser", "Ahmad Khalil", "Yousef Odeh",
+            "Mahmoud Saleh", "Tariq Haddadin", "Zaid Abu Zaid"
+        };
+
+        for (var index = 0; index < driverNames.Length; index++)
         {
             users.Add(CreateUser(
-                driver + 3,
-                3,
-                $"Driver {driver}",
-                $"driver{driver}@trucktrack.demo",
-                $"+1-555-{1000 + driver}",
-                $"DL-DEMO-{driver:000}",
+                driverRoleId,
+                driverNames[index],
+                $"driver{index + 1}@trucktrack.demo",
+                $"0791000{101 + index}",
+                passwordHash,
+                $"DL-DEMO-{index + 1:000}",
                 DateTime.UtcNow.Date.AddYears(2)));
         }
 
@@ -69,96 +90,126 @@ public static class DatabaseSeeder
     }
 
     private static User CreateUser(
-        int id,
         int roleId,
         string fullName,
         string email,
         string phoneNumber,
+        string passwordHash,
         string? licenceNumber = null,
         DateTime? licenceExpiry = null) =>
         new()
         {
-            Id = id,
             RoleId = roleId,
             FullName = fullName,
             Email = email,
             PhoneNumber = phoneNumber,
-            PasswordHash = HashPassword(DemoPassword),
+            PasswordHash = passwordHash,
             LicenceNumber = licenceNumber,
             LicenceExpiry = licenceExpiry,
             IsActive = true,
             MustChangePassword = false
         };
 
-    private static string HashPassword(string password)
-    {
-        const int iterations = 120_000;
-        var salt = RandomNumberGenerator.GetBytes(16);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(
-            Encoding.UTF8.GetBytes(password),
-            salt,
-            iterations,
-            HashAlgorithmName.SHA256,
-            32);
-
-        return $"PBKDF2-SHA256${iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
-    }
-
     private static List<Customer> CreateCustomers() =>
     [
-        new() { Id = 1, Name = "Northstar Foods", Phone = "+1-555-0201", Email = "receiving@northstar.demo" },
-        new() { Id = 2, Name = "Cedar Supply", Phone = "+1-555-0202", Email = "logistics@cedar.demo" },
-        new() { Id = 3, Name = "Metro Medical", Phone = "+1-555-0203", Email = "warehouse@metro.demo" },
-        new() { Id = 4, Name = "Summit Retail", Phone = "+1-555-0204", Email = "dispatch@summit.demo" }
+        new() { Name = "Al-Amal Supermarket", Phone = "0791000201", Email = "receiving@alamal.demo", IsActive = true },
+        new() { Name = "Amman Fresh Foods", Phone = "0791000202", Email = "logistics@ammanfresh.demo", IsActive = true },
+        new() { Name = "Zarqa Building Supplies", Phone = "0791000203", Email = "warehouse@zarqasupplies.demo", IsActive = true },
+        new() { Name = "Irbid Pharma Distribution", Phone = "0791000204", Email = "dispatch@irbidpharma.demo", IsActive = true }
     ];
 
     private static List<Truck> CreateTrucks() =>
     [
-        new() { Id = 1, PlateNumber = "DEMO-101", Model = "Volvo FH", CapacityTons = 18, Status = TruckStatus.Available },
-        new() { Id = 2, PlateNumber = "DEMO-102", Model = "Mercedes Actros", CapacityTons = 20, Status = TruckStatus.OnTrip },
-        new() { Id = 3, PlateNumber = "DEMO-103", Model = "MAN TGX", CapacityTons = 16, Status = TruckStatus.Available },
-        new() { Id = 4, PlateNumber = "DEMO-104", Model = "Scania R450", CapacityTons = 22, Status = TruckStatus.OnTrip },
-        new() { Id = 5, PlateNumber = "DEMO-105", Model = "DAF XF", CapacityTons = 19, Status = TruckStatus.Maintenance },
-        new() { Id = 6, PlateNumber = "DEMO-106", Model = "Iveco S-Way", CapacityTons = 17, Status = TruckStatus.Available }
+        new() { PlateNumber = "22-10101", Model = "Volvo FH", CapacityTons = 18, Status = TruckStatus.Available },
+        new() { PlateNumber = "22-10102", Model = "Mercedes Actros", CapacityTons = 20, Status = TruckStatus.OnTrip },
+        new() { PlateNumber = "22-10103", Model = "MAN TGX", CapacityTons = 16, Status = TruckStatus.Available },
+        new() { PlateNumber = "22-10104", Model = "Scania R450", CapacityTons = 22, Status = TruckStatus.OnTrip },
+        new() { PlateNumber = "22-10105", Model = "DAF XF", CapacityTons = 19, Status = TruckStatus.Maintenance },
+        new() { PlateNumber = "22-10106", Model = "Iveco S-Way", CapacityTons = 17, Status = TruckStatus.Available }
     ];
 
-    private static List<Zone> CreateZones() =>
+    private static List<Zone> CreateZones(List<Customer> customers) =>
     [
-        new() { Id = 1, CustomerId = 1, Name = "Northstar Delivery Hub", Type = ZoneType.Delivery, Latitude = 40.7128, Longitude = -74.0060, RadiusMeters = 250 },
-        new() { Id = 2, CustomerId = 2, Name = "Cedar Receiving Dock", Type = ZoneType.Delivery, Latitude = 40.7306, Longitude = -73.9352, RadiusMeters = 250 },
-        new() { Id = 3, CustomerId = 3, Name = "Metro Medical Depot", Type = ZoneType.Delivery, Latitude = 40.6782, Longitude = -73.9442, RadiusMeters = 200 },
-        new() { Id = 4, CustomerId = 4, Name = "Summit Retail Center", Type = ZoneType.Delivery, Latitude = 40.6500, Longitude = -73.9496, RadiusMeters = 250 },
-        new() { Id = 5, Name = "Central Distribution Warehouse", Type = ZoneType.Warehouse, Latitude = 40.7580, Longitude = -73.9855, RadiusMeters = 500 },
-        new() { Id = 6, Name = "South Freight Warehouse", Type = ZoneType.Warehouse, Latitude = 40.6892, Longitude = -74.0445, RadiusMeters = 450 },
-        new() { Id = 7, Name = "Airport Restricted Perimeter", Type = ZoneType.Restricted, Latitude = 40.6413, Longitude = -73.7781, RadiusMeters = 900 },
-        new() { Id = 8, Name = "Port Restricted Area", Type = ZoneType.Restricted, Latitude = 40.6895, Longitude = -74.0170, RadiusMeters = 700 },
-        new() { Id = 9, Name = "Construction Exclusion Zone", Type = ZoneType.Restricted, Latitude = 40.7210, Longitude = -73.9980, RadiusMeters = 400 },
-        new() { Id = 10, Name = "Riverfront Restricted Zone", Type = ZoneType.Restricted, Latitude = 40.7000, Longitude = -73.9900, RadiusMeters = 350 }
+        // delivery zones: one per customer
+        new() { CustomerId = customers[0].Id, Name = "Al-Amal Supermarket - Abdoun", Type = ZoneType.Delivery, Latitude = 31.9520, Longitude = 35.8800, RadiusMeters = 250 },
+        new() { CustomerId = customers[1].Id, Name = "Amman Fresh Foods - Sweileh", Type = ZoneType.Delivery, Latitude = 32.0170, Longitude = 35.8420, RadiusMeters = 250 },
+        new() { CustomerId = customers[2].Id, Name = "Zarqa Building Supplies - Zarqa", Type = ZoneType.Delivery, Latitude = 32.0730, Longitude = 36.0880, RadiusMeters = 300 },
+        new() { CustomerId = customers[3].Id, Name = "Irbid Pharma Distribution - Irbid", Type = ZoneType.Delivery, Latitude = 32.5556, Longitude = 35.8469, RadiusMeters = 250 },
+
+        // warehouses
+        new() { Name = "Sahab Main Warehouse", Type = ZoneType.Warehouse, Latitude = 31.8700, Longitude = 36.0050, RadiusMeters = 500 },
+        new() { Name = "Marka Freight Warehouse", Type = ZoneType.Warehouse, Latitude = 31.9800, Longitude = 35.9900, RadiusMeters = 450 },
+
+        // restricted zones
+        new() { Name = "Queen Alia Airport Perimeter", Type = ZoneType.Restricted, Latitude = 31.7226, Longitude = 35.9932, RadiusMeters = 900 },
+        new() { Name = "Downtown Pedestrian Zone", Type = ZoneType.Restricted, Latitude = 31.9515, Longitude = 35.9380, RadiusMeters = 350 },
+        new() { Name = "School Zone - Abdali", Type = ZoneType.Restricted, Latitude = 31.9650, Longitude = 35.9060, RadiusMeters = 300 },
+        new() { Name = "Construction Exclusion Zone", Type = ZoneType.Restricted, Latitude = 31.9250, Longitude = 35.9100, RadiusMeters = 400 }
     ];
 
-    private static List<Trip> CreateTrips(
-        IReadOnlyList<User> users,
-        IReadOnlyList<Customer> customers,
-        IReadOnlyList<Truck> trucks)
+    private static List<Trip> CreateTrips(List<User> users, List<Customer> customers, List<Truck> trucks)
     {
         var now = DateTime.UtcNow;
-        var trips = new List<Trip>(60);
+        var drivers = users.Where(user => user.LicenceNumber != null).ToList();
+        var workingTrucks = trucks.Where(truck => truck.Status != TruckStatus.Maintenance).ToList();
+        string[] cancelReasons = { "Customer cancelled the order", "No truck available", "Customer not reachable" };
+        var trips = new List<Trip>();
 
         for (var index = 0; index < 60; index++)
         {
-            var status = (TripStatus)(index % Enum.GetValues<TripStatus>().Length);
-            var plannedStart = now.AddDays(-((index / 2) % 30)).AddHours(-1 - index % 8);
+            var customer = customers[index % customers.Count];
+            TripStatus status;
+            DateTime plannedStart;
+            int? truckId = null;
+            int? driverId = null;
+
+            if (index < 2)
+            {
+                // active trips: the two OnTrip trucks, two different drivers
+                status = TripStatus.InTransit;
+                plannedStart = now.AddHours(-3);
+                truckId = trucks[index == 0 ? 1 : 3].Id;
+                driverId = drivers[index].Id;
+            }
+            else if (index < 4)
+            {
+                // dispatched: Available trucks, other drivers
+                status = TripStatus.Dispatched;
+                plannedStart = now.AddHours(2 + (index - 2) * 2);
+                truckId = trucks[index == 2 ? 0 : 2].Id;
+                driverId = drivers[index].Id;
+            }
+            else if (index < 7)
+            {
+                // planned: nothing assigned yet, starts in the coming days
+                status = TripStatus.Planned;
+                plannedStart = now.Date.AddDays(index - 3).AddHours(8);
+            }
+            else
+            {
+                // history: 30 completed, 15 delivered, 8 cancelled
+                var history = index - 7;
+                status = history < 30 ? TripStatus.Completed
+                    : history < 45 ? TripStatus.Delivered
+                    : TripStatus.Cancelled;
+                plannedStart = now.Date.AddDays(-(1 + history % 28)).AddHours(7 + history % 8);
+
+                if (status != TripStatus.Cancelled)
+                {
+                    truckId = workingTrucks[history % workingTrucks.Count].Id;
+                    driverId = drivers[history % drivers.Count].Id;
+                }
+            }
+
             var hasStarted = status is TripStatus.InTransit or TripStatus.Delivered or TripStatus.Completed;
             var isDelivered = status is TripStatus.Delivered or TripStatus.Completed;
-            var customer = customers[index % customers.Count];
 
             trips.Add(new Trip
             {
-                Id = index + 1,
-                Reference = $"DEMO-TRIP-{index + 1:000}",
+                Reference = $"TRK-{index + 1:000}",
                 CustomerId = customer.Id,
-                TruckId = index % 13 == 0 ? null : trucks[index % trucks.Count].Id,
-                DriverId = index % 11 == 0 ? null : users[3 + index % 6].Id,
+                TruckId = truckId,
+                DriverId = driverId,
                 CustomerName = customer.Name,
                 CustomerPhone = customer.Phone,
                 CustomerEmail = customer.Email,
@@ -167,40 +218,75 @@ public static class DatabaseSeeder
                 StartedAt = hasStarted ? plannedStart.AddMinutes(15) : null,
                 DeliveredAt = isDelivered ? plannedStart.AddHours(3) : null,
                 Status = status,
-                TrackingToken = $"demo-tracking-{index + 1:000}",
-                CancelReason = status == TripStatus.Cancelled ? "Demo cancellation" : null
+                TrackingToken = Guid.NewGuid().ToString("N"),
+                CancelReason = status == TripStatus.Cancelled ? cancelReasons[index % cancelReasons.Length] : null
             });
         }
 
         return trips;
     }
 
-    private static List<TripStop> CreateTripStops(IReadOnlyList<Trip> trips) =>
-        trips.Select(trip => new TripStop
-        {
-            TripId = trip.Id,
-            ZoneId = trip.CustomerId,
-            Sequence = 1,
-            ArrivedAt = trip.DeliveredAt,
-            ReceiverName = trip.DeliveredAt.HasValue ? "Demo Receiver" : null,
-            PodPhotoUrl = null
-        }).ToList();
-
-    private static List<LocationPing> CreateLocationPings(IReadOnlyList<Trip> trips)
+    private static List<TripStop> CreateTripStops(List<Trip> trips, List<Zone> zones)
     {
-        var pings = new List<LocationPing>();
-        foreach (var trip in trips.Where(trip => trip.StartedAt.HasValue))
+        var warehouses = zones.Where(zone => zone.Type == ZoneType.Warehouse).ToList();
+        var stops = new List<TripStop>();
+
+        for (var index = 0; index < trips.Count; index++)
         {
-            for (var pingNumber = 0; pingNumber < 3; pingNumber++)
+            var trip = trips[index];
+            var warehouse = warehouses[index % warehouses.Count];
+            var deliveryZone = zones.First(zone => zone.CustomerId == trip.CustomerId);
+
+            stops.Add(new TripStop
             {
+                TripId = trip.Id,
+                ZoneId = warehouse.Id,
+                Sequence = 1,
+                ArrivedAt = trip.StartedAt
+            });
+
+            stops.Add(new TripStop
+            {
+                TripId = trip.Id,
+                ZoneId = deliveryZone.Id,
+                Sequence = 2,
+                ArrivedAt = trip.DeliveredAt,
+                ReceiverName = trip.DeliveredAt.HasValue ? "Store Manager" : null,
+                PodPhotoUrl = trip.DeliveredAt.HasValue ? "/uploads/pod/demo-pod.jpg" : null
+            });
+        }
+
+        return stops;
+    }
+
+    private static List<LocationPing> CreateLocationPings(List<Trip> trips, List<Zone> zones)
+    {
+        var warehouses = zones.Where(zone => zone.Type == ZoneType.Warehouse).ToList();
+        var pings = new List<LocationPing>();
+
+        for (var index = 0; index < trips.Count; index++)
+        {
+            var trip = trips[index];
+            if (!trip.StartedAt.HasValue)
+            {
+                continue;
+            }
+
+            var from = warehouses[index % warehouses.Count];
+            var to = zones.First(zone => zone.CustomerId == trip.CustomerId);
+            var pingCount = trip.Status == TripStatus.InTransit ? 4 : 5;
+
+            for (var n = 0; n < pingCount; n++)
+            {
+                var progress = n * 40 / 165.0;
+
                 pings.Add(new LocationPing
                 {
-                    Id = pings.Count + 1,
                     TripId = trip.Id,
-                    Latitude = 40.7128 + trip.Id * 0.0007 + pingNumber * 0.001,
-                    Longitude = -74.0060 + trip.Id * 0.0005 + pingNumber * 0.001,
-                    SpeedKmh = 35 + (trip.Id + pingNumber) % 45,
-                    RecordedAt = trip.StartedAt!.Value.AddMinutes(pingNumber * 30)
+                    Latitude = from.Latitude + (to.Latitude - from.Latitude) * progress,
+                    Longitude = from.Longitude + (to.Longitude - from.Longitude) * progress,
+                    SpeedKmh = 30 + (index * 3 + n * 7) % 40,
+                    RecordedAt = trip.StartedAt.Value.AddMinutes(n * 40)
                 });
             }
         }
@@ -208,33 +294,63 @@ public static class DatabaseSeeder
         return pings;
     }
 
-    private static List<Alert> CreateAlerts(IReadOnlyList<Trip> trips)
+    private static List<Alert> CreateAlerts(List<Trip> trips, List<Zone> zones, List<User> users)
     {
-        var alertTrips = trips.Where((_, index) => index % 3 == 0).ToList();
-        return alertTrips.Select((trip, index) => new Alert
+        var dispatchers = users.Skip(1).Take(2).ToList();
+        var warehouses = zones.Where(zone => zone.Type == ZoneType.Warehouse).ToList();
+        var restrictedZones = zones.Where(zone => zone.Type == ZoneType.Restricted).ToList();
+        var alerts = new List<Alert>();
+        var alertIndex = 0;
+
+        for (var tripIndex = 0; tripIndex < trips.Count; tripIndex++)
         {
-            Id = index + 1,
-            TripId = trip.Id,
-            Type = index % 2 == 0 ? AlertType.Speeding : AlertType.RestrictedZone,
-            Message = index % 2 == 0 ? "Vehicle exceeded the demo speed threshold." : "Vehicle entered a restricted demo zone.",
-            Latitude = 40.7128 + trip.Id * 0.0007,
-            Longitude = -74.0060 + trip.Id * 0.0005,
-            Status = (AlertStatus)(index % Enum.GetValues<AlertStatus>().Length),
-            CreatedAt = trip.PlannedStart.AddHours(1),
-            HandledById = index % 3 == 0 ? null : 2 + index % 2,
-            ResolutionNote = index % 3 == 2 ? "Reviewed and resolved for demo." : null
-        }).ToList();
+            var trip = trips[tripIndex];
+
+            // alerts only on trips that have started
+            if (!trip.StartedAt.HasValue || tripIndex % 4 != 0)
+            {
+                continue;
+            }
+
+            var status = (AlertStatus)(alertIndex % 3);
+            var isSpeeding = alertIndex % 2 == 0;
+            var from = warehouses[tripIndex % warehouses.Count];
+            var to = zones.First(zone => zone.CustomerId == trip.CustomerId);
+            var restricted = restrictedZones[alertIndex % restrictedZones.Count];
+
+            alerts.Add(new Alert
+            {
+                TripId = trip.Id,
+                Type = isSpeeding ? AlertType.Speeding : AlertType.RestrictedZone,
+                Message = isSpeeding
+                    ? "Vehicle exceeded the speed limit."
+                    : $"Vehicle entered restricted zone: {restricted.Name}.",
+                Latitude = isSpeeding ? (from.Latitude + to.Latitude) / 2 : restricted.Latitude,
+                Longitude = isSpeeding ? (from.Longitude + to.Longitude) / 2 : restricted.Longitude,
+                Status = status,
+                CreatedAt = trip.StartedAt.Value.AddMinutes(60),
+                HandledById = status == AlertStatus.Open ? null : dispatchers[alertIndex % dispatchers.Count].Id,
+                ResolutionNote = status == AlertStatus.Resolved ? "Driver contacted and confirmed." : null
+            });
+
+            alertIndex++;
+        }
+
+        return alerts;
     }
 
-    private static List<Notification> CreateNotifications(IReadOnlyList<Alert> alerts) =>
-        alerts.Select((alert, index) => new Notification
+    private static List<Notification> CreateNotifications(List<Alert> alerts, List<User> users)
+    {
+        var dispatchers = users.Skip(1).Take(2).ToList();
+
+        return alerts.Select((alert, index) => new Notification
         {
-            Id = index + 1,
-            UserId = 1 + index % 3,
+            UserId = dispatchers[index % dispatchers.Count].Id,
             Title = alert.Type == AlertType.Speeding ? "Speeding alert" : "Restricted zone alert",
             Message = alert.Message,
             Link = $"/alerts/{alert.Id}",
-            IsRead = index % 2 == 0,
+            IsRead = alert.Status != AlertStatus.Open,
             CreatedAt = alert.CreatedAt
         }).ToList();
+    }
 }
