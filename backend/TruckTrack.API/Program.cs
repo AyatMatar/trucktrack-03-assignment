@@ -2,6 +2,7 @@
 using Microsoft.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using TruckTrack.Infra.Data;
+using TruckTrack.API.Middleware;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,12 +10,6 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
-
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 // using swagger
@@ -46,6 +41,12 @@ builder.Services.AddSwaggerGen(options =>
 
     });
 });
+// registering the db cotext here..
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+// register the exception handler..
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // we register the services before the builder..
 var app = builder.Build();
@@ -69,7 +70,8 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
- 
+
+app.UseExceptionHandler(); 
 app.UseHttpsRedirection(); // secure requests http to https
 app.UseAuthorization();
 app.MapControllers();
