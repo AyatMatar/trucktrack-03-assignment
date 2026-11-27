@@ -12,6 +12,9 @@ using TruckTrack.Infra.Data;
 using TruckTrack.Infra.Repository;
 using TruckTrack.Infra.Security;
 using TruckTrack.Infra.Service;
+using FluentValidation;
+using TruckTrack.Core.DTOs;
+using TruckTrack.Core.Validators;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -55,6 +58,8 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 
 
 // registering the db cotext here..
