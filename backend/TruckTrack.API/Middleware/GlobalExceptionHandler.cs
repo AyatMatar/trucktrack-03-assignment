@@ -19,9 +19,9 @@ namespace TruckTrack.API.Middleware
                 ValidationException => (400, "Validation failed"),
                 InvalidFileException => (400, "Operation failed"),
                 BusinessRuleException => (400, "Business rule violation"),
+                UnauthorizedException => (401, "Unauthorized"),
                 NotFoundException => (404, "Resource not found"),
                 ConflictException => (409, "Conflict"),
-                //UnauthorizedException => (401, "Unauthorized"), FR 02 later unauthorized exception in CORE (or UnauthorizedException)
                 _ => (500, "An unexpected error occurred")
             };
             if (status == 500) logger.LogError(exception, "Unhandled exception");
@@ -30,7 +30,8 @@ namespace TruckTrack.API.Middleware
             {
                 Status = status,
                 Title = title,
-                Detail = exception is NotFoundException or ConflictException  or BusinessRuleException or InvalidFileException
+                Detail = exception is NotFoundException or ConflictException  or BusinessRuleException or UnauthorizedException 
+                or InvalidFileException
                   ? exception.Message : null
             };
             if (exception is ValidationException ve)

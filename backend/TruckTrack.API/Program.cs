@@ -1,8 +1,17 @@
 
-using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using TruckTrack.Infra.Data;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using System.Text;
 using TruckTrack.API.Middleware;
+using TruckTrack.Core.Interfaces;
+using TruckTrack.Core.Security;
+using TruckTrack.Core.Service;
+using TruckTrack.Infra.Data;
+using TruckTrack.Infra.Repository;
+using TruckTrack.Infra.Security;
+using TruckTrack.Infra.Service;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,12 +50,40 @@ builder.Services.AddSwaggerGen(options =>
 
     });
 });
+// Register the IRepos and Services
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+builder.Services.AddSingleton<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+
 // registering the db cotext here..
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 // register the exception handler..
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+// Jwt Configs..
+var jwt = builder.Configuration.GetSection("jwt").Get<JwtSetting>();
+builder.Services.Configure<JwtSetting>(builder.Configuration.GetSection("jwt"));
+// Activate the authintication // the jwtbearer add the jwt
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    // check the parameters of the token..
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true, // the siginature
+        ValidIssuer = jwt.Issuer,
+        ValidAudience = jwt.Audience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)), // convert from string to byte
+        ClockSkew = TimeSpan.FromMinutes(1) // to workout the difference in server time from one machine to another (alowing the token to pass)
+    };
+});
+builder.Services.AddAuthorization();
+// End of Jwt configs..
 
 // we register the services before the builder..
 var app = builder.Build();
@@ -73,6 +110,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler(); 
 app.UseHttpsRedirection(); // secure requests http to https
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
