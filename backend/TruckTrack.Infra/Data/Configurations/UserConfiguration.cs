@@ -19,7 +19,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(user => user.Email).IsUnique();
         builder.HasIndex(user => user.LicenceNumber).IsUnique();
 
-        builder.HasOne<Role>().WithMany().HasForeignKey(user => user.RoleId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(user => user.Role).WithMany().HasForeignKey(user => user.RoleId) // tie up the navigation property
+        .OnDelete(DeleteBehavior.Restrict);
     }
 }
