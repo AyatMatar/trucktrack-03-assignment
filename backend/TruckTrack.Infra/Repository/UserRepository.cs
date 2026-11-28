@@ -9,7 +9,30 @@ namespace TruckTrack.Infra.Repository
     {
         public async Task<User?> GetByEmailAsync(string email)
         {
-            return await db.Users.AsNoTracking().Include(u => u.Role).FirstOrDefaultAsync(u => u.Email == email);
+            var normalizedEmail = email.Trim().ToLower();
+            return await db.Users.AsNoTracking().Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+        }
+
+        public async Task<User?> GetByIdAsync(int id)
+        {
+            return await db.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Id == id);
+        }
+
+        public async Task<Role?> GetRoleByNameAsync(string roleName)
+        {
+            var normalizedRoleName = roleName.Trim().ToLower();
+            return await db.Roles.FirstOrDefaultAsync(role => role.Name.ToLower() == normalizedRoleName);
+        }
+
+        public async Task AddAsync(User user)
+        {
+            await db.Users.AddAsync(user);
+        }
+
+        public async Task SaveChangesAsync()
+        {
+            await db.SaveChangesAsync();
         }
     }
 }
