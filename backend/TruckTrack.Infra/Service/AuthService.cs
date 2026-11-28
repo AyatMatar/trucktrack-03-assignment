@@ -76,7 +76,7 @@ namespace TruckTrack.Infra.Service
                 ?? throw new NotFoundException("User not found.");
 
             if (!hasher.Verify(dto.CurrentPassword, user.PasswordHash))
-                throw new UnauthorizedException("The current password is incorrect.");
+                throw new BusinessRuleException("The current password is incorrect.");
 
             user.PasswordHash = hasher.Hash(dto.NewPassword);
             user.MustChangePassword = false;

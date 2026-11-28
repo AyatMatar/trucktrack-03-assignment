@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Exceptions;
 using TruckTrack.Core.Service;
+using TruckTrack.Core.Entities;
 
 namespace TruckTrack.API.Controllers
 {
@@ -17,7 +18,7 @@ namespace TruckTrack.API.Controllers
             return Ok(await authService.LoginAsync(dto));
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = RoleNames.Admin)]
         [HttpPost("accounts")]
         public async Task<ActionResult<CreateAccountResponseDto>> CreateAccount(CreateAccountRequestDto dto)
         {
@@ -27,7 +28,7 @@ namespace TruckTrack.API.Controllers
 
         [Authorize]
         [HttpPost("change-password")]
-        public async Task<IActionResult> ChangePassword(ChangePasswordRequestDto dto)
+        public async Task<ActionResult> ChangePassword(ChangePasswordRequestDto dto)
         {
             var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdClaim, out var userId))
