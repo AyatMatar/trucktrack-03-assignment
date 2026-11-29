@@ -58,7 +58,11 @@ namespace TruckTrack.Infra.Service
                     throw new BusinessRuleException(
                         "Licence expiry date is required for drivers.");
 
-                user.LicenceNumber = dto.LicenceNumber.Trim();
+                var licenceNumber = dto.LicenceNumber.Trim();
+                if (await users.LicenceNumberExistsAsync(licenceNumber, userId))
+                    throw new ConflictException("This licence number is already used by another driver.");
+                user.LicenceNumber = licenceNumber;
+
                 user.LicenceExpiry = dto.LicenceExpiry.Value.Date;
             }
 

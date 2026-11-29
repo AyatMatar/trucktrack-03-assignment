@@ -21,5 +21,8 @@ public class UpdateProfileRequestDtoValidator
         RuleFor(dto => dto.PhoneNumber)
             .NotEmpty().WithMessage("Phone number is required.")
             .MaximumLength(30).WithMessage("Phone number cannot exceed 30 characters.");
+
+        RuleFor(dto => dto.LicenceNumber)
+            .MaximumLength(100).WithMessage("Licence number cannot exceed 100 characters.");
     }
 }

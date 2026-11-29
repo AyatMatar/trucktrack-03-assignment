@@ -9,5 +9,6 @@ namespace TruckTrack.Core.Interfaces
         Task<Role?> GetRoleByNameAsync(string roleName);
         Task AddAsync(User user);
         Task SaveChangesAsync();
+        Task<bool> LicenceNumberExistsAsync(string licenceNumber, int exceptUserId);
     }
 }
