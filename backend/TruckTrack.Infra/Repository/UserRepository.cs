@@ -19,6 +19,30 @@ namespace TruckTrack.Infra.Repository
             return await db.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Id == id);
         }
 
+        public async Task<List<User>> GetAllUsersAsync()
+        {
+            return await db.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .OrderBy(u => u.Id)
+                .ToListAsync();
+        }
+
+        public async Task<List<User>> SearchUsersAsync(string searchTerm)
+        {
+            var normalizedSearchTerm = searchTerm.Trim().ToLower();
+
+            return await db.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .Where(u =>
+                    u.FullName.ToLower().Contains(normalizedSearchTerm) ||
+                    u.Email.ToLower().Contains(normalizedSearchTerm) ||
+                    u.PhoneNumber.Contains(normalizedSearchTerm))
+                .OrderBy(u => u.Id)
+                .ToListAsync();
+        }
+
         public async Task<Role?> GetRoleByNameAsync(string roleName)
         {
             var normalizedRoleName = roleName.Trim().ToLower();

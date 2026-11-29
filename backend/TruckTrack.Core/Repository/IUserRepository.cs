@@ -1,4 +1,5 @@
-﻿using TruckTrack.Core.Entities;
+﻿
+using TruckTrack.Core.Entities;
 
 namespace TruckTrack.Core.Interfaces
 {
@@ -9,6 +10,8 @@ namespace TruckTrack.Core.Interfaces
         Task<Role?> GetRoleByNameAsync(string roleName);
         Task AddAsync(User user);
         Task SaveChangesAsync();
+        Task<List<User>> GetAllUsersAsync();
+        Task<List<User>> SearchUsersAsync(string searchTerm);
         Task<bool> LicenceNumberExistsAsync(string licenceNumber, int exceptUserId);
     }
 }
