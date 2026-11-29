@@ -12,5 +12,6 @@ namespace TruckTrack.Core.Interfaces
         Task SaveChangesAsync();
         Task<List<User>> GetAllUsersAsync();
         Task<List<User>> SearchUsersAsync(string searchTerm);
+        Task<bool> LicenceNumberExistsAsync(string licenceNumber, int exceptUserId);
     }
 }

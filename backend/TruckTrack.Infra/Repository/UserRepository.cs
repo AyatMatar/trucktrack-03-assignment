@@ -58,5 +58,7 @@ namespace TruckTrack.Infra.Repository
         {
             await db.SaveChangesAsync();
         }
+        public async Task<bool> LicenceNumberExistsAsync(string licenceNumber, int exceptUserId)
+            => await db.Users.AnyAsync(u => u.LicenceNumber == licenceNumber && u.Id != exceptUserId);
     }
 }
