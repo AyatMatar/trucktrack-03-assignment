@@ -8,6 +8,7 @@ using System.Text;
 using TruckTrack.API.Middleware;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Interfaces;
+using TruckTrack.Core.Repository;
 using TruckTrack.Core.Security;
 using TruckTrack.Core.Service;
 using TruckTrack.Core.Storage;
@@ -57,16 +58,21 @@ builder.Services.AddSwaggerGen(options =>
 });
 // Register the IRepos and Services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ITruckRepository, TruckRepository>();
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<ITruckService, TruckService>();
 builder.Services.AddScoped<IProfileImageService, LocalProfileImageService>();
+builder.Services.AddSingleton<ITruckImageService, LocalTruckImageService>();
 builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();
-// registering the db cotext here..
+// The TruckDtoValidator..
+builder.Services.AddValidatorsFromAssemblyContaining<TruckRequestDtoValidator>();
+// registering the db context here..
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 // register the exception handler..
@@ -97,8 +103,6 @@ builder.Services.AddAuthorization();
 // we register the services before the builder..
 var app = builder.Build();
 
-app.UseStaticFiles();
-
 
 // this code will show us the swagger UI
 if (app.Environment.IsDevelopment())
@@ -120,6 +124,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler(); 
 app.UseHttpsRedirection(); // secure requests http to https
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
