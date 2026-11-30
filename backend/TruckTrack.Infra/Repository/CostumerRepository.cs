@@ -9,7 +9,7 @@ using TruckTrack.Infra.Data;
 
 namespace TruckTrack.Infra.Repository
 {
-    public class CostumerRepository(AppDbContext db) : ICustomersRepository
+    public class CostumerRepository(AppDbContext db) : ICustomerRepository
     {
         public async Task<List<Customer>> GetAllCustomersAsync() =>
             await db.Customers.ToListAsync();

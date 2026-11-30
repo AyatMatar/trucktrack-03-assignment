@@ -18,6 +18,8 @@ using TruckTrack.Infra.Repository;
 using TruckTrack.Infra.Security;
 using TruckTrack.Infra.Service;
 using TruckTrack.Infra.Storage;
+using static TruckTrack.Core.DTOs.CustomerDto;
+using static TruckTrack.Core.DTOs.ZoneDto;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -58,18 +60,32 @@ builder.Services.AddSwaggerGen(options =>
 });
 // Register the IRepos and Services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<ICustomersRepository,CostumerRepository>();
+// HEAD
+builder.Services.AddScoped<ICustomerRepository,CostumerRepository>();
+builder.Services.AddScoped<ICustomerService, CustomersService>();
+builder.Services.AddScoped<IZonesRepository, ZonesRepository>();
+builder.Services.AddScoped<IZonesService, ZonesService>();
 
+builder.Services.AddScoped<ITruckRepository, TruckRepository>();
+// main
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<ITruckService, TruckService>();
 builder.Services.AddScoped<IProfileImageService, LocalProfileImageService>();
+builder.Services.AddSingleton<ITruckImageService, LocalTruckImageService>();
 builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();
-// registering the db cotext here..
+builder.Services.AddScoped<IValidator<CreateCustomerRequestDto>, CreateCustomerRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateCustomerRequestDto>, UpdateCustomerRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateZoneRequestDto>, CreateZoneRequestDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateZoneRequestDto>, UpdateZoneRequestDtoValidator>();
+// The TruckDtoValidator..
+builder.Services.AddValidatorsFromAssemblyContaining<TruckRequestDtoValidator>();
+// registering the db context here..
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 // register the exception handler..
@@ -100,8 +116,6 @@ builder.Services.AddAuthorization();
 // we register the services before the builder..
 var app = builder.Build();
 
-app.UseStaticFiles();
-
 
 // this code will show us the swagger UI
 if (app.Environment.IsDevelopment())
@@ -123,6 +137,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler(); 
 app.UseHttpsRedirection(); // secure requests http to https
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -5,7 +5,7 @@ using TruckTrack.Core.Entities;
 
 namespace TruckTrack.Core.Repository
 {
-    public interface ICustomersRepository
+    public interface ICustomerRepository
     {
         // get 
         Task<List<Customer>> GetAllCustomersAsync();

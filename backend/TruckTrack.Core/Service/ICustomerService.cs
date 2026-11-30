@@ -9,9 +9,9 @@ namespace TruckTrack.Core.Service
     public  interface ICustomerService
     {
         Task<List<CustomerResponseDto>> GetAllCustomersAsync();
-        Task<CustomerResponseDto?> GetByidAsync(int id);
+        Task<CustomerResponseDto?> GetByIdAsync(int id);
         Task<CustomerResponseDto> CreateAsync(CreateCustomerRequestDto dto );
-        Task Update(int id, UpdateCustomerRequestDto dto );
+        Task UpdateAsync(int id, UpdateCustomerRequestDto dto );
         Task  DeactivateCustomerAsync(int id);
 
     }

@@ -2,7 +2,7 @@
 {
     public class NotFoundException(string message) : Exception(message)
     {
-        public NotFoundException()
+        public NotFoundException() : this("Resource was not found.")
         {
         }
     }

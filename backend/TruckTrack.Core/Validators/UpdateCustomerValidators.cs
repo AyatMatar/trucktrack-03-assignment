@@ -6,7 +6,7 @@ using static TruckTrack.Core.DTOs.CustomerDto;
 
 namespace TruckTrack.Core.Validators
 {
-    internal class UpdateCustomerRequestDtoValidator : AbstractValidator<UpdateCustomerRequestDto>
+    public class UpdateCustomerRequestDtoValidator : AbstractValidator<UpdateCustomerRequestDto>
     {
         public  UpdateCustomerRequestDtoValidator()
         {
