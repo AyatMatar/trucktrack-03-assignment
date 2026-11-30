@@ -8,6 +8,7 @@ using System.Text;
 using TruckTrack.API.Middleware;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Interfaces;
+using TruckTrack.Core.Repository;
 using TruckTrack.Core.Security;
 using TruckTrack.Core.Service;
 using TruckTrack.Core.Storage;
@@ -57,6 +58,8 @@ builder.Services.AddSwaggerGen(options =>
 });
 // Register the IRepos and Services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ICustomersRepository,CostumerRepository>();
+
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
