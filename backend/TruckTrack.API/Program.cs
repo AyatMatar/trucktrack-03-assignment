@@ -18,6 +18,7 @@ using TruckTrack.Infra.Repository;
 using TruckTrack.Infra.Security;
 using TruckTrack.Infra.Service;
 using TruckTrack.Infra.Storage;
+using TruckTrack.Core.DTOs;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -58,7 +59,14 @@ builder.Services.AddSwaggerGen(options =>
 });
 // Register the IRepos and Services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+// HEAD
+builder.Services.AddScoped<ICustomerRepository,CostumerRepository>();
+builder.Services.AddScoped<ICustomerService, CustomersService>();
+builder.Services.AddScoped<IZonesRepository, ZonesRepository>();
+builder.Services.AddScoped<IZonesService, ZonesService>();
+
 builder.Services.AddScoped<ITruckRepository, TruckRepository>();
+// main
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -70,6 +78,8 @@ builder.Services.AddSingleton<ITruckImageService, LocalTruckImageService>();
 builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<CreateCustomerRequestDtoValidator>();
+
 // The TruckDtoValidator..
 builder.Services.AddValidatorsFromAssemblyContaining<TruckRequestDtoValidator>();
 // registering the db context here..

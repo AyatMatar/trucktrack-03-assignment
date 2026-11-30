@@ -28,4 +28,5 @@ namespace TruckTrack.Core.Mappings
             };
         }
     }
+
 }
