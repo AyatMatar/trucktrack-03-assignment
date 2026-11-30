@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
-using static TruckTrack.Core.DTOs.CustomerDto;
 
 namespace TruckTrack.Core.Service
 {
@@ -13,6 +13,6 @@ namespace TruckTrack.Core.Service
         Task<CustomerResponseDto> CreateAsync(CreateCustomerRequestDto dto );
         Task UpdateAsync(int id, UpdateCustomerRequestDto dto );
         Task  DeactivateCustomerAsync(int id);
-
+        Task DeleteAsync(int id);
     }
 }

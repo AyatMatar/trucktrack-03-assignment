@@ -3,13 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
 using TruckTrack.Core.Enums;
 using TruckTrack.Core.Exceptions;
 using TruckTrack.Core.Mappings;
 using TruckTrack.Core.Repository;
 using TruckTrack.Core.Service;
-using static TruckTrack.Core.DTOs.ZoneDto;
 
 namespace TruckTrack.Infra.Service
 {

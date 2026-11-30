@@ -1,15 +1,15 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
 using TruckTrack.Core.Enums;
 using TruckTrack.Core.Service;
-using static TruckTrack.Core.DTOs.ZoneDto;
 
 namespace TruckTrack.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = $"{RoleNames.Admin},{RoleNames.Dispatcher}")]// only dispatchers and admins manage trucks
+    [Authorize(Roles = $"{RoleNames.Admin},{RoleNames.Dispatcher}")]
     public class ZonesController(IZonesService zonesService) : ControllerBase
     {
         [HttpGet]

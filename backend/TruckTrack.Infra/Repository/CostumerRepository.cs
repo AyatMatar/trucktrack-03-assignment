@@ -48,6 +48,17 @@ namespace TruckTrack.Infra.Repository
                 db.Customers.Update(customer);
             
         }
+
+
+        public async Task<bool> DeleteAsync(int id)
+        {
+            var customer = await db.Customers.FindAsync(id);
+            if (customer is null) return false;
+
+            db.Customers.Remove(customer);
+            await db.SaveChangesAsync();
+            return true;
+        }
         public async Task SaveChangesAsync()
         {
             await db.SaveChangesAsync();

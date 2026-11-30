@@ -26,6 +26,7 @@ namespace TruckTrack.Core.Repository
 
 
         /// delete: if cutomer has trip cant delete just deactiveted it
+        Task<bool> DeleteAsync(int id);
         Task<bool> HasTripsAsync(int id);
         Task DeactivateCustomerAsync(int id);
         Task SaveChangesAsync();

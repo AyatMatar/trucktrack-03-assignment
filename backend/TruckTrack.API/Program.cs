@@ -18,8 +18,7 @@ using TruckTrack.Infra.Repository;
 using TruckTrack.Infra.Security;
 using TruckTrack.Infra.Service;
 using TruckTrack.Infra.Storage;
-using static TruckTrack.Core.DTOs.CustomerDto;
-using static TruckTrack.Core.DTOs.ZoneDto;
+using TruckTrack.Core.DTOs;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -79,10 +78,8 @@ builder.Services.AddSingleton<ITruckImageService, LocalTruckImageService>();
 builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();
-builder.Services.AddScoped<IValidator<CreateCustomerRequestDto>, CreateCustomerRequestDtoValidator>();
-builder.Services.AddScoped<IValidator<UpdateCustomerRequestDto>, UpdateCustomerRequestDtoValidator>();
-builder.Services.AddScoped<IValidator<CreateZoneRequestDto>, CreateZoneRequestDtoValidator>();
-builder.Services.AddScoped<IValidator<UpdateZoneRequestDto>, UpdateZoneRequestDtoValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<CreateCustomerRequestDtoValidator>();
+
 // The TruckDtoValidator..
 builder.Services.AddValidatorsFromAssemblyContaining<TruckRequestDtoValidator>();
 // registering the db context here..

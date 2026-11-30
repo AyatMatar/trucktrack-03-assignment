@@ -4,7 +4,6 @@ using System.Text;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
 using TruckTrack.Core.Enums;
-using static TruckTrack.Core.DTOs.ZoneDto;
 
 namespace TruckTrack.Core.Mappings
 {

@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using static TruckTrack.Core.DTOs.CustomerDto;
+using TruckTrack.Core.DTOs;
 
 namespace TruckTrack.Core.Validators
 {

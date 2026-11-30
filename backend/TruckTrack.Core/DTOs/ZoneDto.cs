@@ -5,9 +5,7 @@ using TruckTrack.Core.Enums;
 
 namespace TruckTrack.Core.DTOs
 {
-    
-        public class ZoneDto
-        {
+       
             public record ZoneResponseDto(
                 int Id,
                 string Name,
@@ -35,6 +33,6 @@ namespace TruckTrack.Core.DTOs
                 double RadiusMeters,
                 int? CustomerId
             );
-        }
+        
     }
 
