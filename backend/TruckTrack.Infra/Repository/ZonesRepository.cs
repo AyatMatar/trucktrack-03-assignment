@@ -71,6 +71,15 @@ namespace TruckTrack.Infra.Repository
                 .AsNoTracking()
                 .FirstOrDefaultAsync(z => z.Id == id);
         }
+        
+        
+        public async Task<List<Zone>> GetByIdsAsync(List<int> ids)
+        {
+            return await db.Zones
+                .AsNoTracking()
+                .Where(z => ids.Contains(z.Id))
+                .ToListAsync();
+        }
 
         public async Task CreateAsync(Zone zone)
         {

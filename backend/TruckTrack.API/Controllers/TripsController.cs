@@ -1,0 +1,28 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TruckTrack.Core.DTOs;
+using TruckTrack.Core.Entities;
+using TruckTrack.Core.Service;
+
+namespace TruckTrack.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize(Roles = $"{RoleNames.Admin},{RoleNames.Dispatcher}")]
+    public class TripsController(ITripService tripService) : ControllerBase
+    {
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<TripResponseDto>> GetById(int id)
+        {
+            var trip = await tripService.GetByIdAsync(id);
+            return Ok(trip);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<TripResponseDto>> Create(CreateTripRequestDto dto)
+        {
+            var created = await tripService.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        }
+    }
+}

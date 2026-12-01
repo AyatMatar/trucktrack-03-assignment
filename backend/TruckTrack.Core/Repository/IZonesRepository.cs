@@ -13,6 +13,7 @@ namespace TruckTrack.Core.Repository
             int page, int pageSize, string? searchTerm, ZoneType? type, int? customerId,
             string? sortBy, bool sortDescending);
         Task<Zone?> GetByIdAsync(int id);
+        Task<List<Zone>> GetByIdsAsync(List<int> ids);
         Task CreateAsync(Zone zone);
         Task UpdateAsync(Zone zone);
         Task<bool> DeleteAsync(int id);
