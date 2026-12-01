@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
 
 namespace TruckTrack.Core.Repository
@@ -8,7 +9,8 @@ namespace TruckTrack.Core.Repository
     public interface ICustomerRepository
     {
         // get 
-        Task<List<Customer>> GetAllCustomersAsync();
+        Task<PageResult<CustomerResponseDto>> GetAllCustomersAsync(
+            int page, int pageSize, string? searchTerm, string? sortBy, bool sortDescending);
         Task<Customer?> GetByIdAsync(int id);
         Task<Customer?> GetByNameAsync(string name);
         Task<Customer?> GetByPhoneAsync(string phone);

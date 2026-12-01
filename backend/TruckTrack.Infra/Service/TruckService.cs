@@ -8,12 +8,14 @@ using TruckTrack.Core.Service;
 
 namespace TruckTrack.Infra.Service
 {
-    public class TruckService(ITruckRepository truckRepository, IValidator<TruckRequestDto> validator) : ITruckService
+    public class TruckService(
+        ITruckRepository truckRepository,
+        IValidator<TruckRequestDto> validator) : ITruckService
     {
-        public async Task<List<TruckResponseDto>> GetAllAsync()
+        public async Task<PageResult<TruckResponseDto>> GetAllAsync(
+            int page, int pageSize, string? searchTerm, TruckStatus? status, string? sortBy, bool sortDescending)
         {
-            var allTrucks = await truckRepository.GetAllAsync();
-            return allTrucks.Select(truck => truck.ToDto()).ToList();
+            return await truckRepository.GetAllAsync(page, pageSize, searchTerm, status, sortBy, sortDescending);
         }
         public async Task<TruckResponseDto> GetByIdAsync(int id)
         {
