@@ -13,15 +13,19 @@ namespace TruckTrack.API.Controllers
     public class ZonesController(IZonesService zonesService) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<List<ZoneResponseDto>>> GetAll([FromQuery] ZoneType? type)
+        public async Task<ActionResult<PageResult<ZoneResponseDto>>> GetAll(
+            [FromQuery] int page = 1,
+            [FromQuery] int pagesize = 10,
+            [FromQuery] string? searchTerm = null,
+            [FromQuery] ZoneType? type = null,
+            [FromQuery] int? customerId = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] bool sortDescending = false)
         {
-            if (type.HasValue)
-            {
-                var filtered = await zonesService.GetByTypeAsync(type.Value);
-                return Ok(filtered);
-            }
-
-            var zones = await zonesService.GetAllZonesAsync();
+            page = Math.Max(page, 1);
+            pagesize = Math.Clamp(pagesize, 1, 50);
+            var zones = await zonesService.GetAllZonesAsync(
+                page, pagesize, searchTerm, type, customerId, sortBy, sortDescending);
             return Ok(zones);
         }
 
@@ -33,9 +37,19 @@ namespace TruckTrack.API.Controllers
         }
 
         [HttpGet("customer/{customerId:int}")]
-        public async Task<ActionResult<List<ZoneResponseDto>>> GetByCustomerId(int customerId)
+        public async Task<ActionResult<PageResult<ZoneResponseDto>>> GetByCustomerId(
+            int customerId,
+            [FromQuery] int page = 1,
+            [FromQuery] int pagesize = 10,
+            [FromQuery] string? searchTerm = null,
+            [FromQuery] ZoneType? type = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] bool sortDescending = false)
         {
-            var zones = await zonesService.GetByCustomerIdAsync(customerId);
+            page = Math.Max(page, 1);
+            pagesize = Math.Clamp(pagesize, 1, 50);
+            var zones = await zonesService.GetByCustomerIdAsync(
+                customerId, page, pagesize, searchTerm, type, sortBy, sortDescending);
             return Ok(zones);
         }
 

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
+using TruckTrack.Core.Enums;
 using TruckTrack.Core.Service;
 using TruckTrack.Core.Storage;
 
@@ -13,9 +14,17 @@ namespace TruckTrack.API.Controllers
     public class TrucksController(ITruckService truckService, ITruckImageService images) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<List<TruckResponseDto>>> GetAll()
+        public async Task<ActionResult<PageResult<TruckResponseDto>>> GetAll(
+            [FromQuery] int page = 1,
+            [FromQuery] int pagesize = 10,
+            [FromQuery] string? searchTerm = null,
+            [FromQuery] TruckStatus? status = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] bool sortDescending = false)
         {
-            return Ok(await truckService.GetAllAsync());
+            page = Math.Max(page, 1);
+            pagesize = Math.Clamp(pagesize, 1, 50);
+            return Ok(await truckService.GetAllAsync(page, pagesize, searchTerm, status, sortBy, sortDescending));
         }
         [HttpGet]
         [Route("{id:int}")]

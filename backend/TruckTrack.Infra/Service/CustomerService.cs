@@ -16,12 +16,10 @@ namespace TruckTrack.Infra.Service
     IValidator<CreateCustomerRequestDto> createValidator,
     IValidator<UpdateCustomerRequestDto> updateValidator) : ICustomerService
     {
-        public async Task<List<CustomerResponseDto>> GetAllCustomersAsync()
+        public async Task<PageResult<CustomerResponseDto>> GetAllCustomersAsync(
+            int page, int pageSize, string? searchTerm, string? sortBy, bool sortDescending)
         {
-            var list = await customersRepository.GetAllCustomersAsync();
-            return list.Select(c => c.ToDto()).ToList();
-
-
+            return await customersRepository.GetAllCustomersAsync(page, pageSize, searchTerm, sortBy, sortDescending);
         }
 
 

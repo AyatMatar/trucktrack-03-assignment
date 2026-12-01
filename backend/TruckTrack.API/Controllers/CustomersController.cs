@@ -13,9 +13,16 @@ namespace TruckTrack.API.Controllers
     public class CustomersController (ICustomerService customersService) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<List<CustomerResponseDto>>> GetAll()
+        public async Task<ActionResult<PageResult<CustomerResponseDto>>> GetAll(
+            [FromQuery] int page = 1,
+            [FromQuery] int pagesize = 10,
+            [FromQuery] string? searchTerm = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] bool sortDescending = false)
         {
-            var customers = await customersService.GetAllCustomersAsync();
+            page = Math.Max(page, 1);
+            pagesize = Math.Clamp(pagesize, 1, 50);
+            var customers = await customersService.GetAllCustomersAsync(page, pagesize, searchTerm, sortBy, sortDescending);
             return Ok(customers);
         }
 

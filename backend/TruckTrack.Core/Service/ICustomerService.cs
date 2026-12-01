@@ -8,7 +8,8 @@ namespace TruckTrack.Core.Service
 {
     public  interface ICustomerService
     {
-        Task<List<CustomerResponseDto>> GetAllCustomersAsync();
+        Task<PageResult<CustomerResponseDto>> GetAllCustomersAsync(
+            int page, int pageSize, string? searchTerm, string? sortBy, bool sortDescending);
         Task<CustomerResponseDto?> GetByIdAsync(int id);
         Task<CustomerResponseDto> CreateAsync(CreateCustomerRequestDto dto );
         Task UpdateAsync(int id, UpdateCustomerRequestDto dto );
