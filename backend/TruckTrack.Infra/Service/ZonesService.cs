@@ -19,10 +19,12 @@ namespace TruckTrack.Infra.Service
         IValidator<CreateZoneRequestDto> createValidator,
         IValidator<UpdateZoneRequestDto> updateValidator) : IZonesService
     {
-        public async Task<List<ZoneResponseDto>> GetAllZonesAsync()
+        public async Task<PageResult<ZoneResponseDto>> GetAllZonesAsync(
+            int page, int pageSize, string? searchTerm, ZoneType? type, int? customerId,
+            string? sortBy, bool sortDescending)
         {
-            var list = await zonesRepository.GetAllZonesAsync();
-            return list.Select(z => z.ToDto()).ToList();
+            return await zonesRepository.GetAllZonesAsync(
+                page, pageSize, searchTerm, type, customerId, sortBy, sortDescending);
         }
 
         public async Task<ZoneResponseDto> GetByIdAsync(int id)
@@ -33,19 +35,15 @@ namespace TruckTrack.Infra.Service
             return zone.ToDto();
         }
 
-        public async Task<List<ZoneResponseDto>> GetByTypeAsync(ZoneType type)
-        {
-            var list = await zonesRepository.GetByTypeAsync(type);
-            return list.Select(z => z.ToDto()).ToList();
-        }
-
-        public async Task<List<ZoneResponseDto>> GetByCustomerIdAsync(int customerId)
+        public async Task<PageResult<ZoneResponseDto>> GetByCustomerIdAsync(
+            int customerId, int page, int pageSize, string? searchTerm, ZoneType? type,
+            string? sortBy, bool sortDescending)
         {
             var customer = await customersRepository.GetByIdAsync(customerId)
                 ?? throw new NotFoundException($"Customer with id {customerId} was not found.");
 
-            var list = await zonesRepository.GetByCustomerIdAsync(customer.Id);
-            return list.Select(z => z.ToDto()).ToList();
+            return await zonesRepository.GetAllZonesAsync(
+                page, pageSize, searchTerm, type, customer.Id, sortBy, sortDescending);
         }
 
         public async Task<ZoneResponseDto> CreateAsync(CreateZoneRequestDto dto)
