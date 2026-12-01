@@ -64,6 +64,8 @@ builder.Services.AddScoped<ICustomerRepository,CostumerRepository>();
 builder.Services.AddScoped<ICustomerService, CustomersService>();
 builder.Services.AddScoped<IZonesRepository, ZonesRepository>();
 builder.Services.AddScoped<IZonesService, ZonesService>();
+builder.Services.AddScoped<ITripRepository, TripRepository>();
+builder.Services.AddScoped<ITripService, TripService>();
 
 builder.Services.AddScoped<ITruckRepository, TruckRepository>();
 // main

@@ -10,6 +10,7 @@ namespace TruckTrack.Core.Repository
     {
         Task<List<Zone>> GetAllZonesAsync();
         Task<Zone?> GetByIdAsync(int id);
+        Task<List<Zone>> GetByIdsAsync(List<int> ids);
         Task<List<Zone>> GetByTypeAsync(ZoneType type);
         Task<List<Zone>> GetByCustomerIdAsync(int customerId);
         Task CreateAsync(Zone zone);
