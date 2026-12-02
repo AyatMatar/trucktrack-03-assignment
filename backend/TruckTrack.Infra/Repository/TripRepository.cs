@@ -4,6 +4,7 @@ using TruckTrack.Core.Entities;
 using TruckTrack.Core.Exceptions;
 using TruckTrack.Core.Repository;
 using TruckTrack.Infra.Data;
+using TruckTrack.Core.Enums;
 
 namespace TruckTrack.Infra.Repository;
 
@@ -64,6 +65,21 @@ public class TripRepository(AppDbContext db) : ITripRepository
     public async Task SaveDispatchAsync(Notification notification)
     {
         await db.Notifications.AddAsync(notification);
+        await db.SaveChangesAsync();
+    }
+    public async Task<bool> TruckHasActiveTripAsync(int truckId)
+    {
+        return await db.Trips.AnyAsync(t => t.TruckId == truckId
+            && (t.Status == TripStatus.Dispatched || t.Status == TripStatus.InTransit));
+    }
+    public async Task<bool> DriverHasActiveTripAsync(int driverId)
+    {
+        return await db.Trips.AnyAsync(t => t.DriverId == driverId
+            && (t.Status == TripStatus.Dispatched || t.Status == TripStatus.InTransit));
+    }
+    public async Task UpdateTripAsync(Trip trip)
+    {
+        db.Trips.Update(trip);
         await db.SaveChangesAsync();
     }
 }

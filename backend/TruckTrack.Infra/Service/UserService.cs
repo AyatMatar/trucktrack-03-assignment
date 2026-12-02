@@ -1,6 +1,6 @@
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Exceptions;
-using TruckTrack.Core.Interfaces;
+using TruckTrack.Core.Repository;
 using TruckTrack.Core.Service;
 
 namespace TruckTrack.Infra.Service

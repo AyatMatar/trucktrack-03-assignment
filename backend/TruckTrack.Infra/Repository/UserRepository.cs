@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TruckTrack.Core.Entities;
-using TruckTrack.Core.Interfaces;
+using TruckTrack.Core.Repository;
 using TruckTrack.Infra.Data;
 
 namespace TruckTrack.Infra.Repository

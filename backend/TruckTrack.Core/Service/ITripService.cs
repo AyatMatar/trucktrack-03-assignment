@@ -8,4 +8,5 @@ public interface ITripService
 
     Task<TripResponseDto> GetByIdAsync(int id);
     Task<TripResponseDto> DispatchAsync(int id);
+    Task AssignAsync(int id, AssignTripRequestDto dto);
 }

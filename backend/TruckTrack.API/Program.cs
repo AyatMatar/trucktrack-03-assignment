@@ -7,7 +7,6 @@ using Microsoft.OpenApi;
 using System.Text;
 using TruckTrack.API.Middleware;
 using TruckTrack.Core.DTOs;
-using TruckTrack.Core.Interfaces;
 using TruckTrack.Core.Repository;
 using TruckTrack.Core.Security;
 using TruckTrack.Core.Service;
@@ -18,7 +17,6 @@ using TruckTrack.Infra.Repository;
 using TruckTrack.Infra.Security;
 using TruckTrack.Infra.Service;
 using TruckTrack.Infra.Storage;
-using TruckTrack.Core.DTOs;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -81,6 +79,7 @@ builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountReq
 builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateCustomerRequestDtoValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<AssignTripRequestDtoValidator>();
 
 // The TruckDtoValidator..
 builder.Services.AddValidatorsFromAssemblyContaining<TruckRequestDtoValidator>();
