@@ -1,7 +1,7 @@
 ﻿
 using TruckTrack.Core.Entities;
 
-namespace TruckTrack.Core.Interfaces
+namespace TruckTrack.Core.Repository
 {
     public interface IUserRepository
     {

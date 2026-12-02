@@ -13,7 +13,10 @@ namespace TruckTrack.Infra.Service;
 public class TripService(
     ITripRepository tripRepository,
     ICustomerRepository customerRepository,
+    ITruckRepository truckRepository,
     IZonesRepository zonesRepository,
+    IUserRepository userRepository,
+    IValidator<AssignTripRequestDto> assignValidator,
     IValidator<CreateTripRequestDto> createValidator) : ITripService
 {
     public async Task<TripResponseDto> CreateAsync(CreateTripRequestDto dto)
@@ -94,4 +97,40 @@ public class TripService(
     };
 
     private static string GenerateTrackingToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+    // assign a trip..
+    public async Task AssignAsync(int id, AssignTripRequestDto dto)
+    {
+        await assignValidator.ValidateAndThrowAsync(dto);
+
+        var trip = await tripRepository.GetByIdAsync(id)
+            ?? throw new NotFoundException($"Trip with id {id} was not found.");
+
+        if (trip.Status != TripStatus.Planned)
+            throw new BusinessRuleException("Only a Planned trip can be assigned a truck and a driver.");
+
+        var truck = await truckRepository.GetByIdAsync(dto.TruckId)
+            ?? throw new NotFoundException($"Truck with id {dto.TruckId} was not found.");
+
+        if (truck.Status != TruckStatus.Available)
+            throw new BusinessRuleException("Only an Available truck can be assigned to a trip.");
+
+        var driver = await userRepository.GetByIdAsync(dto.DriverId)
+            ?? throw new NotFoundException($"Driver with id {dto.DriverId} was not found.");
+
+        if (driver.Role.Name != RoleNames.Driver)
+            throw new BusinessRuleException("The selected user is not a driver.");
+
+        if (!driver.IsActive)
+            throw new BusinessRuleException("An inactive driver cannot be assigned to a trip.");
+
+        if (await tripRepository.TruckHasActiveTripAsync(dto.TruckId))
+            throw new ConflictException("This truck is already on a dispatched or in-transit trip.");
+
+        if (await tripRepository.DriverHasActiveTripAsync(dto.DriverId))
+            throw new ConflictException("This driver is already on a dispatched or in-transit trip.");
+
+        trip.TruckId = dto.TruckId;
+        trip.DriverId = dto.DriverId;
+        await tripRepository.UpdateTripAsync(trip);
+    }
 }

@@ -33,3 +33,5 @@ public record TripResponseDto(
     TripStatus Status,
     List<TripStopResponseDto> Stops
 );
+// assign a trip..
+public record AssignTripRequestDto(int TruckId, int DriverId);
