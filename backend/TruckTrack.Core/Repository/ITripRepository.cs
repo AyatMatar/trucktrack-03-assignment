@@ -1,9 +1,16 @@
-﻿using TruckTrack.Core.Entities;
+﻿using TruckTrack.Core.DTOs;
+using TruckTrack.Core.Entities;
+using TruckTrack.Core.Enums;
 
 namespace TruckTrack.Core.Repository;
 
 public interface ITripRepository
 {
+    Task<PageResult<TripListResponseDto>> GetAllAsync(
+        int page, int pageSize, string? searchTerm, TripStatus? status,
+        int? customerId, int? driverId, int? truckId, DateTime? fromDate,
+        DateTime? toDate, string? sortBy, bool sortDescending, CancellationToken cancellationToken);
+
     Task<bool> ReferenceExistsAsync(string reference);
 
     Task CreateWithStopsAsync(Trip trip, List<TripStop> stops);

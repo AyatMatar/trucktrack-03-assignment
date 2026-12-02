@@ -5,11 +5,91 @@ using TruckTrack.Core.Exceptions;
 using TruckTrack.Core.Repository;
 using TruckTrack.Infra.Data;
 using TruckTrack.Core.Enums;
+using TruckTrack.Core.DTOs;
 
 namespace TruckTrack.Infra.Repository;
 
 public class TripRepository(AppDbContext db) : ITripRepository
 {
+    public async Task<PageResult<TripListResponseDto>> GetAllAsync(
+        int page, int pageSize, string? searchTerm, TripStatus? status,
+        int? customerId, int? driverId, int? truckId, DateTime? fromDate,
+        DateTime? toDate, string? sortBy, bool sortDescending, CancellationToken cancellationToken)
+    {
+        var query =
+            from trip in db.Trips.AsNoTracking()
+            join customer in db.Customers.AsNoTracking() on trip.CustomerId equals customer.Id
+            join driverItem in db.Users.AsNoTracking() on trip.DriverId equals driverItem.Id into drivers
+            from driver in drivers.DefaultIfEmpty()
+            join truckItem in db.Trucks.AsNoTracking() on trip.TruckId equals truckItem.Id into trucks
+            from truck in trucks.DefaultIfEmpty()
+            select new { Trip = trip, Customer = customer, Driver = driver, Truck = truck };
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            searchTerm = searchTerm.Trim().ToLower();
+            query = query.Where(t =>
+                t.Trip.Reference.ToLower().Contains(searchTerm) ||
+                t.Trip.CustomerName.ToLower().Contains(searchTerm) ||
+                t.Customer.Name.ToLower().Contains(searchTerm));
+        }
+
+        if (status.HasValue)
+            query = query.Where(t => t.Trip.Status == status.Value);
+
+        if (customerId.HasValue)
+            query = query.Where(t => t.Trip.CustomerId == customerId.Value);
+
+        if (driverId.HasValue)
+            query = query.Where(t => t.Trip.DriverId == driverId.Value);
+
+        if (truckId.HasValue)
+            query = query.Where(t => t.Trip.TruckId == truckId.Value);
+
+        if (fromDate.HasValue)
+            query = query.Where(t => t.Trip.PlannedStart >= fromDate.Value);
+
+        if (toDate.HasValue)
+        {
+            var toDateExclusive = toDate.Value.Date.AddDays(1);
+            query = query.Where(t => t.Trip.PlannedStart < toDateExclusive);
+        }
+
+        var count = await query.CountAsync(cancellationToken);
+        var sort = sortBy?.Trim().ToLowerInvariant();
+        var orderedQuery = sort switch
+        {
+            "reference" => sortDescending ? query.OrderByDescending(t => t.Trip.Reference) : query.OrderBy(t => t.Trip.Reference),
+            "customer" or "customername" => sortDescending ? query.OrderByDescending(t => t.Trip.CustomerName) : query.OrderBy(t => t.Trip.CustomerName),
+            "driver" or "drivername" => sortDescending ? query.OrderByDescending(t => t.Driver == null ? string.Empty : t.Driver.FullName) : query.OrderBy(t => t.Driver == null ? string.Empty : t.Driver.FullName),
+            "truck" or "truckplatenumber" => sortDescending ? query.OrderByDescending(t => t.Truck == null ? string.Empty : t.Truck.PlateNumber) : query.OrderBy(t => t.Truck == null ? string.Empty : t.Truck.PlateNumber),
+            "plannedstart" => sortDescending ? query.OrderByDescending(t => t.Trip.PlannedStart) : query.OrderBy(t => t.Trip.PlannedStart),
+            "expectedarrival" => sortDescending ? query.OrderByDescending(t => t.Trip.ExpectedArrival) : query.OrderBy(t => t.Trip.ExpectedArrival),
+            "status" => sortDescending ? query.OrderByDescending(t => t.Trip.Status) : query.OrderBy(t => t.Trip.Status),
+            _ => sortDescending ? query.OrderByDescending(t => t.Trip.Id) : query.OrderBy(t => t.Trip.Id)
+        };
+
+        var items = await orderedQuery
+            .ThenBy(t => t.Trip.Id)
+            .Skip((int)Math.Min((long)(page - 1) * pageSize, int.MaxValue))
+            .Take(pageSize)
+            .Select(t => new TripListResponseDto(
+                t.Trip.Id,
+                t.Trip.Reference,
+                t.Trip.CustomerId,
+                t.Trip.CustomerName,
+                t.Trip.DriverId,
+                t.Driver == null ? null : t.Driver.FullName,
+                t.Trip.TruckId,
+                t.Truck == null ? null : t.Truck.PlateNumber,
+                t.Trip.PlannedStart,
+                t.Trip.ExpectedArrival,
+                t.Trip.Status))
+            .ToListAsync(cancellationToken);
+
+        return new PageResult<TripListResponseDto>(items, page, pageSize, count);
+    }
+
     public async Task<bool> ReferenceExistsAsync(string reference)
     {
         return await db.Trips.AnyAsync(t => t.Reference == reference);

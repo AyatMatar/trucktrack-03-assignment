@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
+using TruckTrack.Core.Enums;
 using TruckTrack.Core.Service;
 
 namespace TruckTrack.API.Controllers
@@ -11,6 +12,28 @@ namespace TruckTrack.API.Controllers
     [Authorize(Roles = $"{RoleNames.Admin},{RoleNames.Dispatcher}")]
     public class TripsController(ITripService tripService) : ControllerBase
     {
+        [HttpGet]
+        public async Task<ActionResult<PageResult<TripListResponseDto>>> GetAll(
+            [FromQuery] int page = 1,
+            [FromQuery] int pagesize = 10,
+            [FromQuery] string? searchTerm = null,
+            [FromQuery] TripStatus? status = null,
+            [FromQuery] int? customerId = null,
+            [FromQuery] int? driverId = null,
+            [FromQuery] int? truckId = null,
+            [FromQuery] DateTime? fromDate = null,
+            [FromQuery] DateTime? toDate = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] bool sortDescending = false,
+            CancellationToken cancellationToken = default)
+        {
+            page = Math.Max(page, 1);
+            pagesize = Math.Clamp(pagesize, 1, 50);
+            return Ok(await tripService.GetAllAsync(
+                page, pagesize, searchTerm, status, customerId, driverId, truckId,
+                fromDate, toDate, sortBy, sortDescending, cancellationToken));
+        }
+
         [HttpGet("{id:int}")]
         public async Task<ActionResult<TripResponseDto>> GetById(int id)
         {
