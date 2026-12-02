@@ -10,6 +10,10 @@ public interface ITripRepository
 
     Task<Trip?> GetByIdAsync(int id);
     Task<List<(TripStop Stop, Zone Zone)>> GetStopsWithZonesAsync(int tripId);
+
+    Task<Trip?> GetByIdForUpdateAsync(int id);
+
+    Task SaveDispatchAsync(Notification notification);
     Task<bool> TruckHasActiveTripAsync(int truckId);
     Task<bool> DriverHasActiveTripAsync(int driverId);
     // to save the updated trip after assigning a truck and driver to it..

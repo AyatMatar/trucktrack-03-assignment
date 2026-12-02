@@ -24,6 +24,14 @@ namespace TruckTrack.API.Controllers
             var created = await tripService.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
+
+        [HttpPost("{id:int}/dispatch")]
+      
+        public async Task<ActionResult<TripResponseDto>> Dispatch(int id)
+        {
+            var dispatched = await tripService.DispatchAsync(id);
+            return Ok(dispatched);
+        }
         // I used patch because I'm not creating new trip only affecting truck id and driver id
         [HttpPatch]
         [Route("{id:int}/assign")]
@@ -34,4 +42,5 @@ namespace TruckTrack.API.Controllers
         }
 
     }
+
 }
