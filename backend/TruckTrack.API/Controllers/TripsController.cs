@@ -26,7 +26,7 @@ namespace TruckTrack.API.Controllers
         }
 
         [HttpPost("{id:int}/dispatch")]
-        [Authorize(Roles = RoleNames.Dispatcher)]
+      
         public async Task<ActionResult<TripResponseDto>> Dispatch(int id)
         {
             var dispatched = await tripService.DispatchAsync(id);

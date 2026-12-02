@@ -110,6 +110,12 @@ public class TripService(
         if (!trip.TruckId.HasValue || !trip.DriverId.HasValue)
             throw new BusinessRuleException("A truck and a driver must be assigned before dispatching.");
 
+        if (await tripRepository.TruckHasActiveTripAsync(trip.TruckId.Value))
+            throw new ConflictException("This truck is already on a dispatched or in-transit trip.");
+
+        if (await tripRepository.DriverHasActiveTripAsync(trip.DriverId.Value))
+            throw new ConflictException("This driver is already on a dispatched or in-transit trip.");
+
         trip.Status = TripStatus.Dispatched;
 
         var notification = new Notification
