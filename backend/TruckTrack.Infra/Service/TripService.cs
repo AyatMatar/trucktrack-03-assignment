@@ -94,4 +94,34 @@ public class TripService(
     };
 
     private static string GenerateTrackingToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+
+
+    public async Task<TripResponseDto> DispatchAsync(int id)
+    {
+        var trip = await tripRepository.GetByIdForUpdateAsync(id)
+            ?? throw new NotFoundException($"Trip with id {id} was not found.");
+
+        if (trip.Status != TripStatus.Planned)
+            throw new BusinessRuleException("Only planned trips can be dispatched.");
+
+        if (!trip.TruckId.HasValue || !trip.DriverId.HasValue)
+            throw new BusinessRuleException("A truck and a driver must be assigned before dispatching.");
+
+        trip.Status = TripStatus.Dispatched;
+
+        var notification = new Notification
+        {
+            UserId = trip.DriverId.Value,
+            Title = "Trip dispatched",
+            Message = $"Trip {trip.Reference} has been dispatched.",
+            Link = $"/trips/{trip.Id}",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await tripRepository.SaveDispatchAsync(notification);
+
+        var stops = await tripRepository.GetStopsWithZonesAsync(id);
+        return trip.ToDto(stops);
+    }
 }

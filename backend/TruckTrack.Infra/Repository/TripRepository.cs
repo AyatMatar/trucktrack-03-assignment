@@ -55,4 +55,15 @@ public class TripRepository(AppDbContext db) : ITripRepository
 
         return rows.Select(r => (r.stop, r.zone)).ToList();
     }
+
+    public async Task<Trip?> GetByIdForUpdateAsync(int id)
+    {
+        return await db.Trips.FirstOrDefaultAsync(t => t.Id == id);
+    }
+
+    public async Task SaveDispatchAsync(Notification notification)
+    {
+        await db.Notifications.AddAsync(notification);
+        await db.SaveChangesAsync();
+    }
 }

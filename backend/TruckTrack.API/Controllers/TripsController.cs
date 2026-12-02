@@ -24,5 +24,14 @@ namespace TruckTrack.API.Controllers
             var created = await tripService.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
+
+        [HttpPost("{id:int}/dispatch")]
+        [Authorize(Roles = RoleNames.Dispatcher)]
+        public async Task<ActionResult<TripResponseDto>> Dispatch(int id)
+        {
+            var dispatched = await tripService.DispatchAsync(id);
+            return Ok(dispatched);
+        }
     }
+
 }
