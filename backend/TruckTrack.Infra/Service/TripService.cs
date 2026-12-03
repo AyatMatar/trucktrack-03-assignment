@@ -19,6 +19,16 @@ public class TripService(
     IValidator<AssignTripRequestDto> assignValidator,
     IValidator<CreateTripRequestDto> createValidator) : ITripService
 {
+    public async Task<PageResult<TripListResponseDto>> GetAllAsync(
+        int page, int pageSize, string? searchTerm, TripStatus? status,
+        int? customerId, int? driverId, int? truckId, DateOnly? fromDate,
+        DateOnly? toDate, string? sortBy, bool sortDescending, CancellationToken cancellationToken)
+    {
+        return await tripRepository.GetAllAsync(
+            page, pageSize, searchTerm, status, customerId, driverId, truckId,
+            fromDate, toDate, sortBy, sortDescending, cancellationToken);
+    }
+
     public async Task<TripResponseDto> CreateAsync(CreateTripRequestDto dto)
     {
         await createValidator.ValidateAndThrowAsync(dto);
