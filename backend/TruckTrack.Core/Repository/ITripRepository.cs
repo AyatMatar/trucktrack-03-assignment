@@ -18,4 +18,6 @@ public interface ITripRepository
     Task<bool> DriverHasActiveTripAsync(int driverId);
     // to save the updated trip after assigning a truck and driver to it..
     Task UpdateTripAsync(Trip trip);
+    Task<List<Alert>> GetAlertsByTripIdAsync(int Id);
+    Task<List<LocationPing>> GetLocationPingsByTripIdAsync(int Id);
 }

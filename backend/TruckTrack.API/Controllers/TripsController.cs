@@ -41,6 +41,12 @@ namespace TruckTrack.API.Controllers
             return NoContent();
         }
 
+        [HttpGet("{id:int}/details")]
+        public async Task<ActionResult<TripDetailsResponseDto>> GetDetails(int id)
+        {
+            var details = await tripService.GetDetailsByIdAsync(id);
+            return Ok(details);
+        }
     }
 
 }

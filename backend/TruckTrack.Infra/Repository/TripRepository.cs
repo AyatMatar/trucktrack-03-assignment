@@ -77,9 +77,35 @@ public class TripRepository(AppDbContext db) : ITripRepository
         return await db.Trips.AnyAsync(t => t.DriverId == driverId
             && (t.Status == TripStatus.Dispatched || t.Status == TripStatus.InTransit));
     }
+
+
+
     public async Task UpdateTripAsync(Trip trip)
     {
         db.Trips.Update(trip);
         await db.SaveChangesAsync();
     }
+
+
+
+    public async Task<List<Alert>> GetAlertsByTripIdAsync(int Id)
+    {
+        return await db.Alerts
+            .AsNoTracking()
+            .Where(a => a.TripId == Id)
+            .OrderByDescending(a => a.CreatedAt)
+            .ToListAsync();
+    }
+
+    public async Task<List<LocationPing>> GetLocationPingsByTripIdAsync(int Id)
+    {
+        return await db.LocationPings
+            .AsNoTracking()
+            .Where(p => p.TripId == Id)
+            .OrderBy(p => p.RecordedAt)
+            .ToListAsync();
+    }
+
+
+
 }

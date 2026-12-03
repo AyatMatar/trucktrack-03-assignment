@@ -35,3 +35,53 @@ public record TripResponseDto(
 );
 // assign a trip..
 public record AssignTripRequestDto(int TruckId, int DriverId);
+
+
+public record TripStopDetailDto(
+    int ZoneId,
+    string ZoneName,
+    ZoneType ZoneType,
+    int Sequence
+);
+
+public record TripAlertDto(
+       int Id,
+    AlertType Type,
+    string Message,
+    double Latitude,
+    double Longitude,
+    AlertStatus Status,
+    DateTime CreatedAt
+    );
+
+
+public record RoutePointDto(
+
+ double Latitude,
+    double Longitude,
+    double SpeedKmh,
+    DateTime RecordedAt
+);
+
+
+
+public record TripDetailsResponseDto(
+    int Id,
+    string Reference,
+    int CustomerId,
+    string CustomerName,
+    string CustomerPhone,
+    string CustomerEmail,
+    DateTime PlannedStart,
+    DateTime ExpectedArrival,
+    DateTime? StartedAt,
+    DateTime? DeliveredAt,
+    TripStatus Status,
+    string TrackingToken,
+    string? CancelReason,
+    int? TruckId,
+    int? DriverId,
+    List<TripStopDetailDto> Stops,
+    List<TripAlertDto> Alerts,
+    List<RoutePointDto> RouteTravelled
+    );

@@ -170,4 +170,16 @@ public class TripService(
         trip.DriverId = dto.DriverId;
         await tripRepository.UpdateTripAsync(trip);
     }
+
+    public async Task<TripDetailsResponseDto> GetDetailsByIdAsync(int id)
+    {
+        var trip = await tripRepository.GetByIdAsync(id)
+            ?? throw new NotFoundException($"Trip with id {id} was not found.");
+
+        var stops = await tripRepository.GetStopsWithZonesAsync(id);
+        var alerts = await tripRepository.GetAlertsByTripIdAsync(id);
+        var routePings = await tripRepository.GetLocationPingsByTripIdAsync(id);
+
+        return trip.ToDetailsDto(stops, alerts, routePings);
+    }
 }
