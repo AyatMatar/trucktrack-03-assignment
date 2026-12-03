@@ -70,7 +70,8 @@ namespace TruckTrack.Core.Mappings
                 item.Zone.Id,
                 item.Zone.Name,
                 item.Zone.Type,
-                item.Stop.Sequence
+                item.Stop.Sequence,
+                item.Stop.ArrivedAt
             );
         }
         public static TripAlertDto ToDto(this Alert alert)

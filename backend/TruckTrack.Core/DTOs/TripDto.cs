@@ -41,7 +41,9 @@ public record TripStopDetailDto(
     int ZoneId,
     string ZoneName,
     ZoneType ZoneType,
-    int Sequence
+    int Sequence,
+    DateTime? ArrivedAt
+
 );
 
 public record TripAlertDto(
