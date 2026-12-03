@@ -13,8 +13,8 @@ public class TripRepository(AppDbContext db) : ITripRepository
 {
     public async Task<PageResult<TripListResponseDto>> GetAllAsync(
         int page, int pageSize, string? searchTerm, TripStatus? status,
-        int? customerId, int? driverId, int? truckId, DateTime? fromDate,
-        DateTime? toDate, string? sortBy, bool sortDescending, CancellationToken cancellationToken)
+        int? customerId, int? driverId, int? truckId, DateOnly? fromDate,
+        DateOnly? toDate, string? sortBy, bool sortDescending, CancellationToken cancellationToken)
     {
         var query =
             from trip in db.Trips.AsNoTracking()
@@ -47,12 +47,29 @@ public class TripRepository(AppDbContext db) : ITripRepository
             query = query.Where(t => t.Trip.TruckId == truckId.Value);
 
         if (fromDate.HasValue)
-            query = query.Where(t => t.Trip.PlannedStart >= fromDate.Value);
+        {
+            var fromDateUtc = DateTime.SpecifyKind(
+                fromDate.Value.ToDateTime(TimeOnly.MinValue),
+                DateTimeKind.Utc);
+            query = query.Where(t => t.Trip.PlannedStart >= fromDateUtc);
+        }
 
         if (toDate.HasValue)
         {
-            var toDateExclusive = toDate.Value.Date.AddDays(1);
-            query = query.Where(t => t.Trip.PlannedStart < toDateExclusive);
+            if (toDate.Value == DateOnly.MaxValue)
+            {
+                var toDateUtc = DateTime.SpecifyKind(
+                    toDate.Value.ToDateTime(TimeOnly.MaxValue),
+                    DateTimeKind.Utc);
+                query = query.Where(t => t.Trip.PlannedStart <= toDateUtc);
+            }
+            else
+            {
+                var toDateExclusive = DateTime.SpecifyKind(
+                    toDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue),
+                    DateTimeKind.Utc);
+                query = query.Where(t => t.Trip.PlannedStart < toDateExclusive);
+            }
         }
 
         var count = await query.CountAsync(cancellationToken);

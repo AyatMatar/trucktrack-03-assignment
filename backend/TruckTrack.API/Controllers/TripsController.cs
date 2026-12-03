@@ -21,8 +21,8 @@ namespace TruckTrack.API.Controllers
             [FromQuery] int? customerId = null,
             [FromQuery] int? driverId = null,
             [FromQuery] int? truckId = null,
-            [FromQuery] DateTime? fromDate = null,
-            [FromQuery] DateTime? toDate = null,
+            [FromQuery] DateOnly? fromDate = null,
+            [FromQuery] DateOnly? toDate = null,
             [FromQuery] string? sortBy = null,
             [FromQuery] bool sortDescending = false,
             CancellationToken cancellationToken = default)

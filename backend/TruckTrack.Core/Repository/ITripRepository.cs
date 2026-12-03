@@ -8,8 +8,8 @@ public interface ITripRepository
 {
     Task<PageResult<TripListResponseDto>> GetAllAsync(
         int page, int pageSize, string? searchTerm, TripStatus? status,
-        int? customerId, int? driverId, int? truckId, DateTime? fromDate,
-        DateTime? toDate, string? sortBy, bool sortDescending, CancellationToken cancellationToken);
+        int? customerId, int? driverId, int? truckId, DateOnly? fromDate,
+        DateOnly? toDate, string? sortBy, bool sortDescending, CancellationToken cancellationToken);
 
     Task<bool> ReferenceExistsAsync(string reference);
 
