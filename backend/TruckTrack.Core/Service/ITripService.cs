@@ -16,4 +16,10 @@ public interface ITripService
     Task<TripResponseDto> DispatchAsync(int id);
     Task AssignAsync(int id, AssignTripRequestDto dto);
     Task<TripDetailsResponseDto> GetDetailsByIdAsync(int id);
+
+    Task<PageResult<TripListResponseDto>> GetMyTripsAsync(int driverId, int page, int pageSize, TripStatus? status, CancellationToken cancellationToken);
+
+    Task<TripResponseDto> GetMyTripByIdAsync(int driverId, int tripId);
+
+    Task<TripResponseDto> StartAsync(int driverId, int tripId);
 }

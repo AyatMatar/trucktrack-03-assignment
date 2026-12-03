@@ -192,4 +192,47 @@ public class TripService(
 
         return trip.ToDetailsDto(stops, alerts, routePings);
     }
+
+    public async Task<PageResult<TripListResponseDto>> GetMyTripsAsync(int driverId, int page, int pageSize, TripStatus? status, CancellationToken cancellationToken)
+    {
+        return await tripRepository.GetAllAsync(
+            page, pageSize, searchTerm: null, status, customerId: null, driverId, truckId: null,
+            fromDate: null, toDate: null, sortBy: "plannedstart", sortDescending: true, cancellationToken);
+    }
+
+    public async Task<TripResponseDto> GetMyTripByIdAsync(int driverId, int tripId)
+    {
+        var trip = await tripRepository.GetByIdAsync(tripId);
+
+        if (trip is null || trip.DriverId != driverId)
+            throw new NotFoundException($"Trip with id {tripId} was not found.");
+
+        var stops = await tripRepository.GetStopsWithZonesAsync(tripId);
+        return trip.ToDto(stops);
+    }
+
+    public async Task<TripResponseDto> StartAsync(int driverId, int tripId)
+    {
+        var trip = await tripRepository.GetByIdForUpdateAsync(tripId);
+        if (trip is null || trip.DriverId != driverId)
+            throw new NotFoundException($"Trip with id {tripId} was not found.");
+
+        if (trip.Status != TripStatus.Dispatched)
+            throw new BusinessRuleException($"Only a Dispatched trip can be started. This trip is {trip.Status}.");
+
+        if (!trip.TruckId.HasValue)
+            throw new BusinessRuleException("This trip has no truck assigned.");
+
+        var startedAt = DateTime.UtcNow;
+        var started = await tripRepository.TryStartTripAsync(tripId, driverId, trip.TruckId.Value, startedAt);
+
+        if (!started)
+            throw new BusinessRuleException("This trip has already been started.");
+
+        trip.Status = TripStatus.InTransit;
+        trip.StartedAt = startedAt;
+
+        var stops = await tripRepository.GetStopsWithZonesAsync(tripId);
+        return trip.ToDto(stops);
+    }
 }

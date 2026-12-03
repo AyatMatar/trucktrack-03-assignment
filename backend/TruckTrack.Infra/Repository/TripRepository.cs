@@ -183,6 +183,27 @@ public class TripRepository(AppDbContext db) : ITripRepository
         await db.SaveChangesAsync();
     }
 
+    public async Task<bool> TryStartTripAsync(int tripId, int driverId, int truckId, DateTime startedAt)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var updated = await db.Trips
+            .Where(t => t.Id == tripId && t.DriverId == driverId && t.Status == TripStatus.Dispatched)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.Status, TripStatus.InTransit)
+                .SetProperty(t => t.StartedAt, startedAt));
+
+        if (updated == 0)
+            return false;
+
+        await db.Trucks
+            .Where(t => t.Id == truckId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, TruckStatus.OnTrip));
+
+        await transaction.CommitAsync();
+        return true;
+    }
+
 
 
     public async Task<List<Alert>> GetAlertsByTripIdAsync(int Id)
