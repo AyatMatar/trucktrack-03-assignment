@@ -109,12 +109,21 @@ for (var i = 0; i < selectedRoute.Count; i++)
         $"Latitude: {point.Latitude} | Longitude: {point.Longitude} | " +
         $"Speed: {point.SpeedKmh} km/h");
 
+    var pingResponse = await http.PostAsJsonAsync(
+        $"/api/trips/{tripId}/pings",
+        new PingRequest(point.Latitude, point.Longitude, point.SpeedKmh));
+
+    if (!pingResponse.IsSuccessStatusCode)
+    {
+        Console.WriteLine($"Ping failed: {(int)pingResponse.StatusCode}. Stopping.");
+        return;
+    }
+
     if (i < selectedRoute.Count - 1)
     {
         await Task.Delay(TimeSpan.FromSeconds(2));
     }
 }
-
 Console.WriteLine("\nGPS simulation completed.");
 record LoginRequest(string Email, string Password);
 
@@ -123,3 +132,4 @@ record LoginResponse(string Token, DateTime ExpiresAt, string Role, bool MustCha
 record PageResult<T>(List<T> Items, int Page, int PageSize, int TotalCount);
 
 record Trip(int Id, string Reference, string Status);
+record PingRequest(double Latitude, double Longitude, double SpeedKmh);
