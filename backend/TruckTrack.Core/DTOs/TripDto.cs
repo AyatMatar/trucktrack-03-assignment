@@ -80,6 +80,21 @@ public record RoutePointDto(
     DateTime RecordedAt
 );
 
+public record CreateLocationPingRequestDto(
+    double Latitude,
+    double Longitude,
+    double SpeedKmh
+);
+
+public record LocationPingDto(
+    int Id,
+    int TripId,
+    double Latitude,
+    double Longitude,
+    double SpeedKmh,
+    DateTime RecordedAt
+);
+
 
 
 public record TripDetailsResponseDto(

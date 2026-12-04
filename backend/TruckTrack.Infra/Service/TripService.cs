@@ -17,7 +17,8 @@ public class TripService(
     IZonesRepository zonesRepository,
     IUserRepository userRepository,
     IValidator<AssignTripRequestDto> assignValidator,
-    IValidator<CreateTripRequestDto> createValidator) : ITripService
+    IValidator<CreateTripRequestDto> createValidator,
+    IValidator<CreateLocationPingRequestDto> locationPingValidator) : ITripService
 {
     public async Task<PageResult<TripListResponseDto>> GetAllAsync(
         int page, int pageSize, string? searchTerm, TripStatus? status,
@@ -234,5 +235,35 @@ public class TripService(
 
         var stops = await tripRepository.GetStopsWithZonesAsync(tripId);
         return trip.ToDto(stops);
+    }
+
+    public async Task<LocationPingDto> RecordPingAsync(
+        int driverId, int tripId, CreateLocationPingRequestDto request, CancellationToken cancellationToken)
+    {
+        await locationPingValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        var trip = await tripRepository.GetByIdAsync(tripId);
+        if (trip is null || trip.DriverId != driverId)
+            throw new NotFoundException($"Trip with id {tripId} was not found.");
+
+        if (trip.Status != TripStatus.InTransit)
+            throw new BusinessRuleException("Location pings can only be recorded for an in-transit trip.");
+
+        var ping = await tripRepository.AddLocationPingAsync(new LocationPing
+        {
+            TripId = tripId,
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
+            SpeedKmh = request.SpeedKmh,
+            RecordedAt = DateTime.UtcNow
+        }, cancellationToken);
+
+        return new LocationPingDto(
+            ping.Id,
+            ping.TripId,
+            ping.Latitude,
+            ping.Longitude,
+            ping.SpeedKmh,
+            ping.RecordedAt);
     }
 }

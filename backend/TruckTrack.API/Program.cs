@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+
 using System.Text.Json.Serialization;
 using TruckTrack.API.Middleware;
+using TruckTrack.API.Hubs;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Repository;
 using TruckTrack.Core.Security;
@@ -27,6 +29,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSignalR();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 // using swagger
@@ -98,6 +101,21 @@ builder.Services.Configure<JwtSetting>(builder.Configuration.GetSection("jwt"));
 // Activate the authintication // the jwtbearer add the jwt
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(accessToken) &&
+                context.HttpContext.Request.Path.StartsWithSegments("/hubs/location"))
+            {
+                context.Token = accessToken;
+            }
+
+            return Task.CompletedTask;
+        }
+    };
+
     // check the parameters of the token..
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -142,5 +160,6 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<LocationHub>("/hubs/location");
 
 app.Run();

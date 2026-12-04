@@ -22,4 +22,6 @@ public interface ITripService
     Task<TripResponseDto> GetMyTripByIdAsync(int driverId, int tripId);
 
     Task<TripResponseDto> StartAsync(int driverId, int tripId);
+    Task<LocationPingDto> RecordPingAsync(
+        int driverId, int tripId, CreateLocationPingRequestDto request, CancellationToken cancellationToken);
 }
