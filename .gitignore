@@ -485,3 +485,8 @@ appsettings.Development.json
 # Files created by the upload endpoints
 **/wwwroot/uploads/
 **/wwwroot/images/trucks/
+
+# Angular
+node_modules/
+.angular/
+dist/
