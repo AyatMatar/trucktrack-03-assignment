@@ -89,6 +89,9 @@ public record CreateLocationPingRequestDto(
 public record LocationPingDto(
     int Id,
     int TripId,
+    int TruckId,
+    string TruckPlate,
+    string DriverName,
     double Latitude,
     double Longitude,
     double SpeedKmh,

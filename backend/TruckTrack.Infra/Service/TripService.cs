@@ -249,6 +249,13 @@ public class TripService(
         if (trip.Status != TripStatus.InTransit)
             throw new BusinessRuleException("Location pings can only be recorded for an in-transit trip.");
 
+        var truckId = trip.TruckId
+            ?? throw new BusinessRuleException("This trip has no truck assigned.");
+        var driver = await userRepository.GetByIdAsync(driverId)
+            ?? throw new NotFoundException($"Driver with id {driverId} was not found.");
+        var truck = await truckRepository.GetByIdAsync(truckId)
+            ?? throw new NotFoundException($"Truck with id {truckId} was not found.");
+
         var ping = await tripRepository.AddLocationPingAsync(new LocationPing
         {
             TripId = tripId,
@@ -261,6 +268,9 @@ public class TripService(
         return new LocationPingDto(
             ping.Id,
             ping.TripId,
+            truck.Id,
+            truck.PlateNumber,
+            driver.FullName,
             ping.Latitude,
             ping.Longitude,
             ping.SpeedKmh,

@@ -4,7 +4,7 @@ using TruckTrack.Core.Entities;
 
 namespace TruckTrack.API.Hubs
 {
-    [Authorize(Roles = RoleNames.Dispatcher)]
+    [Authorize(Roles = $"{RoleNames.Admin},{RoleNames.Dispatcher}")]
     public class LocationHub : Hub
     {
         public const string DispatchersGroup = "dispatchers";
