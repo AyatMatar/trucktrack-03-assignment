@@ -27,6 +27,7 @@ public interface ITripRepository
     Task UpdateTripAsync(Trip trip);
     Task<List<Alert>> GetAlertsByTripIdAsync(int Id);
     Task<List<LocationPing>> GetLocationPingsByTripIdAsync(int Id);
+    Task<LocationPing> AddLocationPingAsync(LocationPing ping, CancellationToken cancellationToken);
 
     Task<bool> TryStartTripAsync(int tripId, int driverId, int truckId, DateTime startedAt);
 }

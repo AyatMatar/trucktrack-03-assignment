@@ -224,6 +224,14 @@ public class TripRepository(AppDbContext db) : ITripRepository
             .ToListAsync();
     }
 
+    public async Task<LocationPing> AddLocationPingAsync(
+        LocationPing ping, CancellationToken cancellationToken)
+    {
+        await db.LocationPings.AddAsync(ping, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return ping;
+    }
+
 
 
 }
