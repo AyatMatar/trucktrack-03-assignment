@@ -57,7 +57,9 @@ public record TripStopDetailDto(
     string ZoneName,
     ZoneType ZoneType,
     int Sequence,
-    DateTime? ArrivedAt
+    DateTime? ArrivedAt,
+    string? ReceiverName,
+    string? PodPhotoUrl
 
 );
 
@@ -120,3 +122,7 @@ public record TripDetailsResponseDto(
     List<TripAlertDto> Alerts,
     List<RoutePointDto> RouteTravelled
     );
+public record RecordProofOfDeliveryRequestDto(
+    string ReceiverName,
+    string PodPhotoUrl
+);

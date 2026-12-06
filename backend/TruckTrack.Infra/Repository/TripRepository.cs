@@ -232,6 +232,24 @@ public class TripRepository(AppDbContext db) : ITripRepository
         return ping;
     }
 
+    public async Task<TripStop?> GetStopAsync(int tripId, int zoneId)
+    {
+        return await db.TripStops
+            .FirstOrDefaultAsync(s => s.TripId == tripId && s.ZoneId == zoneId);
+    }
+    public async Task SaveProofOfDeliveryAsync(TripStop stop, Trip? tripToUpdate)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
 
+        db.TripStops.Update(stop);
+
+        if (tripToUpdate is not null)
+        {
+            db.Trips.Update(tripToUpdate);
+        }
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
 
 }

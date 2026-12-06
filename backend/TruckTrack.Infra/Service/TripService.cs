@@ -276,4 +276,59 @@ public class TripService(
             ping.SpeedKmh,
             ping.RecordedAt);
     }
+    public async Task<TripResponseDto> RecordProofOfDeliveryAsync(
+    int driverId, int tripId, int zoneId, RecordProofOfDeliveryRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.ReceiverName))
+            throw new BusinessRuleException("Receiver name is required.");
+
+        if (string.IsNullOrWhiteSpace(request.PodPhotoUrl))
+            throw new BusinessRuleException("Proof of delivery photo URL is required.");
+
+        var trip = await tripRepository.GetByIdForUpdateAsync(tripId);
+        if (trip is null || trip.DriverId != driverId)
+            throw new NotFoundException($"Trip with id {tripId} was not found.");
+
+        if (trip.Status != TripStatus.InTransit)
+            throw new BusinessRuleException("Proof of delivery can only be recorded for an in-transit trip.");
+
+        var stopsWithZones = await tripRepository.GetStopsWithZonesAsync(tripId);
+        var targetItem = stopsWithZones.FirstOrDefault(s => s.Stop.ZoneId == zoneId);
+
+        if (targetItem.Stop is null)
+            throw new NotFoundException($"Stop for zone {zoneId} was not found in trip {tripId}.");
+
+        if (targetItem.Zone.Type != ZoneType.Delivery)
+            throw new BusinessRuleException("Proof of delivery can only be recorded for Delivery stops.");
+
+        var stop = await tripRepository.GetStopAsync(tripId, zoneId)
+            ?? throw new NotFoundException($"Stop for zone {zoneId} was not found in trip {tripId}.");
+
+        stop.ReceiverName = request.ReceiverName.Trim();
+        stop.PodPhotoUrl = request.PodPhotoUrl.Trim();
+        stop.ArrivedAt ??= DateTime.UtcNow;
+
+        var updatedDeliveryStops = stopsWithZones
+            .Where(s => s.Zone.Type == ZoneType.Delivery)
+            .Select(s => s.Stop.ZoneId == zoneId ? stop : s.Stop)
+            .ToList();
+
+        var allDeliveriesHavePod = updatedDeliveryStops.Count > 0 &&
+            updatedDeliveryStops.All(s =>
+                !string.IsNullOrWhiteSpace(s.ReceiverName) &&
+                !string.IsNullOrWhiteSpace(s.PodPhotoUrl));
+
+        Trip? tripToUpdate = null;
+        if (allDeliveriesHavePod)
+        {
+            trip.Status = TripStatus.Delivered;
+            trip.DeliveredAt = DateTime.UtcNow;
+            tripToUpdate = trip;
+        }
+
+        await tripRepository.SaveProofOfDeliveryAsync(stop, tripToUpdate);
+
+        var updatedStops = await tripRepository.GetStopsWithZonesAsync(tripId);
+        return trip.ToDto(updatedStops);
+    }
 }
