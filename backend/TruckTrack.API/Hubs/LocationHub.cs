@@ -9,6 +9,7 @@ namespace TruckTrack.API.Hubs
     {
         public const string DispatchersGroup = "dispatchers";
         public const string LocationPingReceivedEvent = "LocationPingReceived";
+        public const string AlertCreatedEvent = "AlertCreated";
 
         public override async Task OnConnectedAsync()
         {
