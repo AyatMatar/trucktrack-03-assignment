@@ -83,6 +83,8 @@ builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ITruckService, TruckService>();
 builder.Services.AddScoped<IProfileImageService, LocalProfileImageService>();
 builder.Services.AddSingleton<ITruckImageService, LocalTruckImageService>();
+builder.Services.AddSingleton<ITirpImageService1, LoaclTripImageService>();
+
 builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();

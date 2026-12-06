@@ -30,4 +30,6 @@ public interface ITripRepository
     Task<LocationPing> AddLocationPingAsync(LocationPing ping, CancellationToken cancellationToken);
 
     Task<bool> TryStartTripAsync(int tripId, int driverId, int truckId, DateTime startedAt);
+    Task<TripStop?> GetStopAsync(int tripId, int zoneId);
+    Task SaveProofOfDeliveryAsync(TripStop stop, Trip? tripToUpdate);
 }
