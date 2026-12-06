@@ -6,13 +6,14 @@ using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
 using TruckTrack.Core.Enums;
 using TruckTrack.Core.Service;
+using TruckTrack.Core.Storage;
 
 namespace TruckTrack.API.Controllers
 {
     [Route("api/my-trips")]
     [ApiController]
     [Authorize(Roles = RoleNames.Driver)]
-    public class MyTripsController(ITripService tripService) : ControllerBase
+    public class MyTripsController(ITripService tripService ,ITirpImageService1 images) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<PageResult<TripListResponseDto>>> GetMyTrips(
@@ -55,6 +56,14 @@ namespace TruckTrack.API.Controllers
 
             var result = await tripService.RecordProofOfDeliveryAsync(driverId, tripId, zoneId, request);
             return Ok(result);
+        }
+        [HttpPost("pod-photo")]
+        public async Task<ActionResult> UploadImages(IFormFile file)
+        {
+
+            await using var stream = file.OpenReadStream();
+            var url = await images.SaveTripImageAsync(stream, file.FileName, file.Length);
+            return Ok(new{ PodPhotoUrl = url});
         }
     }
 

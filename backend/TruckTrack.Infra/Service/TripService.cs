@@ -277,7 +277,7 @@ public class TripService(
             ping.RecordedAt);
     }
     public async Task<TripResponseDto> RecordProofOfDeliveryAsync(
-    int driverId, int tripId, int zoneId, RecordProofOfDeliveryRequestDto request)
+     int driverId, int tripId, int zoneId, RecordProofOfDeliveryRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.ReceiverName))
             throw new BusinessRuleException("Receiver name is required.");
@@ -306,7 +306,6 @@ public class TripService(
 
         stop.ReceiverName = request.ReceiverName.Trim();
         stop.PodPhotoUrl = request.PodPhotoUrl.Trim();
-        stop.ArrivedAt ??= DateTime.UtcNow;
 
         var updatedDeliveryStops = stopsWithZones
             .Where(s => s.Zone.Type == ZoneType.Delivery)

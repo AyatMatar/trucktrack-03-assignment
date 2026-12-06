@@ -73,7 +73,9 @@ namespace TruckTrack.Core.Mappings
                 item.Stop.Sequence,
                 item.Stop.ArrivedAt,
                 item.Stop.ReceiverName,
-                item.Stop.PodPhotoUrl
+              item.Stop.PodPhotoUrl
+
+
             );
         }
         public static TripAlertDto ToDto(this Alert alert)
