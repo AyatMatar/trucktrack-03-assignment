@@ -70,6 +70,8 @@ builder.Services.AddScoped<IZonesRepository, ZonesRepository>();
 builder.Services.AddScoped<IZonesService, ZonesService>();
 builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
+builder.Services.AddScoped<IAlertRepository, AlertRepository>();
+builder.Services.AddScoped<IAlertService, AlertService>();
 
 builder.Services.AddScoped<ITruckRepository, TruckRepository>();
 // main

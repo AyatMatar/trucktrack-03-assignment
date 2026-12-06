@@ -81,6 +81,11 @@ namespace TruckTrack.Infra.Repository
                 .ToListAsync();
         }
 
+        public async Task<List<Zone>> GetByTypeAsync(ZoneType type)
+        {
+            return await db.Zones.AsNoTracking().Where(z => z.Type == type).ToListAsync();
+        }
+
         public async Task CreateAsync(Zone zone)
         {
             await db.Zones.AddAsync(zone);

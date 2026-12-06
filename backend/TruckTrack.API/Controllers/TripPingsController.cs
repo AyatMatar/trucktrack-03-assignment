@@ -14,6 +14,7 @@ namespace TruckTrack.API.Controllers
     [Authorize(Roles = RoleNames.Driver)]
     public class TripPingsController(
         ITripService tripService,
+        IAlertService alertService,
         IHubContext<LocationHub> locationHub) : ControllerBase
     {
         [HttpPost]
@@ -28,6 +29,12 @@ namespace TruckTrack.API.Controllers
             await locationHub.Clients
                 .Group(LocationHub.DispatchersGroup)
                 .SendAsync(LocationHub.LocationPingReceivedEvent, ping, cancellationToken);
+
+            var alerts = await alertService.CheckPingAsync(ping);
+            foreach (var alert in alerts)
+                await locationHub.Clients
+                    .Group(LocationHub.DispatchersGroup)
+                    .SendAsync(LocationHub.AlertCreatedEvent, alert, cancellationToken);
 
             return Ok(ping);
         }
