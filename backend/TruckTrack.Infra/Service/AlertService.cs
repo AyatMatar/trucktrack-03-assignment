@@ -5,6 +5,7 @@ using TruckTrack.Core.Helpers;
 using TruckTrack.Core.Mappings;
 using TruckTrack.Core.Repository;
 using TruckTrack.Core.Service;
+using TruckTrack.Core.Exceptions;
 
 namespace TruckTrack.Infra.Service;
 
@@ -42,6 +43,43 @@ public class AlertService(
         return newAlerts.Select(alert => alert.ToLiveDto(ping.TruckId, ping.TruckPlate)).ToList();
     }
 
+    public async Task AcknowledgeAsync(int id, int userId)
+    {
+        var alert = await alertRepository.GetByIdAsync(id)
+            ?? throw new NotFoundException("Alert not found.");
+
+        if (alert.Status != AlertStatus.Open)
+            throw new BusinessRuleException(
+                "Only open alerts can be acknowledged.");
+
+        alert.Status = AlertStatus.Acknowledged;
+        alert.HandledById = userId;
+
+        await alertRepository.SaveChangesAsync();
+    }
+
+    public async Task ResolveAsync(int id, string? resolutionNote)
+    {
+        var alert = await alertRepository.GetByIdAsync(id)
+            ?? throw new NotFoundException("Alert not found.");
+
+        if (alert.Status != AlertStatus.Acknowledged)
+            throw new BusinessRuleException(
+                "Only acknowledged alerts can be resolved.");
+
+        if (string.IsNullOrWhiteSpace(resolutionNote))
+            throw new BusinessRuleException(
+                "Resolution note is required.");
+
+        if (resolutionNote.Length > 500)
+            throw new BusinessRuleException(
+                "Resolution note cannot exceed 500 characters.");
+
+        alert.Status = AlertStatus.Resolved;
+        alert.ResolutionNote = resolutionNote.Trim();
+
+        await alertRepository.SaveChangesAsync();
+    }
     private static Alert CreateAlert(LocationPingDto ping, AlertType type, string message) => new()
     {
         TripId = ping.TripId,
