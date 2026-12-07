@@ -52,6 +52,7 @@ namespace TruckTrack.Core.Mappings
                 trip.ExpectedArrival,
                 trip.StartedAt,
                 trip.DeliveredAt,
+                trip.CompletedAt,
                 trip.Status,
                 trip.TrackingToken,
                 trip.CancelReason,

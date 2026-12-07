@@ -114,6 +114,7 @@ public record TripDetailsResponseDto(
     DateTime ExpectedArrival,
     DateTime? StartedAt,
     DateTime? DeliveredAt,
+    DateTime? CompletedAt,
     TripStatus Status,
     string TrackingToken,
     string? CancelReason,
