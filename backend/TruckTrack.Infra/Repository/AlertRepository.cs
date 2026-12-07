@@ -22,4 +22,15 @@ public class AlertRepository(AppDbContext db) : IAlertRepository
         await db.Alerts.AddRangeAsync(alerts);
         await db.SaveChangesAsync();
     }
+
+    public async Task<Alert?> GetByIdAsync(int id)
+    {
+        return await db.Alerts.FirstOrDefaultAsync(a => a.Id == id);
+    }
+
+    public async Task SaveChangesAsync()
+    {
+        await db.SaveChangesAsync();
+    }
+
 }
