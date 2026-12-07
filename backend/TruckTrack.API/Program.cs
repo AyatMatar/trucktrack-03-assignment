@@ -90,6 +90,7 @@ builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordR
 builder.Services.AddScoped<IValidator<UpdateProfileRequestDto>, UpdateProfileRequestDtoValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateCustomerRequestDtoValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<AssignTripRequestDtoValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<CancelTripRequestDtoValidator>(); 
 
 // The TruckDtoValidator..
 builder.Services.AddValidatorsFromAssemblyContaining<TruckRequestDtoValidator>();

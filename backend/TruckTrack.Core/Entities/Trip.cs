@@ -16,6 +16,7 @@ namespace TruckTrack.Core.Entities
         public DateTime ExpectedArrival { get; set; }
         public DateTime? StartedAt { get; set; }
         public DateTime? DeliveredAt { get; set; }
+        public DateTime? CompletedAt { get; set; } // needed for other frs and section 5.1
         public TripStatus Status { get; set; } = TripStatus.Planned;
         public string TrackingToken { get; set; } = string.Empty;
         public string? CancelReason { get; set; }

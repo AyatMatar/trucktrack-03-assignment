@@ -70,6 +70,20 @@ namespace TruckTrack.API.Controllers
             var details = await tripService.GetDetailsByIdAsync(id);
             return Ok(details);
         }
+        [HttpPost]
+        [Route("{id:int}/close")]
+        public async Task<ActionResult> CloseTrip(int id)
+        {
+            await tripService.CloseAsync(id);
+            return NoContent();
+        }
+        [HttpPost]
+        [Route("{id:int}/cancel")]
+        public async Task<ActionResult> CancelTrip(int id, CancelTripRequestDto dto)
+        {
+            await tripService.CancelAsync(id, dto);
+            return NoContent();
+        }
     }
 
 }

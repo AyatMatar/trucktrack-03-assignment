@@ -50,6 +50,7 @@ public record TripListResponseDto(
 
 // assign a trip..
 public record AssignTripRequestDto(int TruckId, int DriverId);
+public record CancelTripRequestDto(string Reason);
 
 
 public record TripStopDetailDto(
@@ -113,6 +114,7 @@ public record TripDetailsResponseDto(
     DateTime ExpectedArrival,
     DateTime? StartedAt,
     DateTime? DeliveredAt,
+    DateTime? CompletedAt,
     TripStatus Status,
     string TrackingToken,
     string? CancelReason,
