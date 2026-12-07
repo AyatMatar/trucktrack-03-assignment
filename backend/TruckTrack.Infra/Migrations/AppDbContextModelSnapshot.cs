@@ -70,7 +70,7 @@ namespace TruckTrack.Infra.Migrations
 
                     b.HasIndex("TripId");
 
-                    b.ToTable("Alerts", (string)null);
+                    b.ToTable("Alerts");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.Customer", b =>
@@ -106,7 +106,7 @@ namespace TruckTrack.Infra.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Customers", (string)null);
+                    b.ToTable("Customers");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.LocationPing", b =>
@@ -136,7 +136,7 @@ namespace TruckTrack.Infra.Migrations
 
                     b.HasIndex("TripId", "RecordedAt");
 
-                    b.ToTable("LocationPings", (string)null);
+                    b.ToTable("LocationPings");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.Notification", b =>
@@ -176,7 +176,7 @@ namespace TruckTrack.Infra.Migrations
 
                     b.HasIndex("UserId", "IsRead");
 
-                    b.ToTable("Notifications", (string)null);
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.Role", b =>
@@ -197,7 +197,7 @@ namespace TruckTrack.Infra.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.Trip", b =>
@@ -211,6 +211,9 @@ namespace TruckTrack.Infra.Migrations
                     b.Property<string>("CancelReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CustomerEmail")
                         .IsRequired()
@@ -279,7 +282,7 @@ namespace TruckTrack.Infra.Migrations
 
                     b.HasIndex("TruckId");
 
-                    b.ToTable("Trips", (string)null);
+                    b.ToTable("Trips");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.TripStop", b =>
@@ -308,7 +311,7 @@ namespace TruckTrack.Infra.Migrations
 
                     b.HasIndex("ZoneId");
 
-                    b.ToTable("TripStops", (string)null);
+                    b.ToTable("TripStops");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.Truck", b =>
@@ -347,7 +350,7 @@ namespace TruckTrack.Infra.Migrations
                     b.HasIndex("PlateNumber")
                         .IsUnique();
 
-                    b.ToTable("Trucks", (string)null);
+                    b.ToTable("Trucks");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.User", b =>
@@ -408,7 +411,7 @@ namespace TruckTrack.Infra.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.Zone", b =>
@@ -519,11 +522,13 @@ namespace TruckTrack.Infra.Migrations
 
             modelBuilder.Entity("TruckTrack.Core.Entities.User", b =>
                 {
-                    b.HasOne("TruckTrack.Core.Entities.Role", null)
+                    b.HasOne("TruckTrack.Core.Entities.Role", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("TruckTrack.Core.Entities.Zone", b =>

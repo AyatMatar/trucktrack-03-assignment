@@ -251,5 +251,16 @@ public class TripRepository(AppDbContext db) : ITripRepository
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
     }
+    public async Task SaveCloseAsync()
+    {
+        await db.SaveChangesAsync();
+    }
+    public async Task SaveCancelAsync(Notification? notification)
+    {
+        if (notification is not null)
+            await db.Notifications.AddAsync(notification);
+
+        await db.SaveChangesAsync();
+    }
 
 }

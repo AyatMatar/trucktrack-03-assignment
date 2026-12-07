@@ -32,4 +32,7 @@ public interface ITripRepository
     Task<bool> TryStartTripAsync(int tripId, int driverId, int truckId, DateTime startedAt);
     Task<TripStop?> GetStopAsync(int tripId, int zoneId);
     Task SaveProofOfDeliveryAsync(TripStop stop, Trip? tripToUpdate);
+    Task SaveCloseAsync();
+    // after cancel notify driver
+    Task SaveCancelAsync(Notification? notification);
 }

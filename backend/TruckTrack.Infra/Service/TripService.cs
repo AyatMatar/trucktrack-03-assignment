@@ -18,7 +18,8 @@ public class TripService(
     IUserRepository userRepository,
     IValidator<AssignTripRequestDto> assignValidator,
     IValidator<CreateTripRequestDto> createValidator,
-    IValidator<CreateLocationPingRequestDto> locationPingValidator) : ITripService
+    IValidator<CreateLocationPingRequestDto> locationPingValidator,
+    IValidator<CancelTripRequestDto> cancelValidator) : ITripService
 {
     public async Task<PageResult<TripListResponseDto>> GetAllAsync(
         int page, int pageSize, string? searchTerm, TripStatus? status,
@@ -330,4 +331,55 @@ public class TripService(
         var updatedStops = await tripRepository.GetStopsWithZonesAsync(tripId);
         return trip.ToDto(updatedStops);
     }
+    // close trip
+    public async Task CloseAsync(int id)
+    {
+        var trip = await tripRepository.GetByIdForUpdateAsync(id)
+            ?? throw new NotFoundException($"Trip with id {id} was not found.");
+
+        if (trip.Status != TripStatus.Delivered)
+            throw new BusinessRuleException("Only delivered trips can be closed.");
+
+        trip.Status = TripStatus.Completed;
+        trip.CompletedAt = DateTime.UtcNow;
+
+        if (trip.TruckId.HasValue)
+        {
+            var truck = await truckRepository.GetByIdAsync(trip.TruckId.Value);
+            if (truck is not null && truck.Status == TruckStatus.OnTrip)
+                truck.Status = TruckStatus.Available;
+        }
+
+        await tripRepository.SaveCloseAsync();
+    }
+    // cancel trip
+    public async Task CancelAsync(int id, CancelTripRequestDto dto)
+    {
+        await cancelValidator.ValidateAndThrowAsync(dto);
+
+        var trip = await tripRepository.GetByIdForUpdateAsync(id)
+            ?? throw new NotFoundException($"Trip with id {id} was not found.");
+
+        if (trip.Status != TripStatus.Planned && trip.Status != TripStatus.Dispatched)
+            throw new BusinessRuleException("Only planned or dispatched trips can be cancelled.");
+
+        trip.Status = TripStatus.Cancelled;
+        trip.CancelReason = dto.Reason.Trim();
+
+        Notification? notification = null;
+        if (trip.DriverId.HasValue)
+        {
+            notification = new Notification
+            {
+                UserId = trip.DriverId.Value,
+                Title = "Trip cancelled",
+                Message = $"Trip {trip.Reference} has been cancelled.",
+                Link = $"/trips/{trip.Id}",
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            };
+        }
+        await tripRepository.SaveCancelAsync(notification);
+    }
+
 }

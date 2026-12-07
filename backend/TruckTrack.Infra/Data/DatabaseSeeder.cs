@@ -217,6 +217,7 @@ public static class DatabaseSeeder
                 ExpectedArrival = plannedStart.AddHours(4),
                 StartedAt = hasStarted ? plannedStart.AddMinutes(15) : null,
                 DeliveredAt = isDelivered ? plannedStart.AddHours(3) : null,
+                CompletedAt = status == TripStatus.Completed ? plannedStart.AddHours(4) : null,
                 Status = status,
                 TrackingToken = Guid.NewGuid().ToString("N"),
                 CancelReason = status == TripStatus.Cancelled ? cancelReasons[index % cancelReasons.Length] : null

@@ -50,6 +50,7 @@ public record TripListResponseDto(
 
 // assign a trip..
 public record AssignTripRequestDto(int TruckId, int DriverId);
+public record CancelTripRequestDto(string Reason);
 
 
 public record TripStopDetailDto(
