@@ -274,4 +274,13 @@ public class TripRepository(AppDbContext db) : ITripRepository
         await db.SaveChangesAsync();
     }
 
+    public async Task<Trip?> GetByTrackingTokenAsync(string trackingToken)
+    {
+        return await db.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.TrackingToken == trackingToken);
+    }
+
+    public async Task<LocationPing?> GetLastPingAsync(int tripId)
+    {
+        return await db.LocationPings.AsNoTracking().Where(p => p.TripId == tripId).OrderByDescending(p => p.RecordedAt).FirstOrDefaultAsync();
+    }
 }
