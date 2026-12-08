@@ -28,4 +28,5 @@ public interface ITripService
     int driverId, int tripId, int zoneId, RecordProofOfDeliveryRequestDto request);
     Task CloseAsync(int id);
     Task CancelAsync(int id, CancelTripRequestDto request);
+    Task<IReadOnlyList<LiveMapTruckDto>> GetInTransitLiveMapAsync(CancellationToken cancellationToken);
 }

@@ -1,3 +1,4 @@
+using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
 using TruckTrack.Core.Enums;
 
@@ -12,4 +13,9 @@ public interface IAlertRepository
     Task<Alert?> GetByIdAsync(int id);
 
     Task SaveChangesAsync();
+    Task<PageResult<LiveAlertDto>> GetPagedAsync(
+    int page, int pageSize, AlertStatus? status, AlertType? type, int? tripId,
+    CancellationToken cancellationToken);
+
+    Task<List<LiveAlertDto>> GetOpenAsync(CancellationToken cancellationToken);
 }

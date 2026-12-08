@@ -16,3 +16,6 @@ public record LiveAlertDto(
 );
 
 public record ResolveAlertRequestDto(string? ResolutionNote);
+public record LiveSnapshotDto(
+    IReadOnlyList<LiveMapTruckDto> Trucks,
+    IReadOnlyList<LiveAlertDto> OpenAlerts);

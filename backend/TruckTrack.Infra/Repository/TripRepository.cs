@@ -283,4 +283,32 @@ public class TripRepository(AppDbContext db) : ITripRepository
     {
         return await db.LocationPings.AsNoTracking().Where(p => p.TripId == tripId).OrderByDescending(p => p.RecordedAt).FirstOrDefaultAsync();
     }
+    public async Task<IReadOnlyList<LiveMapTruckDto>> GetInTransitLiveMapAsync(CancellationToken cancellationToken)
+    {
+        var query =
+            from trip in db.Trips.AsNoTracking()
+            where trip.Status == TripStatus.InTransit
+            join driverItem in db.Users.AsNoTracking() on trip.DriverId equals driverItem.Id into drivers
+            from driver in drivers.DefaultIfEmpty()
+            join truckItem in db.Trucks.AsNoTracking() on trip.TruckId equals truckItem.Id into trucks
+            from truck in trucks.DefaultIfEmpty()
+            let lastPing = db.LocationPings
+                .AsNoTracking()
+                .Where(p => p.TripId == trip.Id)
+                .OrderByDescending(p => p.RecordedAt)
+                .FirstOrDefault()
+            select new LiveMapTruckDto(
+                trip.Id,
+                trip.Reference,
+                trip.TruckId,
+                truck == null ? null : truck.PlateNumber,
+                trip.DriverId,
+                driver == null ? null : driver.FullName,
+                lastPing == null ? null : lastPing.Latitude,
+                lastPing == null ? null : lastPing.Longitude,
+                lastPing == null ? null : lastPing.SpeedKmh,
+                lastPing == null ? null : lastPing.RecordedAt);
+
+        return await query.ToListAsync(cancellationToken);
+    }
 }

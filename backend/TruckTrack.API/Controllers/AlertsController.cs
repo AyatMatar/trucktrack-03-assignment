@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TruckTrack.API.Extensions;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
+using TruckTrack.Core.Enums;
 using TruckTrack.Core.Service;
 
 namespace TruckTrack.API.Controllers
@@ -26,5 +27,18 @@ namespace TruckTrack.API.Controllers
             await alertService.ResolveAsync(id, dto.ResolutionNote);
             return NoContent();
         }
+        [HttpGet]
+        public async Task<ActionResult<PageResult<LiveAlertDto>>> GetAll(
+    [FromQuery] AlertStatus? status,
+    [FromQuery] AlertType? type,
+    [FromQuery] int? tripId,
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 20,
+    CancellationToken cancellationToken = default)
+        {
+            var result = await alertService.GetAllAsync(page, pageSize, status, type, tripId, cancellationToken);
+            return Ok(result);
+        }
     }
+
 }
