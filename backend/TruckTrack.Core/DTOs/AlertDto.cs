@@ -14,3 +14,5 @@ public record LiveAlertDto(
     AlertStatus Status,
     DateTime CreatedAt
 );
+
+public record ResolveAlertRequestDto(string? ResolutionNote);

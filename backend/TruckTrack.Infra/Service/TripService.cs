@@ -4,6 +4,7 @@ using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Entities;
 using TruckTrack.Core.Enums;
 using TruckTrack.Core.Exceptions;
+using TruckTrack.Core.Helpers;
 using TruckTrack.Core.Mappings;
 using TruckTrack.Core.Repository;
 using TruckTrack.Core.Service;
@@ -265,6 +266,16 @@ public class TripService(
             SpeedKmh = request.SpeedKmh,
             RecordedAt = DateTime.UtcNow
         }, cancellationToken);
+
+        var arrivedZoneIds = (await tripRepository.GetStopsWithZonesAsync(tripId))
+            .Where(s => s.Stop.ArrivedAt is null &&
+                GeoDistance.DistanceInMeters(
+                    ping.Latitude, ping.Longitude, s.Zone.Latitude, s.Zone.Longitude) <= s.Zone.RadiusMeters)
+            .Select(s => s.Stop.ZoneId)
+            .ToList();
+
+        await tripRepository.MarkStopsArrivedAsync(
+            tripId, arrivedZoneIds, ping.RecordedAt, cancellationToken);
 
         return new LocationPingDto(
             ping.Id,

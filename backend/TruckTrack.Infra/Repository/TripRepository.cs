@@ -232,6 +232,17 @@ public class TripRepository(AppDbContext db) : ITripRepository
         return ping;
     }
 
+    public async Task MarkStopsArrivedAsync(
+        int tripId, IReadOnlyCollection<int> zoneIds, DateTime arrivedAt, CancellationToken cancellationToken)
+    {
+        if (zoneIds.Count == 0)
+            return;
+
+        await db.TripStops
+            .Where(s => s.TripId == tripId && zoneIds.Contains(s.ZoneId) && s.ArrivedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(stop => stop.ArrivedAt, arrivedAt), cancellationToken);
+    }
+
     public async Task<TripStop?> GetStopAsync(int tripId, int zoneId)
     {
         return await db.TripStops
