@@ -11,7 +11,7 @@ namespace TruckTrack.Infra.Service;
 
 public class AlertService(
     IAlertRepository alertRepository,
-    IZonesRepository zonesRepository) : IAlertService
+    IZonesRepository zonesRepository, INotificationService notificationService) : IAlertService
 {
     private const double SpeedLimitKmh = 90;
     private static readonly TimeSpan DuplicateWindow = TimeSpan.FromMinutes(5);
@@ -39,6 +39,12 @@ public class AlertService(
 
         if (newAlerts.Count > 0)
             await alertRepository.AddRangeAsync(newAlerts);
+
+        foreach (var alert in newAlerts)
+            await notificationService.NotifyDispatchersAsync(
+                $"New alert: {alert.Type}",
+                alert.Message,
+                "/alerts");
 
         return newAlerts.Select(alert => alert.ToLiveDto(ping.TruckId, ping.TruckPlate)).ToList();
     }

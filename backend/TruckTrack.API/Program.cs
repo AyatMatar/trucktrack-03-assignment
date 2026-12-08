@@ -82,6 +82,8 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ITruckService, TruckService>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IProfileImageService, LocalProfileImageService>();
 builder.Services.AddSingleton<ITruckImageService, LocalTruckImageService>();
 builder.Services.AddSingleton<ITirpImageService1, LoaclTripImageService>();
