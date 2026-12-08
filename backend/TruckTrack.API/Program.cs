@@ -72,6 +72,7 @@ builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<IAlertRepository, AlertRepository>();
 builder.Services.AddScoped<IAlertService, AlertService>();
+builder.Services.AddScoped<ITrackingService, TrackingService>();
 
 builder.Services.AddScoped<ITruckRepository, TruckRepository>();
 // main

@@ -35,4 +35,7 @@ public interface ITripRepository
     Task SaveCloseAsync();
     // after cancel notify driver
     Task SaveCancelAsync(Notification? notification);
+
+    Task<Trip?> GetByTrackingTokenAsync(string trackingToken);
+    Task<LocationPing?> GetLastPingAsync(int tripId);
 }
