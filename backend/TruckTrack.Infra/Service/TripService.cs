@@ -18,6 +18,7 @@ public class TripService(
     IZonesRepository zonesRepository,
     IUserRepository userRepository,
     INotificationService notificationService,
+    IEmailService emailService,
     IValidator<AssignTripRequestDto> assignValidator,
     IValidator<CreateTripRequestDto> createValidator,
     IValidator<CreateLocationPingRequestDto> locationPingValidator,
@@ -238,6 +239,8 @@ public class TripService(
             $"Trip {trip.Reference} has started.",
             $"/trips/{trip.Id}");
 
+        await emailService.SendTripStartedAsync(trip);
+
         trip.Status = TripStatus.InTransit;
         trip.StartedAt = startedAt;
 
@@ -281,7 +284,7 @@ public class TripService(
 
         await tripRepository.MarkStopsArrivedAsync(
             tripId, arrivedStops.Select(s => s.Stop.ZoneId).ToList(), ping.RecordedAt, cancellationToken);
-        // for every stop -- seed one notification.
+        // for every stop -- send one notification.
         foreach (var arrived in arrivedStops)
             await notificationService.NotifyDispatchersAsync(
                 "Stop arrived",
@@ -350,10 +353,15 @@ public class TripService(
 
         await tripRepository.SaveProofOfDeliveryAsync(stop, tripToUpdate);
         if (tripToUpdate is not null)
+        {
             await notificationService.NotifyDispatchersAsync(
                 "Trip delivered",
                 $"Trip {trip.Reference} has been delivered.",
                 $"/trips/{trip.Id}");
+
+            // after sending the notification // send email it's now delivered
+            await emailService.SendTripDeliveredAsync(trip);
+        }
 
         var updatedStops = await tripRepository.GetStopsWithZonesAsync(tripId);
         return trip.ToDto(updatedStops);
