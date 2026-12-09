@@ -43,6 +43,7 @@ namespace TruckTrack.Infra.Repository
                 .ToListAsync();
         }
 
+        // this returns only the role not the uses as well.
         public async Task<Role?> GetRoleByNameAsync(string roleName)
         {
             var normalizedRoleName = roleName.Trim().ToLower();
@@ -60,5 +61,15 @@ namespace TruckTrack.Infra.Repository
         }
         public async Task<bool> LicenceNumberExistsAsync(string licenceNumber, int exceptUserId)
             => await db.Users.AnyAsync(u => u.LicenceNumber == licenceNumber && u.Id != exceptUserId);
+
+        // get users with specific role. [their IDs] the ones that are active.
+        public async Task<List<int>> GetActiveUserIdsByRoleAsync(string roleName)
+        {
+            return await db.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive && u.Role.Name == roleName)
+                .Select(u => u.Id)
+                .ToListAsync();
+        }
     }
 }

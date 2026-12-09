@@ -17,6 +17,8 @@ public class TripService(
     ITruckRepository truckRepository,
     IZonesRepository zonesRepository,
     IUserRepository userRepository,
+    INotificationService notificationService,
+    IEmailService emailService,
     IValidator<AssignTripRequestDto> assignValidator,
     IValidator<CreateTripRequestDto> createValidator,
     IValidator<CreateLocationPingRequestDto> locationPingValidator,
@@ -232,6 +234,13 @@ public class TripService(
         if (!started)
             throw new BusinessRuleException("This trip has already been started.");
 
+        await notificationService.NotifyDispatchersAsync(
+            "Trip started",
+            $"Trip {trip.Reference} has started.",
+            $"/trips/{trip.Id}");
+
+        await emailService.SendTripStartedAsync(trip);
+
         trip.Status = TripStatus.InTransit;
         trip.StartedAt = startedAt;
 
@@ -267,15 +276,20 @@ public class TripService(
             RecordedAt = DateTime.UtcNow
         }, cancellationToken);
 
-        var arrivedZoneIds = (await tripRepository.GetStopsWithZonesAsync(tripId))
-            .Where(s => s.Stop.ArrivedAt is null &&
-                GeoDistance.DistanceInMeters(
-                    ping.Latitude, ping.Longitude, s.Zone.Latitude, s.Zone.Longitude) <= s.Zone.RadiusMeters)
-            .Select(s => s.Stop.ZoneId)
-            .ToList();
+        var arrivedStops = (await tripRepository.GetStopsWithZonesAsync(tripId))
+        .Where(s => s.Stop.ArrivedAt is null &&
+        GeoDistance.DistanceInMeters(
+            ping.Latitude, ping.Longitude, s.Zone.Latitude, s.Zone.Longitude) <= s.Zone.RadiusMeters)
+        .ToList();
 
         await tripRepository.MarkStopsArrivedAsync(
-            tripId, arrivedZoneIds, ping.RecordedAt, cancellationToken);
+            tripId, arrivedStops.Select(s => s.Stop.ZoneId).ToList(), ping.RecordedAt, cancellationToken);
+        // for every stop -- send one notification.
+        foreach (var arrived in arrivedStops)
+            await notificationService.NotifyDispatchersAsync(
+                "Stop arrived",
+                $"Trip {trip.Reference}: truck arrived at {arrived.Zone.Name}.",
+                $"/trips/{tripId}");
 
         return new LocationPingDto(
             ping.Id,
@@ -338,6 +352,16 @@ public class TripService(
         }
 
         await tripRepository.SaveProofOfDeliveryAsync(stop, tripToUpdate);
+        if (tripToUpdate is not null)
+        {
+            await notificationService.NotifyDispatchersAsync(
+                "Trip delivered",
+                $"Trip {trip.Reference} has been delivered.",
+                $"/trips/{trip.Id}");
+
+            // after sending the notification // send email it's now delivered
+            await emailService.SendTripDeliveredAsync(trip);
+        }
 
         var updatedStops = await tripRepository.GetStopsWithZonesAsync(tripId);
         return trip.ToDto(updatedStops);

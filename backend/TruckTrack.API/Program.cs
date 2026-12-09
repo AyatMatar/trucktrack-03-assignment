@@ -5,10 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
-
 using System.Text.Json.Serialization;
-using TruckTrack.API.Middleware;
 using TruckTrack.API.Hubs;
+using TruckTrack.API.Middleware;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Repository;
 using TruckTrack.Core.Security;
@@ -16,6 +15,7 @@ using TruckTrack.Core.Service;
 using TruckTrack.Core.Storage;
 using TruckTrack.Core.Validators;
 using TruckTrack.Infra.Data;
+using TruckTrack.Infra.Email;
 using TruckTrack.Infra.Repository;
 using TruckTrack.Infra.Security;
 using TruckTrack.Infra.Service;
@@ -82,9 +82,12 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ITruckService, TruckService>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IProfileImageService, LocalProfileImageService>();
 builder.Services.AddSingleton<ITruckImageService, LocalTruckImageService>();
 builder.Services.AddSingleton<ITirpImageService1, LoaclTripImageService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 builder.Services.AddScoped<IValidator<CreateAccountRequestDto>, CreateAccountRequestDtoValidator>();
 builder.Services.AddScoped<IValidator<ChangePasswordRequestDto>, ChangePasswordRequestDtoValidator>();
@@ -101,6 +104,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // register the exception handler..
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+// Email Configs..
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 // Jwt Configs..
 var jwt = builder.Configuration.GetSection("jwt").Get<JwtSetting>();
 builder.Services.Configure<JwtSetting>(builder.Configuration.GetSection("jwt"));

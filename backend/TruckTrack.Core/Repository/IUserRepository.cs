@@ -13,5 +13,7 @@ namespace TruckTrack.Core.Repository
         Task<List<User>> GetAllUsersAsync();
         Task<List<User>> SearchUsersAsync(string searchTerm);
         Task<bool> LicenceNumberExistsAsync(string licenceNumber, int exceptUserId);
+        // get users with specific role. [their IDs]
+        Task<List<int>> GetActiveUserIdsByRoleAsync(string roleName);
     }
 }
