@@ -59,7 +59,7 @@ public record TripStopDetailDto(
     ZoneType ZoneType,
     int Sequence,
     DateTime? ArrivedAt,
-    string? ReceiverNameو ,
+    string? ReceiverName,
     string? PodPhotoUrl
 
 );
@@ -128,3 +128,18 @@ public record RecordProofOfDeliveryRequestDto(
     string ReceiverName,
     string? PodPhotoUrl
    );
+
+
+
+public record LiveMapTruckDto(
+    int TripId,
+    string TripReference,
+    int? TruckId,
+    string? TruckPlate,
+    int? DriverId,
+    string? DriverName,
+    double? Latitude,
+    double? Longitude,
+    double? SpeedKmh,
+    DateTime? LastUpdatedAt
+);

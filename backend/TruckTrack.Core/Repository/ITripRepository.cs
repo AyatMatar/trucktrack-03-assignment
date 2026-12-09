@@ -40,4 +40,5 @@ public interface ITripRepository
 
     Task<Trip?> GetByTrackingTokenAsync(string trackingToken);
     Task<LocationPing?> GetLastPingAsync(int tripId);
+    Task<IReadOnlyList<LiveMapTruckDto>> GetInTransitLiveMapAsync(CancellationToken cancellationToken);
 }

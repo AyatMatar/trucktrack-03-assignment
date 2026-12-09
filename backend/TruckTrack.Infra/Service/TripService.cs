@@ -392,5 +392,9 @@ public class TripService(
         }
         await tripRepository.SaveCancelAsync(notification);
     }
+    public async Task<IReadOnlyList<LiveMapTruckDto>> GetInTransitLiveMapAsync(CancellationToken cancellationToken)
+    {
+        return await tripRepository.GetInTransitLiveMapAsync(cancellationToken);
+    }
 
 }

@@ -90,4 +90,15 @@ public class AlertService(
         Status = AlertStatus.Open,
         CreatedAt = ping.RecordedAt
     };
+    public Task<PageResult<AlertResponseDto>> GetAllAsync(
+    int page, int pageSize, AlertStatus? status, AlertType? type, int? tripId,
+    CancellationToken cancellationToken)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        return alertRepository.GetPagedAsync(page, pageSize, status, type, tripId, cancellationToken);
+    }
+
+    public Task<List<LiveAlertDto>> GetOpenAlertsAsync(CancellationToken cancellationToken)
+        => alertRepository.GetOpenAsync(cancellationToken);
 }
