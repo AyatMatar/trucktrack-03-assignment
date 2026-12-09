@@ -28,7 +28,7 @@ namespace TruckTrack.API.Controllers
             return NoContent();
         }
         [HttpGet]
-        public async Task<ActionResult<PageResult<LiveAlertDto>>> GetAll(
+        public async Task<ActionResult<PageResult<AlertResponseDto>>> GetAll(
     [FromQuery] AlertStatus? status,
     [FromQuery] AlertType? type,
     [FromQuery] int? tripId,

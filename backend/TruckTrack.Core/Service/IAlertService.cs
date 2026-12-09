@@ -10,7 +10,7 @@ public interface IAlertService
     Task AcknowledgeAsync(int id, int userId);
 
     Task ResolveAsync(int id, string? resolutionNote);
-    Task<PageResult<LiveAlertDto>> GetAllAsync(
+    Task<PageResult<AlertResponseDto>> GetAllAsync(
     int page, int pageSize, AlertStatus? status, AlertType? type, int? tripId,
     CancellationToken cancellationToken);
 

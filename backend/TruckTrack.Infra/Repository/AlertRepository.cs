@@ -33,7 +33,7 @@ public class AlertRepository(AppDbContext db) : IAlertRepository
     {
         await db.SaveChangesAsync();
     }
-    public async Task<PageResult<LiveAlertDto>> GetPagedAsync(
+    public async Task<PageResult<AlertResponseDto>> GetPagedAsync(
     int page, int pageSize, AlertStatus? status, AlertType? type, int? tripId,
     CancellationToken cancellationToken)
     {
@@ -46,20 +46,24 @@ public class AlertRepository(AppDbContext db) : IAlertRepository
         var count = await query.CountAsync(cancellationToken);
 
         var items = await (
-            from a in query
-            join t in db.Trips.AsNoTracking() on a.TripId equals t.Id
-            join tr in db.Trucks.AsNoTracking() on t.TruckId equals tr.Id into trucks
-            from truck in trucks.DefaultIfEmpty()
-            orderby a.CreatedAt descending, a.Id descending
-            select new LiveAlertDto(
-                a.Id, a.TripId, t.TruckId ?? 0,
-                truck == null ? string.Empty : truck.PlateNumber,
-                a.Type, a.Message, a.Latitude, a.Longitude, a.Status, a.CreatedAt))
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync(cancellationToken);
+       from a in query
+       join t in db.Trips.AsNoTracking() on a.TripId equals t.Id
+       join tr in db.Trucks.AsNoTracking() on t.TruckId equals tr.Id into trucks
+       from truck in trucks.DefaultIfEmpty()
+       join u in db.Users.AsNoTracking() on a.HandledById equals u.Id into handlers
+       from handler in handlers.DefaultIfEmpty()
+       orderby a.CreatedAt descending, a.Id descending
+       select new AlertResponseDto(
+           a.Id, a.TripId, t.Reference,
+           truck == null ? null : truck.PlateNumber,
+           a.Type, a.Message, a.Latitude, a.Longitude, a.Status, a.CreatedAt,
+           handler == null ? null : handler.FullName,
+           a.ResolutionNote))
+       .Skip((page - 1) * pageSize)
+       .Take(pageSize)
+       .ToListAsync(cancellationToken);
 
-        return new PageResult<LiveAlertDto>(items, page, pageSize, count);
+        return new PageResult<AlertResponseDto>(items, page, pageSize, count);
     }
 
     public async Task<List<LiveAlertDto>> GetOpenAsync(CancellationToken cancellationToken)

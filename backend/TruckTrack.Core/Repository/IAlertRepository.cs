@@ -13,9 +13,10 @@ public interface IAlertRepository
     Task<Alert?> GetByIdAsync(int id);
 
     Task SaveChangesAsync();
-    Task<PageResult<LiveAlertDto>> GetPagedAsync(
+    Task<PageResult<AlertResponseDto>> GetPagedAsync(
     int page, int pageSize, AlertStatus? status, AlertType? type, int? tripId,
     CancellationToken cancellationToken);
 
     Task<List<LiveAlertDto>> GetOpenAsync(CancellationToken cancellationToken);
+
 }
