@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using QuestPDF.Infrastructure;
 using System.Text;
 using System.Text.Json.Serialization;
 using TruckTrack.API.Hubs;
@@ -16,6 +17,7 @@ using TruckTrack.Core.Storage;
 using TruckTrack.Core.Validators;
 using TruckTrack.Infra.Data;
 using TruckTrack.Infra.Email;
+using TruckTrack.Infra.Reports;
 using TruckTrack.Infra.Repository;
 using TruckTrack.Infra.Security;
 using TruckTrack.Infra.Service;
@@ -23,6 +25,9 @@ using TruckTrack.Infra.Storage;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+QuestPDF.Settings.License = LicenseType.Community;
+QuestPDF.Settings.UseSystemFonts = true;
 
 // Add services to the container.
 
@@ -73,6 +78,10 @@ builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<IAlertRepository, AlertRepository>();
 builder.Services.AddScoped<IAlertService, AlertService>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<ITripReportService, TripReportService>();
+builder.Services.AddScoped<IReportFileGenerator, ExcelReportGenerator>();
+builder.Services.AddScoped<IReportFileGenerator, PdfReportGenerator>();
 
 builder.Services.AddScoped<ITruckRepository, TruckRepository>();
 // main
