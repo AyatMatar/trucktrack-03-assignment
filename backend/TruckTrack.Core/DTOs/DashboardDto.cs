@@ -1,4 +1,4 @@
-﻿namespace TruckTrack.Core.DTOs;
+namespace TruckTrack.Core.DTOs;
 
 public record DashboardResponseDto(
     int TrucksOnTheRoad,
@@ -11,3 +11,10 @@ public record DashboardResponseDto(
 public record DashboardChartPointDto(
     string Label,
     int Value);
+
+public record DriverDashboardResponseDto(
+    int TripsThisMonth,
+    int DeliveredThisMonth,
+    double OnTimeRate,
+    int OpenAlerts,
+    int TotalAlerts);
