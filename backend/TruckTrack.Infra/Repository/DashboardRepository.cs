@@ -46,4 +46,43 @@ public class DashboardRepository(AppDbContext db) : IDashboardRepository
         return db.Alerts.CountAsync(a =>
             a.Status == AlertStatus.Open);
     }
+    public Task<int> CountDriverTripsAsync(int driverId, DateTime fromDate, DateTime toDate)
+    {
+        return db.Trips.CountAsync(t =>
+            t.DriverId == driverId &&
+                    t.Status != TripStatus.Cancelled &&
+
+            t.PlannedStart >= fromDate &&
+            t.PlannedStart < toDate);
+    }
+
+    public Task<int> CountDriverDeliveredAsync(int driverId, DateTime fromDate, DateTime toDate)
+    {
+        return db.Trips.CountAsync(t =>
+            t.DriverId == driverId &&
+            t.DeliveredAt.HasValue &&
+            t.DeliveredAt >= fromDate &&
+            t.DeliveredAt < toDate);
+    }
+
+    public Task<int> CountDriverOnTimeAsync(int driverId, DateTime fromDate, DateTime toDate)
+    {
+        return db.Trips.CountAsync(t =>
+            t.DriverId == driverId &&
+            t.DeliveredAt.HasValue &&
+            t.DeliveredAt >= fromDate &&
+            t.DeliveredAt < toDate &&
+            t.DeliveredAt <= t.ExpectedArrival);
+    }
+
+    public Task<int> CountDriverAlertsAsync(int driverId, DateTime fromDate, DateTime toDate, bool openOnly)
+    {
+        return (from a in db.Alerts
+                join t in db.Trips on a.TripId equals t.Id
+                where t.DriverId == driverId
+                      && a.CreatedAt >= fromDate
+                      && a.CreatedAt < toDate
+                      && (!openOnly || a.Status == AlertStatus.Open)
+                select a.Id).CountAsync();
+    }
 }

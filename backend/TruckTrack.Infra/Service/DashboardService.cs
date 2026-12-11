@@ -39,4 +39,23 @@ public class DashboardService(IDashboardRepository dashboardRepository)
             onTimeRate,
             openAlerts);
     }
+    public async Task<DriverDashboardResponseDto> GetDriverDashboardAsync(int driverId)
+    {
+        var now = DateTime.UtcNow;
+        var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var monthEnd = monthStart.AddMonths(1);
+
+        var trips = await dashboardRepository.CountDriverTripsAsync(driverId, monthStart, monthEnd);
+        var delivered = await dashboardRepository.CountDriverDeliveredAsync(driverId, monthStart, monthEnd);
+        var onTime = await dashboardRepository.CountDriverOnTimeAsync(driverId, monthStart, monthEnd);
+        var openAlerts = await dashboardRepository.CountDriverAlertsAsync(driverId, monthStart, monthEnd, true);
+        var totalAlerts = await dashboardRepository.CountDriverAlertsAsync(driverId, monthStart, monthEnd, false);
+
+        double onTimeRate = delivered == 0
+            ? 0
+            : Math.Round((double)onTime / delivered * 100, 1);
+
+        return new DriverDashboardResponseDto(
+            trips, delivered, onTimeRate, openAlerts, totalAlerts);
+    }
 }

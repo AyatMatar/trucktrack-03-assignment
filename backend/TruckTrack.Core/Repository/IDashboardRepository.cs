@@ -7,4 +7,8 @@ public interface IDashboardRepository
     Task<int> CountDeliveredTripsAsync(DateTime from, DateTime to);
     Task<int> CountOnTimeTripsAsync(DateTime from, DateTime to);
     Task<int> CountOpenAlertsAsync();
+    Task<int> CountDriverTripsAsync(int driverId, DateTime fromDate, DateTime toDate);
+    Task<int> CountDriverDeliveredAsync(int driverId, DateTime fromDate, DateTime toDate);
+    Task<int> CountDriverOnTimeAsync(int driverId, DateTime fromDate, DateTime toDate);
+    Task<int> CountDriverAlertsAsync(int driverId, DateTime fromDate, DateTime toDate, bool openOnly);
 }
