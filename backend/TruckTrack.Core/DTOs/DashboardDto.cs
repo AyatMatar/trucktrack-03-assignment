@@ -5,3 +5,12 @@ public record DashboardResponseDto(
     int TripsToday,
     double OnTimeRate,
     int OpenAlerts);
+
+
+
+public record DriverDashboardResponseDto(
+    int TripsThisMonth,
+    int DeliveredThisMonth,
+    double OnTimeRate,
+    int OpenAlerts,
+    int TotalAlerts);
