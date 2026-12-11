@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Enums;
 using TruckTrack.Core.Repository;
 using TruckTrack.Infra.Data;
@@ -46,6 +47,45 @@ public class DashboardRepository(AppDbContext db) : IDashboardRepository
         return db.Alerts.CountAsync(a =>
             a.Status == AlertStatus.Open);
     }
+
+    public async Task<IReadOnlyList<DashboardChartPointDto>> GetCompletedTripsPerDayAsync(
+        DateTime from,
+        DateTime to)
+    {
+        var completedTrips = await db.Trips
+            .Where(t => t.CompletedAt.HasValue &&
+                        t.CompletedAt.Value >= from &&
+                        t.CompletedAt.Value < to)
+            .Select(t => t.CompletedAt!.Value.Date)
+            .ToListAsync();
+
+        return completedTrips
+            .GroupBy(date => date)
+            .Select(group => new DashboardChartPointDto(
+                group.Key.ToString("yyyy-MM-dd"),
+                group.Count()))
+            .OrderBy(point => point.Label)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<DashboardChartPointDto>> GetAlertsByTypeAsync(
+        DateTime from,
+        DateTime to)
+    {
+        var alerts = await db.Alerts
+            .Where(a => a.CreatedAt >= from && a.CreatedAt < to)
+            .Select(a => a.Type)
+            .ToListAsync();
+
+        return alerts
+            .GroupBy(type => type)
+            .Select(group => new DashboardChartPointDto(
+                group.Key.ToString(),
+                group.Count()))
+            .OrderBy(point => point.Label)
+            .ToList();
+    }
+
     public Task<int> CountDriverTripsAsync(int driverId, DateTime fromDate, DateTime toDate)
     {
         return db.Trips.CountAsync(t =>

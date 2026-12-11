@@ -1,4 +1,5 @@
 ﻿using TruckTrack.Core.DTOs;
+using TruckTrack.Core.Enums;
 using TruckTrack.Core.Repository;
 using TruckTrack.Core.Service;
 
@@ -13,6 +14,8 @@ public class DashboardService(IDashboardRepository dashboardRepository)
         var dayStart = now.Date;
         var dayEnd = dayStart.AddDays(1);
         var from = now.AddDays(-30);
+        var tripsCompletedFrom = dayStart.AddDays(-13);
+        var alertsFrom = dayStart.AddDays(-29);
 
         var trucksOnTheRoad =
             await dashboardRepository.CountTrucksOnTheRoadAsync();
@@ -33,11 +36,54 @@ public class DashboardService(IDashboardRepository dashboardRepository)
         var openAlerts =
             await dashboardRepository.CountOpenAlertsAsync();
 
+        var completedTrips =
+            await dashboardRepository.GetCompletedTripsPerDayAsync(
+                tripsCompletedFrom,
+                dayEnd);
+
+        var alertsByType =
+            await dashboardRepository.GetAlertsByTypeAsync(
+                alertsFrom,
+                dayEnd);
+
+        var completedTripsByDate = completedTrips.ToDictionary(
+            point => point.Label,
+            point => point.Value);
+
+        var completedTripsPerDay = Enumerable.Range(0, 14)
+            .Select(offset =>
+            {
+                var date = tripsCompletedFrom.AddDays(offset);
+                var label = date.ToString("yyyy-MM-dd");
+
+                return new DashboardChartPointDto(
+                    label,
+                    completedTripsByDate.GetValueOrDefault(label));
+            })
+            .ToList();
+
+        var alertsByTypeDictionary = alertsByType.ToDictionary(
+            point => point.Label,
+            point => point.Value);
+
+        var alertsByTypeWithZeroValues = Enum.GetValues<AlertType>()
+            .Select(type =>
+            {
+                var label = type.ToString();
+
+                return new DashboardChartPointDto(
+                    label,
+                    alertsByTypeDictionary.GetValueOrDefault(label));
+            })
+            .ToList();
+
         return new DashboardResponseDto(
             trucksOnTheRoad,
             tripsToday,
             onTimeRate,
-            openAlerts);
+            openAlerts,
+            completedTripsPerDay,
+            alertsByTypeWithZeroValues);
     }
     public async Task<DriverDashboardResponseDto> GetDriverDashboardAsync(int driverId)
     {
