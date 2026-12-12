@@ -1,0 +1,7 @@
+@media (max-width: 991.98px) {
+  .sidebar {
+    transition:
+      transform 0.3s ease-in-out,
+      visibility 0.3s ease-in-out;
+  }
+}

@@ -1,0 +1,41 @@
+<nav id="sidebar" class="sidebar offcanvas-lg offcanvas-start" (click)="closeOnMobile()">
+  <div class="sidebar-content">
+    <!-- close button for small screen closes with closeOnMobile -->
+    <button
+      type="button"
+      class="btn-close btn-close-white d-lg-none align-self-end m-3"
+      aria-label="Close menu"
+    ></button>
+    <a class="sidebar-brand d-flex align-items-center" routerLink="/admin">
+      <i class="bi bi-truck fs-2 me-2 text-white"></i>
+      <span>TruckTrack</span>
+    </a>
+
+    <ul class="sidebar-nav">
+      <li class="sidebar-item">
+        <a
+          class="sidebar-link"
+          routerLink="/admin"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          >Dashboard</a
+        >
+      </li>
+      <li class="sidebar-item"><a class="sidebar-link">Users</a></li>
+      <li class="sidebar-item">
+        <a class="sidebar-link" routerLink="/admin/trucks" routerLinkActive="active">Trucks</a>
+      </li>
+      <li class="sidebar-item">
+        <a class="sidebar-link" routerLink="/admin/customers" routerLinkActive="active"
+          >Customers</a
+        >
+      </li>
+      <li class="sidebar-item"><a class="sidebar-link">Zones</a></li>
+      <li class="sidebar-item"><a class="sidebar-link">Trips</a></li>
+      <li class="sidebar-item"><a class="sidebar-link">Live Map</a></li>
+      <li class="sidebar-item"><a class="sidebar-link">Alerts</a></li>
+      <li class="sidebar-item"><a class="sidebar-link">Reports</a></li>
+      <li class="sidebar-item"><a class="sidebar-link" routerLink="/">Back to Home Page</a></li>
+    </ul>
+  </div>
+</nav>
