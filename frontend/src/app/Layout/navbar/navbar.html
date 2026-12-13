@@ -1,0 +1,52 @@
+<nav class="navbar navbar-expand navbar-light navbar-bg">
+  <button type="button" class="sidebar-toggle" (click)="toggleSidebar()">
+    <i class="hamburger align-self-center"></i>
+  </button>
+
+  <div class="navbar-collapse collapse">
+    <ul class="navbar-nav navbar-align">
+      <li class="nav-item dropdown">
+        <button
+          type="button"
+          class="nav-link dropdown-toggle border-0 bg-transparent"
+          (click)="toggle('notifications')"
+        >
+          Notifications
+        </button>
+        <div
+          class="dropdown-menu dropdown-menu-end"
+          data-bs-popper="static"
+          [ngClass]="{ show: openMenu === 'notifications' }"
+        >
+          <span class="dropdown-item-text">No notifications yet</span>
+        </div>
+      </li>
+
+      <li class="nav-item dropdown">
+        <button
+          type="button"
+          class="nav-link dropdown-toggle border-0 bg-transparent"
+          (click)="toggle('user')"
+        >
+          <img
+            src="dashboard/img/avatars/avatar.jpg"
+            class="avatar img-fluid rounded me-1"
+            width="40"
+            height="40"
+            alt="User"
+          />
+          <span class="text-dark">User</span>
+        </button>
+        <div
+          class="dropdown-menu dropdown-menu-end"
+          data-bs-popper="static"
+          [ngClass]="{ show: openMenu === 'user' }"
+        >
+          <button type="button" class="dropdown-item">Profile</button>
+          <div class="dropdown-divider"></div>
+          <button type="button" class="dropdown-item">Log out</button>
+        </div>
+      </li>
+    </ul>
+  </div>
+</nav>
