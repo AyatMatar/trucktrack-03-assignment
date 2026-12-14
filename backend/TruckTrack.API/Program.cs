@@ -154,6 +154,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddAuthorization();
 // End of Jwt configs..
 
+// CORS: allow the Angular dev server to call the API..
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularClient", policy =>
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials());
+});
+
 // we register the services before the builder..
 var app = builder.Build();
 
@@ -179,6 +189,7 @@ if (app.Environment.IsDevelopment())
 app.UseExceptionHandler(); 
 app.UseHttpsRedirection(); // secure requests http to https
 app.UseStaticFiles();
+app.UseCors("AngularClient");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
