@@ -12,6 +12,11 @@ export const routes: Routes = [
     ],
   },
   {
+    // full-screen design with its own header/footer, so it lives outside PublicLayout
+    path: 'login',
+    loadComponent: () => import('./Pages/login/login').then((m) => m.Login),
+  },
+  {
     path: 'admin',
     loadChildren: () => import('./Pages/admin/admin.routes').then((m) => m.adminRoutes),
   },
