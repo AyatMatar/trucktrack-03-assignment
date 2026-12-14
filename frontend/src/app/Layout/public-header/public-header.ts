@@ -9,6 +9,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   styleUrl: './public-header.css',
 })
 export class PublicHeader {
+  trackingToken = 'b8aca8c7fc194693b3448d94e9738d93';
   isMenuOpen = false;
 
   toggleMenu(): void {

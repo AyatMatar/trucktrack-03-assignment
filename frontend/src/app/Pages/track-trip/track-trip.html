@@ -1,0 +1,63 @@
+<section class="track-trip-page">
+  @if (loading()) {
+    <div class="status-box">
+      <p>Loading trip tracking details...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="status-box error">
+      <p>{{ errorMessage() }}</p>
+    </div>
+  } @else if (tracking(); as data) {
+    <div class="tracking-card">
+      <header class="tracking-header">
+        <h1>Trip Tracking</h1>
+        <span class="status-badge">{{ data.status }}</span>
+      </header>
+
+      <div class="summary-grid">
+        <div class="info-item">
+          <span class="label">Expected Arrival Time</span>
+          <span class="value">
+            {{ data.expectedArrivalTime || 'Not available yet' }}
+          </span>
+        </div>
+
+        <div class="info-item">
+          <span class="label">Last Known Position</span>
+          @if (data.lastPosition; as pos) {
+            <span class="value">
+              {{ pos.latitude }}, {{ pos.longitude }}
+            </span>
+            @if (pos.recordedAt) {
+              <small class="sub-value">Recorded: {{ pos.recordedAt }}</small>
+            }
+          } @else {
+            <span class="value">No position recorded yet</span>
+          }
+        </div>
+      </div>
+
+      <div class="stops-section">
+        <h2>Stops</h2>
+        @if (data.stops.length > 0) {
+          <ul class="stops-list">
+            @for (stop of data.stops; track stop.order) {
+              <li class="stop-item">
+                <div class="stop-main">
+                  <span class="stop-order">#{{ stop.order }}</span>
+                  <span class="stop-name">{{ stop.name }}</span>
+                </div>
+                <div class="stop-times">
+                  <span>ETA: {{ stop.estimatedArrival || '—' }}</span>
+                  <span>Actual: {{ stop.actualArrival || '—' }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty-text">No stops available for this trip.</p>
+        }
+      </div>
+    </div>
+  }
+</section>
