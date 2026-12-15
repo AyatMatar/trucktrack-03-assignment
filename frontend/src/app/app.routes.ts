@@ -19,5 +19,11 @@ export const routes: Routes = [
   {
     path: 'admin',
     loadChildren: () => import('./Pages/admin/admin.routes').then((m) => m.adminRoutes),
+    
   },
+  {
+  path: 'track/:token',
+  loadComponent: () =>
+    import('./Pages/track-trip/track-trip').then((m) => m.TrackTrip),
+},
 ];
