@@ -1,12 +1,8 @@
 <section class="track-trip-page">
   @if (loading()) {
-    <div class="status-box">
-      <p>Loading trip tracking details...</p>
-    </div>
+    <div class="status-box"><p>Loading trip tracking details...</p></div>
   } @else if (errorMessage()) {
-    <div class="status-box error">
-      <p>{{ errorMessage() }}</p>
-    </div>
+    <div class="status-box error"><p>{{ errorMessage() }}</p></div>
   } @else if (tracking(); as data) {
     <div class="tracking-card">
       <header class="tracking-header">
@@ -17,20 +13,14 @@
       <div class="summary-grid">
         <div class="info-item">
           <span class="label">Expected Arrival Time</span>
-          <span class="value">
-            {{ data.expectedArrivalTime || 'Not available yet' }}
-          </span>
+          <span class="value">{{ (data.expectedArrival | date: 'medium') || 'Not available yet' }}</span>
         </div>
 
         <div class="info-item">
           <span class="label">Last Known Position</span>
           @if (data.lastPosition; as pos) {
-            <span class="value">
-              {{ pos.latitude }}, {{ pos.longitude }}
-            </span>
-            @if (pos.recordedAt) {
-              <small class="sub-value">Recorded: {{ pos.recordedAt }}</small>
-            }
+            <span class="value">{{ pos.latitude }}, {{ pos.longitude }}</span>
+            <small class="sub-value">Recorded: {{ pos.recordedAt | date: 'medium' }}</small>
           } @else {
             <span class="value">No position recorded yet</span>
           }
@@ -41,15 +31,14 @@
         <h2>Stops</h2>
         @if (data.stops.length > 0) {
           <ul class="stops-list">
-            @for (stop of data.stops; track stop.order) {
+            @for (stop of data.stops; track stop.sequence) {
               <li class="stop-item">
                 <div class="stop-main">
-                  <span class="stop-order">#{{ stop.order }}</span>
+                  <span class="stop-order">#{{ stop.sequence }}</span>
                   <span class="stop-name">{{ stop.name }}</span>
                 </div>
                 <div class="stop-times">
-                  <span>ETA: {{ stop.estimatedArrival || '—' }}</span>
-                  <span>Actual: {{ stop.actualArrival || '—' }}</span>
+                  <span>Arrived: {{ (stop.arrivedAt | date: 'medium') || '—' }}</span>
                 </div>
               </li>
             }
@@ -57,6 +46,11 @@
         } @else {
           <p class="empty-text">No stops available for this trip.</p>
         }
+      </div>
+
+      <div class="map-section">
+        <h2>Map</h2>
+        <div #mapContainer class="tracking-map" aria-label="Trip tracking map"></div>
       </div>
     </div>
   }
