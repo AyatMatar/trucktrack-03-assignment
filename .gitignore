@@ -490,3 +490,6 @@ appsettings.Development.json
 node_modules/
 .angular/
 dist/
+
+# Proof of delivery photos
+**/wwwroot/images/trips/
