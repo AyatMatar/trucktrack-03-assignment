@@ -3,6 +3,8 @@ import { DashboardLayout } from '../../Layout/dashboard-layout/dashboard-layout'
 import { Dashboard } from './dashboard/dashboard';
 import { Trucks } from './trucks/trucks';
 import { Customers } from './customers/customers';
+import { Zones } from './zones/zones';
+import { CustomerDetails } from './customer-details/customer-details';
 
 export const adminRoutes: Routes = [
   {
@@ -12,6 +14,8 @@ export const adminRoutes: Routes = [
       { path: '', component: Dashboard },
       { path: 'trucks', component: Trucks },
       { path: 'customers', component: Customers },
+      { path: 'customers/:id', component: CustomerDetails },
+      { path: 'zones', component: Zones },
     ],
   },
 ];

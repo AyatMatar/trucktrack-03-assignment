@@ -50,8 +50,8 @@ namespace TruckTrack.Infra.Service
             customer.Phone = dto.Phone;
             customer.IsActive = dto.IsActive;
             await customersRepository.UpdateAsync(customer);
-
-
+            // Persist customer changes to the database.
+            await customersRepository.SaveChangesAsync();
         }
         public async Task DeactivateCustomerAsync(int id)
         {
