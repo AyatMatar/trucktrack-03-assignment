@@ -5,7 +5,10 @@ export const serverRoutes: ServerRoute[] = [
   path: 'admin/customers/:id',
   renderMode: RenderMode.Client,
 },
-
+  {
+    path: 'track/:token',
+    renderMode: RenderMode.Client,
+  },
   {
     path: '**',
     renderMode: RenderMode.Prerender,
