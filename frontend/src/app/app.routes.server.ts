@@ -2,6 +2,11 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
   {
+  path: 'admin/customers/:id',
+  renderMode: RenderMode.Client,
+},
+
+  {
     path: '**',
     renderMode: RenderMode.Prerender,
   },
