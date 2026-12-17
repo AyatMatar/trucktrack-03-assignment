@@ -17,13 +17,16 @@ export const routes: Routes = [
     loadComponent: () => import('./Pages/login/login').then((m) => m.Login),
   },
   {
-    path: 'admin',
-    loadChildren: () => import('./Pages/admin/admin.routes').then((m) => m.adminRoutes),
-    
+    path: 'change-password',
+    loadComponent: () =>
+      import('./Pages/change-password/change-password').then((m) => m.ChangePassword),
   },
   {
-  path: 'track/:token',
-  loadComponent: () =>
-    import('./Pages/track-trip/track-trip').then((m) => m.TrackTrip),
-},
+    path: 'admin',
+    loadChildren: () => import('./Pages/admin/admin.routes').then((m) => m.adminRoutes),
+  },
+  {
+    path: 'track/:token',
+    loadComponent: () => import('./Pages/track-trip/track-trip').then((m) => m.TrackTrip),
+  },
 ];
