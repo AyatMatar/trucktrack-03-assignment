@@ -18,10 +18,13 @@ export class DashboardLayout implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     for (const href of this.styles) {
-      const link = this.document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = href;
-      this.document.head.appendChild(link);
+      let link = this.document.head.querySelector<HTMLLinkElement>(`link[rel="stylesheet"][href="${href}"]`);
+      if (!link) {
+        link = this.document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        this.document.head.appendChild(link);
+      }
       this.links.push(link);
     }
   }

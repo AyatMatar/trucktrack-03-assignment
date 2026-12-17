@@ -1,0 +1,76 @@
+<h1 class="h3 mb-3">Users</h1>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h5 class="card-title mb-0">Users List</h5>
+    <div class="users-search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" class="form-control" placeholder="Search..."
+             [formControl]="search" aria-label="Search users by name, email or phone" />
+    </div>
+  </div>
+
+  <div class="card-body">
+    @if (actionError()) {
+      <div class="alert alert-danger">{{ actionError() }}</div>
+    }
+
+    @if (loading()) {
+      <p>Loading users...</p>
+    } @else if (error()) {
+      <div class="alert alert-danger">{{ error() }}</div>
+    } @else if (users().length === 0) {
+      <p>No users found.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td>{{ user.fullName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.phoneNumber }}</td>
+                <td>
+                  <select #roleSelect class="form-select form-select-sm role-select"
+                          [attr.aria-label]="'Role of ' + user.fullName"
+                          [disabled]="saving()"
+                          (change)="changeRole(user, roleSelect)">
+                    @for (role of roles; track role) {
+                      <option [value]="role" [selected]="role === user.role">{{ role }}</option>
+                    }
+                  </select>
+                </td>
+                <td>
+                  @if (user.isActive) {
+                    <span class="badge bg-success">Active</span>
+                  } @else {
+                    <span class="badge bg-secondary">Inactive</span>
+                  }
+                </td>
+                <td>
+                  <button type="button" class="btn btn-sm"
+                          [class.btn-warning]="user.isActive" [class.btn-success]="!user.isActive"
+                          [disabled]="saving()"
+                          (click)="toggleStatus(user)">
+                    {{ user.isActive ? 'Deactivate' : 'Activate' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <span>Total users: {{ users().length }}</span>
+    }
+  </div>
+</div>

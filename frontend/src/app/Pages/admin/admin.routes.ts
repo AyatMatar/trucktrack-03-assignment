@@ -6,6 +6,7 @@ import { Customers } from './customers/customers';
 import { Zones } from './zones/zones';
 import { CustomerDetails } from './customer-details/customer-details';
 import { CreateAccount } from './create-account/create-account';
+import { Users } from './users/users';
 
 export const adminRoutes: Routes = [
   {
@@ -13,6 +14,7 @@ export const adminRoutes: Routes = [
     component: DashboardLayout, // load the sidebar navbar footer and all stuff in all admin related pages.
     children: [
       { path: '', component: Dashboard },
+      { path: 'users', component: Users },
       { path: 'trucks', component: Trucks },
       { path: 'customers', component: Customers },
       { path: 'customers/:id', component: CustomerDetails },
