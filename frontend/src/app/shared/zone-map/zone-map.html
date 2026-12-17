@@ -1,0 +1,13 @@
+@if (editable()) {
+  <p class="text-muted mb-2">
+    Click on the map to select the zone center.
+  </p>
+}
+
+@if (mapError()) {
+  <div class="alert alert-danger">
+    {{ mapError() }}
+  </div>
+}
+
+<div #mapContainer class="zone-map"></div>

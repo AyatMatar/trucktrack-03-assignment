@@ -65,9 +65,13 @@ export class Login implements OnInit, OnDestroy {
     // Plain DOM listeners and requestAnimationFrame - no change detection per frame or per mouse move.
     afterNextRender(() => {
       const root = this.root().nativeElement;
-      this.unlistenMove = this.renderer.listen(root, 'mousemove', (e: MouseEvent) => this.onMove(e));
+      this.unlistenMove = this.renderer.listen(root, 'mousemove', (e: MouseEvent) =>
+        this.onMove(e),
+      );
       const els: GlobeElements = {};
-      root.querySelectorAll<SVGElement>('[data-el]').forEach((el) => (els[el.dataset['el'] as GlobeElementKey] = el));
+      root
+        .querySelectorAll<SVGElement>('[data-el]')
+        .forEach((el) => (els[el.dataset['el'] as GlobeElementKey] = el));
       this.journey = new GlobeJourney(els, this.reducedMotion());
     });
   }
@@ -141,9 +145,17 @@ export class Login implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           this.mode.set('success');
+          // first login with a temporary password then must change it before anything else
           // Driver has no page yet (FR-15) -> home for now; change it to the driver page when it exists
-          const target = res.role === 'Driver' ? '/' : '/admin';
-          this.later(() => this.router.navigateByUrl(target), this.reducedMotion() ? 0 : SUCCESS_DELAY_MS);
+          const target = res.mustChangePassword
+            ? '/change-password'
+            : res.role === 'Driver'
+              ? '/'
+              : '/admin';
+          this.later(
+            () => this.router.navigateByUrl(target),
+            this.reducedMotion() ? 0 : SUCCESS_DELAY_MS,
+          );
         },
         error: (err: HttpErrorResponse) => {
           this.form.enable();

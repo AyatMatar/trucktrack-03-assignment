@@ -21,7 +21,12 @@
           >Dashboard</a
         >
       </li>
-      <li class="sidebar-item"><a class="sidebar-link">Users</a></li>
+      <li class="sidebar-item">
+        <a class="sidebar-link" routerLink="/admin/users" routerLinkActive="active">Users</a>
+      </li>
+      <li class="sidebar-item">
+        <a class="sidebar-link" routerLink="/admin/users/new" routerLinkActive="active">New user</a>
+      </li>
       <li class="sidebar-item">
         <a class="sidebar-link" routerLink="/admin/trucks" routerLinkActive="active">Trucks</a>
       </li>
@@ -30,7 +35,9 @@
           >Customers</a
         >
       </li>
-      <li class="sidebar-item"><a class="sidebar-link">Zones</a></li>
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/admin/zones"> Zones </a>
+      </li>
       <li class="sidebar-item"><a class="sidebar-link">Trips</a></li>
       <li class="sidebar-item"><a class="sidebar-link">Live Map</a></li>
       <li class="sidebar-item"><a class="sidebar-link">Alerts</a></li>

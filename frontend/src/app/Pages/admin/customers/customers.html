@@ -1,1 +1,203 @@
-<p>customers works!</p>
+﻿<h1 class="h3 mb-3">Customers</h1>
+<button
+  type="button"
+  class="btn btn-primary mb-3"
+  (click)="showForm() ? cancelForm() : openCreateForm()"
+  [disabled]="saving()"
+>
+  {{ showForm() ? 'Cancel' : 'Add Customer' }}
+</button>
+
+@if (showForm()) {
+  <div class="card">
+    <div class="card-header">
+     <h5 class="card-title mb-0">
+  {{ editingCustomerId() === null ? 'Add Customer' : 'Edit Customer' }}
+</h5>
+    </div>
+
+    <div class="card-body">
+    <form [formGroup]="form" (ngSubmit)="saveCustomer()">
+
+        <div class="mb-3">
+          <label class="form-label">Name</label>
+          <input type="text" class="form-control" formControlName="name" />
+
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="text-danger">
+              Name is required (maximum 150 characters).
+            </small>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" formControlName="email" />
+
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="text-danger">
+              Enter a valid email (maximum 150 characters).
+            </small>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Phone</label>
+          <input type="tel" class="form-control" formControlName="phone" />
+
+          @if (form.controls.phone.touched && form.controls.phone.invalid) {
+            <small class="text-danger">
+              Phone is required (maximum 25 characters).
+            </small>
+          }
+        </div>
+
+        <div class="form-check mb-3">
+          <input
+            type="checkbox"
+            class="form-check-input"
+            formControlName="isActive"
+            id="isActive"
+          />
+          <label class="form-check-label" for="isActive">Active</label>
+        </div>
+
+        @if (formError()) {
+          <div class="alert alert-danger">
+            {{ formError() }}
+          </div>
+        }
+
+        <button
+          type="submit"
+          class="btn btn-success"
+          [disabled]="saving()"
+        >
+          {{ saving() ? 'Saving...' : 'Save Customer' }}
+        </button>
+
+      </form>
+    </div>
+  </div>
+}
+
+<div class="card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Customers List</h5>
+  </div>
+
+  <div class="card-body">
+    @if (actionError()) {
+  <div class="alert alert-danger">
+    {{ actionError() }}
+  </div>
+}
+    @if (loading()) {
+      <p>Loading customers...</p>
+    } @else if (error()) {
+      <div class="alert alert-danger">
+        {{ error() }}
+      </div>
+    } @else if (customers().length === 0) {
+      <p>No customers found.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (customer of customers(); track customer.id) {
+              <tr>
+                <td>{{ customer.name }}</td>
+                <td>{{ customer.email }}</td>
+                <td>{{ customer.phone }}</td>
+                <td>
+                  @if (customer.isActive) {
+                    <span class="badge bg-success">Active</span>
+                  } @else {
+                    <span class="badge bg-secondary">Inactive</span>
+                  }
+                </td>
+                <td>
+  <div class="d-flex flex-wrap gap-2">
+    <a
+      class="btn btn-sm btn-info"
+      [routerLink]="['/admin/customers', customer.id]">
+      Details
+    </a>
+
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      (click)="editCustomer(customer)"
+      [disabled]="saving()"
+    >
+      Edit
+    </button>
+
+    @if (customer.isActive) {
+      <button
+        type="button"
+        class="btn btn-sm btn-warning"
+        (click)="deactivateCustomer(customer)"
+        [disabled]="saving()"
+      >
+        Deactivate
+      </button>
+    }
+
+    <button
+      type="button"
+      class="btn btn-sm btn-danger"
+      (click)="deleteCustomer(customer)"
+      [disabled]="saving()"
+    >
+      Delete
+    </button>
+  </div>
+</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-3">
+  <span>
+    Total customers: {{ totalCount() }}
+  </span>
+
+  <div class="d-flex align-items-center gap-2">
+    <button
+      type="button"
+      class="btn btn-outline-primary btn-sm"
+      (click)="previousPage()"
+      [disabled]="currentPage() <= 1 || loading() || saving()"
+    >
+      Previous
+    </button>
+
+    <span>
+      Page {{ currentPage() }} of {{ totalPages() }}
+    </span>
+
+    <button
+      type="button"
+      class="btn btn-outline-primary btn-sm"
+      (click)="nextPage()"
+      [disabled]="currentPage() >= totalPages() || loading() || saving()"
+    >
+      Next
+    </button>
+  </div>
+</div>
+    }
+  </div>
+</div>
