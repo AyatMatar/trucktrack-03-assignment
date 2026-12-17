@@ -1,0 +1,64 @@
+<div class="container py-4" style="max-width: 600px">
+  <h3 class="mb-4">New user</h3>
+
+  @if (success()) {
+    <div class="alert alert-success">{{ success() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="mb-3">
+      <label class="form-label" for="fullName">Full name</label>
+      <input id="fullName" class="form-control" formControlName="fullName" />
+      @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+        <div class="text-danger small">Full name is required.</div>
+      }
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="email">Email</label>
+      <input id="email" type="email" class="form-control" formControlName="email" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <div class="text-danger small">Enter a valid email.</div>
+      }
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="phoneNumber">Phone</label>
+      <input id="phoneNumber" class="form-control" formControlName="phoneNumber" />
+      @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid) {
+        <div class="text-danger small">Phone is required.</div>
+      }
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="role">Role</label>
+      <select id="role" class="form-select" formControlName="role">
+        @for (role of roles; track role) {
+          <option [value]="role">{{ role }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label" for="temporaryPassword">Temporary password</label>
+      <input
+        id="temporaryPassword"
+        type="password"
+        class="form-control"
+        formControlName="temporaryPassword"
+      />
+      @if (form.controls.temporaryPassword.touched && form.controls.temporaryPassword.invalid) {
+        <div class="text-danger small">At least 8 characters.</div>
+      }
+      <div class="form-text">The user must change it at first login.</div>
+    </div>
+
+    <button class="btn btn-primary" type="submit" [disabled]="loading()">
+      {{ loading() ? 'Creating...' : 'Create account' }}
+    </button>
+    <a class="btn btn-link" routerLink="/admin/users">Cancel</a>
+  </form>
+</div>
