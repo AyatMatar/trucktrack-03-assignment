@@ -1,0 +1,378 @@
+/* TruckTrack palette (public/dashboard/css/app.css): primary #266ed8, success #138161, danger #da2839 */
+
+.profile-page {
+  --text-strong: #1f2937;
+  --text-soft: #4b5563;
+  --line: #e5e7eb;
+  --primary-soft: rgba(var(--bs-primary-rgb), 0.1);
+  width: 100%;
+  max-width: 1150px;
+  margin-inline: auto; /* centre the page in the space next to the sidebar */
+}
+
+/* icon in a soft blue square (page title + card title) */
+.icon-tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--bs-primary);
+  font-size: 1.25rem;
+}
+
+.icon-tile-lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  font-size: 1.6rem;
+}
+
+/* page title */
+.page-head {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.page-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.page-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-soft);
+}
+
+/* ~30% / 70% on desktop, stacked on small screens; grid keeps both cards the same height */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 3fr 7fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.04);
+}
+
+.panel-head {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  margin: 0 1.75rem;
+  padding: 1.5rem 0 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.panel-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-soft);
+}
+
+.panel-body {
+  flex: 1;
+  padding: 1.5rem 1.75rem;
+}
+
+.panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 1.75rem;
+  padding: 1.25rem 0 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* form fields */
+.field + .field {
+  margin-top: 1rem;
+}
+
+.form-label {
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.required {
+  color: var(--bs-danger);
+}
+
+.form-control {
+  height: 46px;
+  padding: 0 0.95rem;
+  font-size: 0.95rem;
+  border-color: #d1d5db;
+  border-radius: 10px;
+}
+
+.form-control:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
+}
+
+/* input with an icon on the left */
+.input-icon {
+  position: relative;
+}
+
+.input-icon i {
+  position: absolute;
+  top: 50%;
+  left: 0.95rem;
+  transform: translateY(-50%);
+  color: #6b7280;
+  font-size: 1.05rem;
+  pointer-events: none;
+}
+
+.input-icon .form-control {
+  padding-left: 2.6rem;
+}
+
+.field-error {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--bs-danger);
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 1.25rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.btn-discard {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: var(--text-strong);
+}
+
+.btn-discard:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.btn-photo {
+  border: 1px solid rgba(var(--bs-primary-rgb), 0.35);
+  background: #fff;
+  color: var(--bs-primary);
+}
+
+.btn-photo:hover:not(:disabled) {
+  background: var(--primary-soft);
+  color: var(--bs-primary);
+}
+
+/* "All changes saved" / "Unsaved changes" */
+.save-pill {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.45rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.save-pill-saved {
+  background: rgba(var(--bs-success-rgb), 0.1);
+  color: var(--bs-success);
+}
+
+.save-pill-pending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
+.save-pill-pending i {
+  font-size: 0.5rem;
+}
+
+/* photo card: soft light-blue cover with two subtle waves */
+.profile-cover {
+  height: 120px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 95 C90 55 170 125 260 85 S370 40 400 60 V120 H0Z' fill='%23266ed8' fill-opacity='.08'/%3E%3Cpath d='M0 60 C110 20 200 90 300 45 S380 15 400 25' fill='none' stroke='%23266ed8' stroke-opacity='.18' stroke-width='1.5'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat,
+    linear-gradient(135deg, #eff5ff, #dbeafe);
+}
+
+.photo-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1.5rem 1.5rem;
+  text-align: center;
+}
+
+/* the photo sits half on the cover, half on the card */
+.profile-avatar {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  margin-top: -60px;
+}
+
+.profile-photo,
+.profile-initials {
+  width: 120px;
+  height: 120px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.12);
+}
+
+.profile-photo {
+  object-fit: cover;
+}
+
+.profile-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #dbeafe;
+  color: var(--bs-primary);
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
+.profile-camera {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--bs-primary);
+  color: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.profile-camera:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.profile-camera:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.profile-name {
+  margin: 0.9rem 0 0.25rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.profile-email {
+  margin-bottom: 0.8rem;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+  word-break: break-all;
+}
+
+.profile-role {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.35rem 1rem;
+  border-radius: 50rem;
+  background: var(--primary-soft);
+  color: #1d5bb8;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* driver licence summary under the role */
+.profile-facts {
+  width: 100%;
+  margin: 1.25rem 0 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  text-align: left;
+}
+
+.profile-facts li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  font-size: 0.875rem;
+  color: var(--text-soft);
+}
+
+.profile-facts i {
+  width: 1.1rem;
+  color: var(--bs-primary);
+}
+
+.profile-facts strong {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* divider + photo button, kept at the bottom so both cards line up */
+.photo-actions {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
+.photo-actions::before {
+  display: block;
+  margin-bottom: 1.25rem;
+  border-top: 1px solid var(--line);
+  content: '';
+}
+
+.photo-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-soft);
+}

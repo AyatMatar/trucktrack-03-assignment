@@ -7,6 +7,7 @@ import { Zones } from './zones/zones';
 import { CustomerDetails } from './customer-details/customer-details';
 import { CreateAccount } from './create-account/create-account';
 import { Users } from './users/users';
+import { Profile } from './profile/profile';
 import { CreateTrip } from './create-trip/create-trip';
 
 export const adminRoutes: Routes = [
@@ -21,6 +22,7 @@ export const adminRoutes: Routes = [
       { path: 'customers/:id', component: CustomerDetails },
       { path: 'zones', component: Zones },
       { path: 'users/new', component: CreateAccount },
+      { path: 'profile', component: Profile },
       { path: 'trips/new', component: CreateTrip },
     ],
   },

@@ -22,6 +22,10 @@ export const routes: Routes = [
       import('./Pages/change-password/change-password').then((m) => m.ChangePassword),
   },
   {
+  path: 'profile',
+  loadComponent: () => import('./Pages/admin/profile/profile').then((m) => m.Profile),
+  },
+  {
     path: 'admin',
     loadChildren: () => import('./Pages/admin/admin.routes').then((m) => m.adminRoutes),
   },
@@ -32,5 +36,5 @@ export const routes: Routes = [
   {
   path: 'my-trips',
   loadComponent: () => import('./Pages/my-trip/my-trip').then((m) => m.MyTrips),
-},
+  },
 ];

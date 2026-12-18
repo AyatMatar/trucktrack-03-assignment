@@ -1,11 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MyTrip, MyTripsService } from '../../core/services/my-trip.service';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   selector: 'app-my-trips',
   templateUrl: './my-trip.html',
   styleUrl: './my-trip.css',

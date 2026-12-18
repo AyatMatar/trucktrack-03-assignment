@@ -1,5 +1,8 @@
 <section class="my-trips">
-  <h1>My trips</h1>
+  <div class="top-bar">
+    <h1>My trips</h1>
+    <a class="profile-link" routerLink="/profile">Profile</a>
+  </div>
 
   @if (error()) {
     <p class="error">{{ error() }}</p>

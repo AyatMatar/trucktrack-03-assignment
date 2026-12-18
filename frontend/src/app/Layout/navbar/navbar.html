@@ -42,7 +42,7 @@
           data-bs-popper="static"
           [ngClass]="{ show: openMenu === 'user' }"
         >
-          <button type="button" class="dropdown-item">Profile</button>
+          <a class="dropdown-item" routerLink="/admin/profile" (click)="openMenu = ''">Profile</a>
           <div class="dropdown-divider"></div>
           <button type="button" class="dropdown-item">Log out</button>
         </div>
