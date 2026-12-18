@@ -1,0 +1,32 @@
+<section class="my-trips">
+  <h1>My trips</h1>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p>Loading...</p>
+  } @else if (trips().length === 0) {
+    <p>No trips assigned to you.</p>
+  } @else {
+    @for (trip of trips(); track trip.id) {
+      <article class="trip-card">
+        <div class="row">
+          <strong>{{ trip.reference }}</strong>
+          <span class="badge" [class]="'badge ' + trip.status">{{ trip.status }}</span>
+        </div>
+        <p>{{ trip.customerName }}</p>
+        <p>Truck: {{ trip.truckPlateNumber || '—' }}</p>
+        <p>Start: {{ trip.plannedStart | date: 'short' }}</p>
+        <p>ETA: {{ trip.expectedArrival | date: 'short' }}</p>
+
+        @if (trip.status === 'Dispatched') {
+          <button class="start-btn" (click)="start(trip)" [disabled]="startingId() === trip.id">
+            {{ startingId() === trip.id ? 'Starting...' : 'Start trip' }}
+          </button>
+        }
+      </article>
+    }
+  }
+</section>

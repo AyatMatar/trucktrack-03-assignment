@@ -147,11 +147,11 @@ export class Login implements OnInit, OnDestroy {
           this.mode.set('success');
           // first login with a temporary password then must change it before anything else
           // Driver has no page yet (FR-15) -> home for now; change it to the driver page when it exists
-          const target = res.mustChangePassword
-            ? '/change-password'
+          const target =  res.mustChangePassword ?
+           '/change-password'
             : res.role === 'Driver'
-              ? '/'
-              : '/admin';
+             ? '/my-trips' 
+             : '/admin';
           this.later(
             () => this.router.navigateByUrl(target),
             this.reducedMotion() ? 0 : SUCCESS_DELAY_MS,

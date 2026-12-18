@@ -29,4 +29,8 @@ export const routes: Routes = [
     path: 'track/:token',
     loadComponent: () => import('./Pages/track-trip/track-trip').then((m) => m.TrackTrip),
   },
+  {
+  path: 'my-trips',
+  loadComponent: () => import('./Pages/my-trip/my-trip').then((m) => m.MyTrips),
+},
 ];
