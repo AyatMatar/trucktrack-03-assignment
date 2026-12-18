@@ -1,4 +1,4 @@
-import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, OnDestroy, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -11,10 +11,12 @@ import { ProfileService } from '../../../core/services/profile.service';
   styleUrl: './profile.css',
   templateUrl: './profile.html',
 })
-export class Profile implements OnInit {
+export class Profile implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private profileService = inject(ProfileService);
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private document = inject(DOCUMENT);
+  private addedLinks: HTMLLinkElement[] = [];
 
   profile = signal<ProfileResponse | null>(null);
   loading = signal(false);
@@ -32,7 +34,24 @@ export class Profile implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadStyles();
     if (this.isBrowser) this.loadProfile();
+  }
+
+  ngOnDestroy(): void {
+    this.addedLinks.forEach((link) => link.remove());
+  }
+
+  // same styles the dashboard layout loads, only added if they are not already on the page
+  private loadStyles(): void {
+    for (const href of ['dashboard/css/app.css', 'site/vendor/bootstrap-icons/bootstrap-icons.css']) {
+      if (this.document.head.querySelector(`link[rel="stylesheet"][href="${href}"]`)) continue;
+      const link = this.document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      this.document.head.appendChild(link);
+      this.addedLinks.push(link);
+    }
   }
 
   get isDriver(): boolean {
