@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { PublicLayout } from './Layout/public-layout/public-layout';
 import { Home } from './Pages/home/home';
+import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -18,15 +20,18 @@ export const routes: Routes = [
   },
   {
     path: 'change-password',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./Pages/change-password/change-password').then((m) => m.ChangePassword),
   },
   {
-  path: 'profile',
-  loadComponent: () => import('./Pages/admin/profile/profile').then((m) => m.Profile),
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./Pages/admin/profile/profile').then((m) => m.Profile),
   },
   {
     path: 'admin',
+    canActivate: [roleGuard(['Admin', 'Dispatcher'])],
     loadChildren: () => import('./Pages/admin/admin.routes').then((m) => m.adminRoutes),
   },
   {
@@ -34,7 +39,8 @@ export const routes: Routes = [
     loadComponent: () => import('./Pages/track-trip/track-trip').then((m) => m.TrackTrip),
   },
   {
-  path: 'my-trips',
-  loadComponent: () => import('./Pages/my-trip/my-trip').then((m) => m.MyTrips),
+    path: 'my-trips',
+    canActivate: [roleGuard(['Driver'])],
+    loadComponent: () => import('./Pages/my-trip/my-trip').then((m) => m.MyTrips),
   },
 ];

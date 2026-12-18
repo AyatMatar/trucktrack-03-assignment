@@ -9,6 +9,7 @@ import { CreateAccount } from './create-account/create-account';
 import { Users } from './users/users';
 import { Profile } from './profile/profile';
 import { CreateTrip } from './create-trip/create-trip';
+import { roleGuard } from '../../core/guards/role.guard';
 
 export const adminRoutes: Routes = [
   {
@@ -16,12 +17,17 @@ export const adminRoutes: Routes = [
     component: DashboardLayout, // load the sidebar navbar footer and all stuff in all admin related pages.
     children: [
       { path: '', component: Dashboard },
-      { path: 'users', component: Users },
+      {
+        path: 'users',
+        component: Users,
+        // can activate holds the list of guards that run before the route opens
+        canActivate: [roleGuard(['Admin'])],
+      },
       { path: 'trucks', component: Trucks },
       { path: 'customers', component: Customers },
       { path: 'customers/:id', component: CustomerDetails },
       { path: 'zones', component: Zones },
-      { path: 'users/new', component: CreateAccount },
+      { path: 'users/new', component: CreateAccount, canActivate: [roleGuard(['Admin'])] },
       { path: 'profile', component: Profile },
       { path: 'trips/new', component: CreateTrip },
     ],
