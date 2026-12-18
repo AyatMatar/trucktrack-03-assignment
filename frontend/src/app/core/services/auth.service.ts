@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse } from '../models/auth.models';
+import { LoginRequest, LoginResponse, UserRole } from '../models/auth.models';
 
 @Service()
 export class AuthService {
@@ -25,14 +25,20 @@ export class AuthService {
     }
     return localStorage.getItem('token');
   }
+  getRole(): UserRole | null {
+    if (!this.isBrowser) return null;
+    return localStorage.getItem('role') as UserRole | null;
+  }
   logout(): void {
     if (!this.isBrowser) return;
     localStorage.removeItem('token');
     localStorage.removeItem('expiresAt');
+    localStorage.removeItem('role');
   }
   private saveSession(res: LoginResponse): void {
     if (!this.isBrowser) return;
     localStorage.setItem('token', res.token);
     localStorage.setItem('expiresAt', res.expiresAt);
+    localStorage.setItem('role', res.role);
   }
 }

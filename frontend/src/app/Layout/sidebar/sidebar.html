@@ -21,12 +21,17 @@
           >Dashboard</a
         >
       </li>
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/users" routerLinkActive="active">Users</a>
-      </li>
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/users/new" routerLinkActive="active">New user</a>
-      </li>
+      <!-- show these only for admin.. -->
+      @if (isAdmin()) {
+        <li class="sidebar-item">
+          <a class="sidebar-link" routerLink="/admin/users" routerLinkActive="active">Users</a>
+        </li>
+        <li class="sidebar-item">
+          <a class="sidebar-link" routerLink="/admin/users/new" routerLinkActive="active"
+            >New user</a
+          >
+        </li>
+      }
       <li class="sidebar-item">
         <a class="sidebar-link" routerLink="/admin/trucks" routerLinkActive="active">Trucks</a>
       </li>
