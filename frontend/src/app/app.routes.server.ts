@@ -9,8 +9,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'track/:token',
     renderMode: RenderMode.Client,
   },
+  { path: 'my-trips',
+   renderMode: RenderMode.Client },
   {
     path: '**',
     renderMode: RenderMode.Prerender,
   },
+  
 ];

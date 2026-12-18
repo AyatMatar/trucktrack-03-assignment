@@ -1,0 +1,377 @@
+<div class="container-fluid p-0">
+  <h1 class="h3 mb-3">Create Trip</h1>
+
+  @if (success()) {
+    <div class="alert alert-success">
+      {{ success() }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (customersError()) {
+    <div class="alert alert-danger">
+      {{ customersError() }}
+    </div>
+  }
+
+  @if (zonesError()) {
+    <div class="alert alert-danger">
+      {{ zonesError() }}
+    </div>
+  }
+
+  @if (customersLoading() || zonesLoading()) {
+    <div class="alert alert-info">
+      Loading customers and zones...
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset [disabled]="saving()">
+
+      <!-- Trip information -->
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Trip Information</h5>
+        </div>
+
+        <div class="card-body">
+          <div class="row">
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="reference">
+                Reference Number
+              </label>
+
+              <input
+                id="reference"
+                class="form-control"
+                formControlName="reference"
+                maxlength="50"
+              />
+
+              @if (form.controls.reference.touched &&
+                   form.controls.reference.invalid) {
+                <div class="text-danger small">
+                  A valid reference is required (maximum 50 characters).
+                </div>
+              }
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="customerId">
+                Customer
+              </label>
+
+              <select
+                id="customerId"
+                class="form-select"
+                formControlName="customerId"
+                (change)="onCustomerChange()"
+              >
+                <option [ngValue]="null">Select customer</option>
+
+                @for (customer of customers(); track customer.id) {
+                  <option [ngValue]="customer.id">
+                    {{ customer.name }}
+                  </option>
+                }
+              </select>
+
+              @if (form.controls.customerId.touched &&
+                   form.controls.customerId.invalid) {
+                <div class="text-danger small">
+                  Please select an active customer.
+                </div>
+              }
+
+              @if (!customersLoading() &&
+                   !customersError() &&
+                   customers().length === 0) {
+                <div class="text-warning small">
+                  No active customers available.
+                </div>
+              }
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="plannedStart">
+                Planned Start
+              </label>
+
+              <input
+                id="plannedStart"
+                type="datetime-local"
+                class="form-control"
+                formControlName="plannedStart"
+              />
+
+              @if (form.controls.plannedStart.touched &&
+                   form.controls.plannedStart.invalid) {
+                <div class="text-danger small">
+                  Planned start is required.
+                </div>
+              }
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="expectedArrival">
+                Expected Arrival
+              </label>
+
+              <input
+                id="expectedArrival"
+                type="datetime-local"
+                class="form-control"
+                formControlName="expectedArrival"
+              />
+
+              @if (form.controls.expectedArrival.touched &&
+                   form.controls.expectedArrival.invalid) {
+                <div class="text-danger small">
+                  Expected arrival is required.
+                </div>
+              }
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer contact information -->
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Customer Contact Information</h5>
+        </div>
+
+        <div class="card-body">
+          <p class="text-muted">
+            Contact information can be changed for this trip only.
+          </p>
+
+          <div class="row">
+
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="customerName">
+                Customer Name
+              </label>
+
+              <input
+                id="customerName"
+                class="form-control"
+                formControlName="customerName"
+                maxlength="150"
+              />
+
+              @if (form.controls.customerName.touched &&
+                   form.controls.customerName.invalid) {
+                <div class="text-danger small">
+                  Maximum 150 characters.
+                </div>
+              }
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="customerPhone">
+                Customer Phone
+              </label>
+
+              <input
+                id="customerPhone"
+                type="tel"
+                class="form-control"
+                formControlName="customerPhone"
+                maxlength="30"
+              />
+
+              @if (form.controls.customerPhone.touched &&
+                   form.controls.customerPhone.invalid) {
+                <div class="text-danger small">
+                  Maximum 30 characters.
+                </div>
+              }
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="customerEmail">
+                Customer Email
+              </label>
+
+              <input
+                id="customerEmail"
+                type="email"
+                class="form-control"
+                formControlName="customerEmail"
+                maxlength="256"
+              />
+
+              @if (form.controls.customerEmail.touched &&
+                   form.controls.customerEmail.invalid) {
+                <div class="text-danger small">
+                  Enter a valid email address.
+                </div>
+              }
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Ordered trip stops -->
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Trip Stops</h5>
+        </div>
+
+        <div class="card-body">
+
+          <p class="text-muted">
+            Add stops in the required order.
+            At least one Delivery stop is required.
+          </p>
+
+          @if (selectedCustomerId() === null) {
+            <div class="alert alert-info">
+              Select a customer to view available stops.
+            </div>
+          } @else {
+
+            <div class="row align-items-end mb-3">
+
+              <div class="col-md-9 mb-2">
+                <label class="form-label" for="zone">
+                  Select Zone
+                </label>
+
+                <select
+                  id="zone"
+                  class="form-select"
+                  [formControl]="stopControl"
+                >
+                  <option [ngValue]="null">Select zone</option>
+
+                  @for (zone of availableZones(); track zone.id) {
+                    <option [ngValue]="zone.id">
+                      {{ zone.name }} ({{ zone.type }})
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-md-3 mb-2">
+                <button
+                  type="button"
+                  class="btn btn-primary w-100"
+                  [disabled]="stopControl.value === null || zonesLoading()"
+                  (click)="addStop()"
+                >
+                  Add Stop
+                </button>
+              </div>
+
+            </div>
+
+            @if (selectedStops().length === 0) {
+              <p class="text-muted">No stops added yet.</p>
+            } @else {
+
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th>Sequence</th>
+                      <th>Zone Name</th>
+                      <th>Type</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (stop of selectedStops();
+                          track stop.id; let i = $index) {
+                      <tr>
+                        <td>{{ i + 1 }}</td>
+
+                        <td>{{ stop.name }}</td>
+
+                        <td>
+                          @if (stop.type === 'Delivery') {
+                            <span class="badge bg-success">
+                              Delivery
+                            </span>
+                          } @else {
+                            <span class="badge bg-secondary">
+                              Warehouse
+                            </span>
+                          }
+                        </td>
+
+                        <td>
+                          <div class="d-flex flex-wrap gap-1">
+
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-outline-primary"
+                              [disabled]="i === 0"
+                              (click)="moveStop(i, -1)"
+                            >
+                              Move Up
+                            </button>
+
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-outline-primary"
+                              [disabled]="i === selectedStops().length - 1"
+                              (click)="moveStop(i, 1)"
+                            >
+                              Move Down
+                            </button>
+
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-outline-danger"
+                              (click)="removeStop(i)"
+                            >
+                              Remove
+                            </button>
+
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (!hasDeliveryStop()) {
+              <div class="text-warning small">
+                The trip needs at least one Delivery stop.
+              </div>
+            }
+          }
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="
+          saving() ||
+          customersLoading() ||
+          zonesLoading() ||
+          !!customersError() ||
+          !!zonesError()
+        "
+      >
+        {{ saving() ? 'Creating...' : 'Create Trip' }}
+      </button>
+
+    </fieldset>
+  </form>
+</div>
