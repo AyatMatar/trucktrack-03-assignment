@@ -8,4 +8,10 @@ namespace TruckTrack.Core.DTOs
         string Role,
         bool IsActive
     );
+
+        public record DriverResponseDto(
+        int Id,
+        string FullName,
+        bool IsActive
+    );
 }

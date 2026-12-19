@@ -71,5 +71,14 @@ namespace TruckTrack.Infra.Repository
                 .Select(u => u.Id)
                 .ToListAsync();
         }
+        public async Task<List<User>> GetDriversAsync()
+{
+    return await db.Users
+        .AsNoTracking()
+        .Where(u => u.Role.Name == RoleNames.Driver)
+        .OrderBy(u => u.FullName)
+        .ThenBy(u => u.Id)
+        .ToListAsync();
+}
     }
 }

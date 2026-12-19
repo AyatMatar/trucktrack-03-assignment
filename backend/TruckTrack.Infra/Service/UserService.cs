@@ -84,5 +84,15 @@ namespace TruckTrack.Infra.Service
                 user.IsActive
             );
         }
+        public async Task<List<DriverResponseDto>> GetDriversAsync()
+        {
+           var drivers = await users.GetDriversAsync();
+
+           return drivers.Select(driver => new DriverResponseDto(
+              driver.Id,
+              driver.FullName,
+              driver.IsActive
+           )).ToList();
+        }
     }
 }
