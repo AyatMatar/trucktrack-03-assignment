@@ -11,5 +11,6 @@ namespace TruckTrack.Core.Service
         Task<UserResponseDto> ChangeUserRoleAsync(int userId, string newRole);
 
         Task<UserResponseDto> ChangeUserStatusAsync(int userId, bool isActive);
+        Task<List<DriverResponseDto>> GetDriversAsync();
     }
 }

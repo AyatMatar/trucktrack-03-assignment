@@ -8,3 +8,8 @@ export interface UserResponse {
   role: UserRole;
   isActive: boolean;
 }
+export interface DriverResponse {
+  id: number;
+  fullName: string;
+  isActive: boolean;
+}
