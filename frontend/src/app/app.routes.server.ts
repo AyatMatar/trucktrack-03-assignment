@@ -11,6 +11,10 @@ export const serverRoutes: ServerRoute[] = [
   },
   { path: 'my-trips',
    renderMode: RenderMode.Client },
+
+   { path: 'admin/live-map',
+   renderMode: RenderMode.Client },
+
   {
     path: '**',
     renderMode: RenderMode.Prerender,

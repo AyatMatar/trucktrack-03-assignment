@@ -1,0 +1,16 @@
+<section class="live">
+  <div #map class="map"></div>
+
+  <aside class="alerts">
+    <h2>Open alerts ({{ live.alerts().length }})</h2>
+    @for (a of live.alerts(); track a.id) {
+      <div class="alert-card" [class]="'alert-card ' + a.type">
+        <strong>{{ a.type }}</strong>
+        <p>{{ a.message }}</p>
+        <small>{{ a.createdAt | date: 'short' }}</small>
+      </div>
+    } @empty {
+      <p>No open alerts.</p>
+    }
+  </aside>
+</section>
