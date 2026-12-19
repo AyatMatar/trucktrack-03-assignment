@@ -1,0 +1,7 @@
+.live { display: grid; grid-template-columns: 1fr 320px; gap: 16px; height: calc(100vh - 120px); }
+.map { height: 100%; border-radius: 12px; }
+.alerts { overflow-y: auto; }
+.alert-card { padding: 10px; border-radius: 8px; margin-bottom: 8px; background: #fff; border-left: 4px solid #999; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.alert-card.Speeding { border-color: #f59e0b; }
+.alert-card.RestrictedZone { border-color: #dc2626; }
+@media (max-width: 800px) { .live { grid-template-columns: 1fr; height: auto; } .map { height: 360px; } }
