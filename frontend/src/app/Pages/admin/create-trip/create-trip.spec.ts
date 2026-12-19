@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { CreateTrip } from './create-trip';
 import { CustomerService } from '../../../core/services/customer.service';
 import { ZoneService } from '../../../core/services/zone.service';
@@ -123,5 +123,127 @@ describe('CreateTrip', () => {
       truckId: 7,
       driverId: 8,
     });
+  });
+
+  it('should create a planned trip without assignment when both fields are empty', () => {
+    tripService.create.mockReturnValue(of({
+      id: 11,
+      reference: 'TRIP-002',
+    }));
+
+    component.customers.set([{
+      id: 1,
+      name: 'Customer',
+      phone: '123',
+      email: 'customer@example.com',
+      isActive: true,
+    }]);
+    component.selectedStops.set([{
+      id: 1,
+      name: 'Delivery',
+      type: 'Delivery',
+      latitude: 0,
+      longitude: 0,
+      radiusMeters: 100,
+      customerId: 1,
+    }]);
+    component.form.setValue({
+      reference: 'TRIP-002',
+      customerId: 1,
+      customerName: 'Customer',
+      customerPhone: '123',
+      customerEmail: 'customer@example.com',
+      plannedStart: '2026-12-20T10:00',
+      expectedArrival: '2026-12-20T12:00',
+      truckId: null,
+      driverId: null,
+    });
+
+    component.submit();
+
+    expect(tripService.create).toHaveBeenCalled();
+    expect(tripService.assign).not.toHaveBeenCalled();
+    expect(component.success()).toBe('Trip created successfully.');
+  });
+
+  it('should reject a truck without a driver', () => {
+    component.customers.set([{
+      id: 1,
+      name: 'Customer',
+      phone: '123',
+      email: 'customer@example.com',
+      isActive: true,
+    }]);
+    component.selectedStops.set([{
+      id: 1,
+      name: 'Delivery',
+      type: 'Delivery',
+      latitude: 0,
+      longitude: 0,
+      radiusMeters: 100,
+      customerId: 1,
+    }]);
+    component.form.setValue({
+      reference: 'TRIP-003',
+      customerId: 1,
+      customerName: 'Customer',
+      customerPhone: '123',
+      customerEmail: 'customer@example.com',
+      plannedStart: '2026-12-20T10:00',
+      expectedArrival: '2026-12-20T12:00',
+      truckId: 7,
+      driverId: null,
+    });
+
+    component.submit();
+
+    expect(tripService.create).not.toHaveBeenCalled();
+    expect(component.error()).toBe(
+      'Select both a truck and a driver, or leave both empty.'
+    );
+  });
+
+  it('should retry assignment without recreating the trip', () => {
+    tripService.create.mockReturnValue(of({
+      id: 12,
+      reference: 'TRIP-004',
+    }));
+    tripService.assign
+      .mockReturnValueOnce(throwError(() => ({ status: 409 })))
+      .mockReturnValueOnce(of(undefined));
+
+    component.customers.set([{
+      id: 1,
+      name: 'Customer',
+      phone: '123',
+      email: 'customer@example.com',
+      isActive: true,
+    }]);
+    component.selectedStops.set([{
+      id: 1,
+      name: 'Delivery',
+      type: 'Delivery',
+      latitude: 0,
+      longitude: 0,
+      radiusMeters: 100,
+      customerId: 1,
+    }]);
+    component.form.setValue({
+      reference: 'TRIP-004',
+      customerId: 1,
+      customerName: 'Customer',
+      customerPhone: '123',
+      customerEmail: 'customer@example.com',
+      plannedStart: '2026-12-20T10:00',
+      expectedArrival: '2026-12-20T12:00',
+      truckId: 7,
+      driverId: 8,
+    });
+
+    component.submit();
+    component.submit();
+
+    expect(tripService.create).toHaveBeenCalledTimes(1);
+    expect(tripService.assign).toHaveBeenCalledTimes(2);
   });
 });

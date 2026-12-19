@@ -167,7 +167,7 @@
 
             <div class="col-md-6 mb-3">
               <label class="form-label" for="truckId">
-                Available Truck
+                Available Truck (optional)
               </label>
 
               <select
@@ -175,7 +175,7 @@
                 class="form-select"
                 formControlName="truckId"
               >
-                <option [ngValue]="null">Select an available truck</option>
+                <option [ngValue]="null">No truck yet</option>
 
                 @for (truck of trucks(); track truck.id) {
                   <option [ngValue]="truck.id">
@@ -183,13 +183,6 @@
                   </option>
                 }
               </select>
-
-              @if (form.controls.truckId.touched &&
-                   form.controls.truckId.invalid) {
-                <div class="text-danger small">
-                  Please select an available truck.
-                </div>
-              }
 
               @if (!trucksLoading() && !trucksError() &&
                    trucks().length === 0) {
@@ -201,7 +194,7 @@
 
             <div class="col-md-6 mb-3">
               <label class="form-label" for="driverId">
-                Active Driver
+                Active Driver (optional)
               </label>
 
               <select
@@ -209,7 +202,7 @@
                 class="form-select"
                 formControlName="driverId"
               >
-                <option [ngValue]="null">Select an active driver</option>
+                <option [ngValue]="null">No driver yet</option>
 
                 @for (driver of drivers(); track driver.id) {
                   <option [ngValue]="driver.id">
@@ -217,13 +210,6 @@
                   </option>
                 }
               </select>
-
-              @if (form.controls.driverId.touched &&
-                   form.controls.driverId.invalid) {
-                <div class="text-danger small">
-                  Please select an active driver.
-                </div>
-              }
 
               @if (!driversLoading() && !driversError() &&
                    drivers().length === 0) {

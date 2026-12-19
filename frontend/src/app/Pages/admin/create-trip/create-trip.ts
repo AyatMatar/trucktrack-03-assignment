@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, map, of, switchMap, tap } from 'rxjs';
 
 import { CustomerResponse } from '../../../core/models/customer.models';
 import { ZoneResponse } from '../../../core/models/zone.models';
@@ -28,6 +28,7 @@ export class CreateTrip implements OnInit {
   private readonly tripService = inject(TripService);
   private readonly truckService = inject(TruckService);
   private readonly userService = inject(UserService);
+  private createdTripId: number | null = null;
 
   customers = signal<CustomerResponse[]>([]);
   zones = signal<ZoneResponse[]>([]);
@@ -78,15 +79,9 @@ export class CreateTrip implements OnInit {
 
     expectedArrival: this.fb.nonNullable.control('', Validators.required),
 
-    truckId: this.fb.control<number | null>(null, [
-      Validators.required,
-      Validators.min(1),
-    ]),
+    truckId: this.fb.control<number | null>(null),
 
-    driverId: this.fb.control<number | null>(null, [
-      Validators.required,
-      Validators.min(1),
-    ]),
+    driverId: this.fb.control<number | null>(null),
   });
 
   stopControl = this.fb.control<number | null>(null);
@@ -345,6 +340,16 @@ export class CreateTrip implements OnInit {
       return;
     }
 
+    const hasTruck = values.truckId !== null;
+    const hasDriver = values.driverId !== null;
+
+    if (hasTruck !== hasDriver) {
+      this.error.set(
+        'Select both a truck and a driver, or leave both empty.'
+      );
+      return;
+    }
+
     const body: CreateTripRequest = {
       reference: values.reference.trim(),
       customerId: customer.id,
@@ -356,27 +361,39 @@ export class CreateTrip implements OnInit {
       zoneIds: stops.map(stop => stop.id),
     };
 
+    const shouldAssign = values.truckId !== null &&
+      values.driverId !== null;
+
+    const create$ = this.createdTripId !== null
+      ? of(this.createdTripId)
+      : this.tripService.create(body).pipe(
+          tap(trip => (this.createdTripId = trip.id)),
+          map(trip => trip.id),
+        );
+
     this.saving.set(true);
 
-    let tripCreated = false;
-
-    this.tripService.create(body)
+    create$
       .pipe(
-        switchMap(trip => {
-          tripCreated = true;
-          return this.tripService.assign(trip.id, {
-            truckId: values.truckId!,
-            driverId: values.driverId!,
-          });
-        }),
-        finalize(() => this.saving.set(false))
+        switchMap(id =>
+          shouldAssign
+            ? this.tripService.assign(id, {
+                truckId: values.truckId!,
+                driverId: values.driverId!,
+              })
+            : of(undefined),
+        ),
+        finalize(() => this.saving.set(false)),
       )
       .subscribe({
         next: () => {
           this.success.set(
-            'Trip created and assigned successfully.'
+            shouldAssign
+              ? 'Trip created and assigned successfully.'
+              : 'Trip created successfully.',
           );
 
+          this.createdTripId = null;
           this.form.reset();
           this.selectedCustomerId.set(null);
           this.selectedStops.set([]);
@@ -384,11 +401,11 @@ export class CreateTrip implements OnInit {
         },
 
         error: (err: HttpErrorResponse) => {
-          if (tripCreated) {
+          if (this.createdTripId !== null) {
             this.error.set(
               err.error?.message ||
               err.error?.detail ||
-              'The trip was created, but it could not be assigned.'
+              'The trip was created, but it could not be assigned. Change the truck or driver and submit again.'
             );
           } else if (err.status === 409) {
             this.error.set('This trip reference already exists.');
