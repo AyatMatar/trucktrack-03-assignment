@@ -2,7 +2,11 @@ import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CreateTripRequest, TripResponse } from '../models/trip.models';
+import {
+  AssignTripRequest,
+  CreateTripRequest,
+  TripResponse,
+} from '../models/trip.models';
 
 @Service()
 export class TripService {
@@ -11,5 +15,9 @@ export class TripService {
 
   create(body: CreateTripRequest): Observable<TripResponse> {
     return this.http.post<TripResponse>(this.apiUrl, body);
+  }
+
+  assign(id: number, body: AssignTripRequest): Observable<void> {
+    return this.http.patch<void>(`${this.apiUrl}/${id}/assign`, body);
   }
 }
