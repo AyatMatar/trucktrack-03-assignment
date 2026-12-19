@@ -19,6 +19,11 @@ export interface CreateTripRequest {
   zoneIds: number[];
 }
 
+export interface AssignTripRequest {
+  truckId: number;
+  driverId: number;
+}
+
 export interface TripStopResponse {
   zoneId: number;
   zoneName: string;
