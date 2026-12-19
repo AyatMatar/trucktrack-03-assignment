@@ -7,7 +7,7 @@ import { CustomerResponse } from '../../../core/models/customer.models';
 import { ZoneResponse } from '../../../core/models/zone.models';
 import { CreateTripRequest } from '../../../core/models/trip.models';
 import { TruckResponse } from '../../../core/models/truck.models';
-import { UserResponse } from '../../../core/models/user.models';
+import { DriverResponse } from '../../../core/models/user.models';
 
 import { CustomerService } from '../../../core/services/customer.service';
 import { ZoneService } from '../../../core/services/zone.service';
@@ -32,7 +32,7 @@ export class CreateTrip implements OnInit {
   customers = signal<CustomerResponse[]>([]);
   zones = signal<ZoneResponse[]>([]);
   trucks = signal<TruckResponse[]>([]);
-  drivers = signal<UserResponse[]>([]);
+  drivers = signal<DriverResponse[]>([]);
   selectedStops = signal<ZoneResponse[]>([]);
   selectedCustomerId = signal<number | null>(null);
 
@@ -190,12 +190,10 @@ export class CreateTrip implements OnInit {
   }
 
   private loadDrivers(): void {
-    this.userService.getAll().subscribe({
-      next: users => {
+    this.userService.getDrivers().subscribe({
+      next: drivers => {
         this.drivers.set(
-          users.filter(user =>
-            user.role === 'Driver' && user.isActive
-          )
+          drivers.filter(driver => driver.isActive)
         );
         this.driversLoading.set(false);
       },

@@ -30,7 +30,7 @@ describe('CreateTrip', () => {
     })),
   };
   const userService = {
-    getAll: vi.fn().mockReturnValue(of([])),
+    getDrivers: vi.fn().mockReturnValue(of([])),
   };
 
   beforeEach(async () => {
@@ -53,6 +53,20 @@ describe('CreateTrip', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should load active drivers', () => {
+    userService.getDrivers.mockReturnValue(of([
+      { id: 4, fullName: 'Omar Nasser', isActive: true },
+      { id: 5, fullName: 'Ahmad Khalil', isActive: false },
+    ]));
+
+    component['loadDrivers']();
+
+    expect(userService.getDrivers).toHaveBeenCalled();
+    expect(component.drivers()).toEqual([
+      { id: 4, fullName: 'Omar Nasser', isActive: true },
+    ]);
   });
 
   it('should assign the selected truck and driver after creating a trip', () => {
