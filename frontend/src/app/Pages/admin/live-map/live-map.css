@@ -1,9 +1,0 @@
-.map-container {
-  height: 520px;
-  width: 100%;
-  min-height: 400px;
-}
-
-.list-group-item.active {
-  border-color: transparent;
-}
