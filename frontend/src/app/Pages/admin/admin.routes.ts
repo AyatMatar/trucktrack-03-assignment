@@ -9,6 +9,7 @@ import { CreateAccount } from './create-account/create-account';
 import { Users } from './users/users';
 import { Profile } from './profile/profile';
 import { CreateTrip } from './create-trip/create-trip';
+import { Trips } from './trips/trips';
 import { roleGuard } from '../../core/guards/role.guard';
 import { LiveMap } from '../live-map/live-map';
 
@@ -30,6 +31,7 @@ export const adminRoutes: Routes = [
       { path: 'zones', component: Zones },
       { path: 'users/new', component: CreateAccount, canActivate: [roleGuard(['Admin'])] },
       { path: 'profile', component: Profile },
+      { path: 'trips', component: Trips },
       { path: 'trips/new', component: CreateTrip },
        { path: 'live-map',component: LiveMap, canActivate: [roleGuard(['Admin', 'Dispatcher'])]},
        

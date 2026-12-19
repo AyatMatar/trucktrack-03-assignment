@@ -38,3 +38,39 @@ export interface TripResponse {
   status: TripStatus;
   stops: TripStopResponse[];
 }
+export interface TripListResponse {
+  id: number;
+  reference: string;
+  customerId: number;
+  customerName: string;
+  driverId: number | null;
+  driverName: string | null;
+  truckId: number | null;
+  truckPlateNumber: string | null;
+  plannedStart: string;
+  expectedArrival: string;
+  status: TripStatus;
+}
+
+export type TripSortBy =
+  | 'reference'
+  | 'customerName'
+  | 'driverName'
+  | 'truckPlateNumber'
+  | 'plannedStart'
+  | 'expectedArrival'
+  | 'status';
+
+export interface TripListQuery {
+  page: number;
+  pageSize: number;
+  searchTerm?: string;
+  status?: TripStatus;
+  customerId?: number;
+  driverId?: number;
+  truckId?: number;
+  fromDate?: string;
+  toDate?: string;
+  sortBy?: TripSortBy;
+  sortDescending?: boolean;
+}
