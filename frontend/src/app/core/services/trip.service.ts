@@ -1,13 +1,60 @@
 import { Service, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient , HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CreateTripRequest, TripResponse } from '../models/trip.models';
+import { CreateTripRequest, TripResponse ,TripListResponse,TripListQuery,} from '../models/trip.models';
+import { PageResult } from '../models/page-result.models';
 
 @Service()
 export class TripService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/Trips`;
+
+  getAll(query: TripListQuery): Observable<PageResult<TripListResponse>> {
+    let params = new HttpParams()
+      .set('page', query.page)
+      .set('pagesize', query.pageSize);
+
+    if (query.searchTerm?.trim()) {
+      params = params.set('searchTerm', query.searchTerm.trim());
+    }
+
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+
+    if (query.customerId != null) {
+      params = params.set('customerId', query.customerId);
+    }
+
+    if (query.driverId != null) {
+      params = params.set('driverId', query.driverId);
+    }
+
+    if (query.truckId != null) {
+      params = params.set('truckId', query.truckId);
+    }
+
+    if (query.fromDate) {
+      params = params.set('fromDate', query.fromDate);
+    }
+
+    if (query.toDate) {
+      params = params.set('toDate', query.toDate);
+    }
+
+    if (query.sortBy) {
+      params = params.set('sortBy', query.sortBy);
+    }
+
+    if (query.sortDescending !== undefined) {
+      params = params.set('sortDescending', query.sortDescending);
+    }
+
+    return this.http.get<PageResult<TripListResponse>>(this.apiUrl, {
+      params,
+    });
+  }
 
   create(body: CreateTripRequest): Observable<TripResponse> {
     return this.http.post<TripResponse>(this.apiUrl, body);

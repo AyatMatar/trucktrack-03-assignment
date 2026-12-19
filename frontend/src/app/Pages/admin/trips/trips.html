@@ -1,0 +1,316 @@
+<h1 class="h3 mb-3">Trips</h1>
+
+<div class="card mb-3">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Search and Filters</h5>
+  </div>
+
+  <div class="card-body">
+    <form [formGroup]="form" (ngSubmit)="applyFilters()">
+      <fieldset [disabled]="loading()">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="searchTerm">Search</label>
+            <input
+              id="searchTerm"
+              type="text"
+              class="form-control"
+              formControlName="searchTerm"
+              placeholder="Search by reference or customer"
+            />
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="status">Status</label>
+            <select
+              id="status"
+              class="form-select"
+              formControlName="status"
+            >
+              <option value="">All statuses</option>
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="customerId">Customer</label>
+            <select
+              id="customerId"
+              class="form-select"
+              formControlName="customerId"
+            >
+              <option [ngValue]="null">All customers</option>
+              @for (customer of customers(); track customer.id) {
+                <option [ngValue]="customer.id">
+                  {{ customer.name }}
+                </option>
+              }
+            </select>
+
+            @if (customerError()) {
+              <small class="text-danger">{{ customerError() }}</small>
+            }
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="driverId">Driver</label>
+            <select
+              id="driverId"
+              class="form-select"
+              formControlName="driverId"
+            >
+              <option [ngValue]="null">All drivers</option>
+              @for (driver of drivers(); track driver.id) {
+                <option [ngValue]="driver.id">
+                  {{ driver.fullName }}
+                  {{ driver.isActive ? '' : '(Inactive)' }}
+                </option>
+              }
+            </select>
+
+            @if (driverError()) {
+              <small class="text-danger">{{ driverError() }}</small>
+            }
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="truckId">Truck</label>
+            <select
+              id="truckId"
+              class="form-select"
+              formControlName="truckId"
+            >
+              <option [ngValue]="null">All trucks</option>
+              @for (truck of trucks(); track truck.id) {
+                <option [ngValue]="truck.id">
+                  {{ truck.plateNumber }}
+                </option>
+              }
+            </select>
+
+            @if (truckError()) {
+              <small class="text-danger">{{ truckError() }}</small>
+            }
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="fromDate">
+              From date (UTC)
+            </label>
+            <input
+              id="fromDate"
+              type="date"
+              class="form-control"
+              formControlName="fromDate"
+            />
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="toDate">
+              To date (UTC)
+            </label>
+            <input
+              id="toDate"
+              type="date"
+              class="form-control"
+              formControlName="toDate"
+            />
+          </div>
+        </div>
+
+        @if (filterError()) {
+          <div class="alert alert-danger">
+            {{ filterError() }}
+          </div>
+        }
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">
+            Apply Filters
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="resetFilters()"
+          >
+            Reset Filters
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Trips List</h5>
+  </div>
+
+  <div class="card-body">
+    @if (loading()) {
+      <p>Loading trips...</p>
+    } @else if (error()) {
+      <div class="alert alert-danger">{{ error() }}</div>
+    } @else if (trips().length === 0) {
+      <p>No trips found.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-dark fw-bold"
+                  (click)="changeSort('reference')"
+                >
+                  Reference
+                  @if (sortBy() === 'reference') {
+                    {{ sortDescending() ? '↓' : '↑' }}
+                  }
+                </button>
+              </th>
+
+              <th>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-dark fw-bold"
+                  (click)="changeSort('customerName')"
+                >
+                  Customer
+                  @if (sortBy() === 'customerName') {
+                    {{ sortDescending() ? '↓' : '↑' }}
+                  }
+                </button>
+              </th>
+
+              <th>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-dark fw-bold"
+                  (click)="changeSort('driverName')"
+                >
+                  Driver
+                  @if (sortBy() === 'driverName') {
+                    {{ sortDescending() ? '↓' : '↑' }}
+                  }
+                </button>
+              </th>
+
+              <th>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-dark fw-bold"
+                  (click)="changeSort('truckPlateNumber')"
+                >
+                  Truck
+                  @if (sortBy() === 'truckPlateNumber') {
+                    {{ sortDescending() ? '↓' : '↑' }}
+                  }
+                </button>
+              </th>
+
+              <th>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-dark fw-bold"
+                  (click)="changeSort('plannedStart')"
+                >
+                  Planned Start (UTC)
+                  @if (sortBy() === 'plannedStart') {
+                    {{ sortDescending() ? '↓' : '↑' }}
+                  }
+                </button>
+              </th>
+
+              <th>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-dark fw-bold"
+                  (click)="changeSort('expectedArrival')"
+                >
+                  Expected Arrival (UTC)
+                  @if (sortBy() === 'expectedArrival') {
+                    {{ sortDescending() ? '↓' : '↑' }}
+                  }
+                </button>
+              </th>
+
+              <th>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-dark fw-bold"
+                  (click)="changeSort('status')"
+                >
+                  Status
+                  @if (sortBy() === 'status') {
+                    {{ sortDescending() ? '↓' : '↑' }}
+                  }
+                </button>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (trip of trips(); track trip.id) {
+              <tr>
+                <td>{{ trip.reference }}</td>
+                <td>{{ trip.customerName }}</td>
+                <td>{{ trip.driverName || 'Unassigned' }}</td>
+                <td>{{ trip.truckPlateNumber || 'Unassigned' }}</td>
+                <td>
+                  {{ trip.plannedStart | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
+                </td>
+                <td>
+                  {{ trip.expectedArrival | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.bg-secondary]="trip.status === 'Planned'"
+                    [class.bg-info]="trip.status === 'Dispatched'"
+                    [class.bg-primary]="trip.status === 'InTransit'"
+                    [class.bg-warning]="trip.status === 'Delivered'"
+                    [class.bg-success]="trip.status === 'Completed'"
+                    [class.bg-danger]="trip.status === 'Cancelled'"
+                  >
+                    {{ trip.status }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+        <span>Total trips: {{ totalCount() }}</span>
+
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            (click)="previousPage()"
+            [disabled]="currentPage() <= 1 || loading()"
+          >
+            Previous
+          </button>
+
+          <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
+
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            (click)="nextPage()"
+            [disabled]="currentPage() >= totalPages() || loading()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

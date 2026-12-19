@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserRole } from '../models/auth.models';
-import { UserResponse } from '../models/user.models';
+import { UserResponse, DriverResponse} from '../models/user.models';
 
 @Service()
 export class UserService {
@@ -26,5 +26,11 @@ export class UserService {
 
   changeStatus(id: number, isActive: boolean): Observable<UserResponse> {
     return this.http.put<UserResponse>(`${this.apiUrl}/${id}/status`, isActive);
+  }
+
+   getDrivers(): Observable<DriverResponse[]> {
+    return this.http.get<DriverResponse[]>(
+      `${environment.apiUrl}/Drivers`
+    );
   }
 }

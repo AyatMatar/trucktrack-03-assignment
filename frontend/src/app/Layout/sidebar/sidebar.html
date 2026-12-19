@@ -43,7 +43,13 @@
       <li class="sidebar-item" routerLinkActive="active">
         <a class="sidebar-link" routerLink="/admin/zones"> Zones </a>
       </li>
-      <li class="sidebar-item"><a class="sidebar-link">Trips</a></li>
+      <li class="sidebar-item">
+        <a class="sidebar-link"
+           routerLink="/admin/trips"
+           routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: true }"
+          >Trips</a>
+      </li>
       <li class="sidebar-item">
         <a class="sidebar-link" routerLink="/admin/trips/new" routerLinkActive="active">New trip</a>
       </li>
