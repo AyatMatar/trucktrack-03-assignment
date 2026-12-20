@@ -1,0 +1,153 @@
+
+<section class="alerts-page">
+
+  <h1>Alerts</h1>
+
+  <div class="filters">
+
+    @for (f of ['Open', 'Acknowledged', 'Resolved', '']; track f) {
+
+      <button
+        [class.active]="filter() === f"
+        (click)="setFilter($any(f))">
+
+        {{ f || 'All' }}
+
+      </button>
+
+    }
+
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+
+    <p>Loading...</p>
+
+  } @else {
+
+    @for (a of alerts(); track a.id) {
+
+      <article
+        class="alert-card"
+        [class]="'alert-card ' + a.type">
+
+        <div class="row">
+
+          <strong>{{ a.type }}</strong>
+
+          <span class="badge">
+            {{ a.status }}
+          </span>
+
+        </div>
+
+        <p>{{ a.message }}</p>
+
+        <small>
+          {{ a.tripReference }}
+          ·
+          {{ a.truckPlate || '—' }}
+          ·
+          {{ a.createdAt | date: 'short' }}
+        </small>
+
+        @if (a.handledByName) {
+          <small>
+            Handled by: {{ a.handledByName }}
+          </small>
+        }
+
+        @if (a.resolutionNote) {
+          <p class="note">
+            Resolution note: {{ a.resolutionNote }}
+          </p>
+        }
+
+        @if (
+          a.status === 'Open' ||
+          a.status === 'Acknowledged'
+        ) {
+
+          @if (actionId() === a.id) {
+
+            <div class="note-form">
+
+              <h3>
+                {{ actionType() }} Alert
+              </h3>
+
+              <textarea
+                [(ngModel)]="note"
+                maxlength="500"
+                rows="3"
+                placeholder="Enter your note (required)">
+              </textarea>
+
+              <div class="row">
+
+                <button
+                  (click)="confirmAction(a)"
+                  [disabled]="busyId() === a.id">
+
+                  Confirm {{ actionType() }}
+
+                </button>
+
+                <button
+                  class="secondary"
+                  (click)="cancelAction()"
+                  [disabled]="busyId() === a.id">
+
+                  Cancel
+
+                </button>
+
+              </div>
+
+            </div>
+
+          } @else {
+
+            @if (a.status === 'Open') {
+
+              <button
+                (click)="openAction(a, 'Acknowledge')"
+                [disabled]="busyId() === a.id">
+
+                Acknowledge
+
+              </button>
+
+            }
+
+            @if (a.status === 'Acknowledged') {
+
+              <button
+                (click)="openAction(a, 'Resolve')"
+                [disabled]="busyId() === a.id">
+
+                Resolve...
+
+              </button>
+
+            }
+
+          }
+
+        }
+
+      </article>
+
+    } @empty {
+
+      <p>No alerts.</p>
+
+    }
+
+  }
+
+</section>
