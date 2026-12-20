@@ -150,6 +150,14 @@
   </div>
 
   <div class="card-body">
+    @if (actionSuccess()) {
+      <div class="alert alert-success">{{ actionSuccess() }}</div>
+    }
+
+    @if (actionError()) {
+      <div class="alert alert-danger">{{ actionError() }}</div>
+    }
+
     @if (loading()) {
       <p>Loading trips...</p>
     } @else if (error()) {
@@ -251,6 +259,8 @@
                   }
                 </button>
               </th>
+
+              <th>Actions</th>
             </tr>
           </thead>
 
@@ -279,6 +289,28 @@
                   >
                     {{ trip.status }}
                   </span>
+                </td>
+                <td>
+                  @if (trip.status === 'Planned') {
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      (click)="dispatch(trip)"
+                      [disabled]="
+                        dispatchingId() !== null ||
+                        trip.driverId === null ||
+                        trip.truckId === null
+                      "
+                    >
+                      {{
+                        dispatchingId() === trip.id
+                          ? 'Dispatching...'
+                          : 'Dispatch'
+                      }}
+                    </button>
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
                 </td>
               </tr>
             }

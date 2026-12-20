@@ -2,6 +2,7 @@ import { Component , DestroyRef, OnInit, inject, signal} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 
 import {
@@ -49,6 +50,10 @@ export class Trips implements OnInit {
   readonly customerError = signal('');
   readonly truckError = signal('');
   readonly driverError = signal('');
+
+  readonly dispatchingId = signal<number | null>(null);
+  readonly actionError = signal('');
+  readonly actionSuccess = signal('');
 
   readonly statuses: TripStatus[] = [
     'Planned',
@@ -148,6 +153,55 @@ export class Trips implements OnInit {
       this.currentPage.update((page) => page + 1);
       this.loadTrips();
     }
+  }
+
+  dispatch(trip: TripListResponse): void {
+    if (this.loading() || this.dispatchingId() !== null) return;
+
+    this.actionError.set('');
+    this.actionSuccess.set('');
+
+    if (
+      trip.status !== 'Planned' ||
+      trip.driverId === null ||
+      trip.truckId === null
+    ) {
+      this.actionError.set(
+        'A truck and a driver must be assigned before dispatching.',
+      );
+      return;
+    }
+
+    this.dispatchingId.set(trip.id);
+
+    this.tripService
+      .dispatch(trip.id)
+      .pipe(
+        finalize(() => this.dispatchingId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (dispatched) => {
+          this.trips.update((items) =>
+            items.map((item) =>
+              item.id === trip.id
+                ? { ...item, status: dispatched.status }
+                : item,
+            ),
+          );
+          this.actionSuccess.set(
+            `Trip ${trip.reference} dispatched. The driver has been notified.`,
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.actionError.set(
+            err.error?.message ||
+            err.error?.detail ||
+            err.error?.title ||
+            'Could not dispatch the trip.',
+          );
+        },
+      });
   }
 
   loadTrips(): void {
