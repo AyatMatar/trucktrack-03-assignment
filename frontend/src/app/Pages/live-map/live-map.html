@@ -2,6 +2,23 @@
   <div #map class="map"></div>
 
   <aside class="alerts">
+    <span class="live-badge" [class]="'live-badge st-' + live.status()">
+      @switch (live.status()) {
+        @case ('live') {
+          Live
+        }
+        @case ('reconnecting') {
+          Reconnecting...
+        }
+        @case ('connecting') {
+          Connecting...
+        }
+        @default {
+          Offline
+        }
+      }
+    </span>
+
     <h2>Open alerts ({{ live.alerts().length }})</h2>
     @for (a of live.alerts(); track a.id) {
       <div class="alert-card" [class]="'alert-card ' + a.type">
