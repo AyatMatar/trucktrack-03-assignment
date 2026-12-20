@@ -29,6 +29,14 @@ export interface TripStopResponse {
   zoneName: string;
   zoneType: ZoneType;
   sequence: number;
+  arrivedAt: string | null;
+  receiverName: string | null;
+  podPhotoUrl: string | null;
+}
+
+export interface RecordProofOfDeliveryRequest {
+  receiverName: string;
+  podPhotoUrl: string;
 }
 
 export interface TripResponse {

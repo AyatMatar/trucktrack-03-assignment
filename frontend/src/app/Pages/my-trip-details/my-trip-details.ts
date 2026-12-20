@@ -1,0 +1,170 @@
+import { Component, OnDestroy, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize, switchMap } from 'rxjs';
+import { MyTripsService } from '../../core/services/my-trip.service';
+import { TripResponse, TripStopResponse } from '../../core/models/trip.models';
+import { environment } from '../../../environments/environment';
+
+interface PodDraft {
+  receiverName: string;
+  file: File | null;
+  preview: string | null;
+  error: string | null;
+}
+
+@Component({
+  imports: [DatePipe, RouterLink],
+  selector: 'app-my-trip-details',
+  templateUrl: './my-trip-details.html',
+  styleUrl: './my-trip-details.css',
+})
+export class MyTripDetailsPage implements OnInit, OnDestroy {
+  private readonly service = inject(MyTripsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  readonly trip = signal<TripResponse | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly success = signal<string | null>(null);
+  readonly savingZoneId = signal<number | null>(null);
+  readonly drafts = signal<Record<number, PodDraft>>({});
+
+  private readonly tripId = Number(this.route.snapshot.paramMap.get('id'));
+
+  ngOnInit(): void {
+    if (this.isBrowser) this.load();
+  }
+
+  ngOnDestroy(): void {
+    Object.values(this.drafts()).forEach((d) => d.preview && URL.revokeObjectURL(d.preview));
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.service.getTrip(this.tripId).subscribe({
+      next: (trip) => {
+        this.trip.set({ ...trip, stops: [...trip.stops].sort((a, b) => a.sequence - b.sequence) });
+        this.loading.set(false);
+      },
+      error: (e) => {
+        this.loading.set(false);
+        this.error.set(e.error?.detail ?? 'Could not load this trip.');
+      },
+    });
+  }
+
+  readonly brokenPhotos = signal<Set<number>>(new Set());
+
+  readonly selectedZoneId = signal<number | null>(null);
+
+  activeStop(trip: TripResponse): TripStopResponse | null {
+    const deliveries = this.deliveryStops(trip);
+    return (
+      deliveries.find((s) => s.zoneId === this.selectedZoneId()) ??
+      deliveries.find((s) => !this.hasPod(s)) ??
+      deliveries[deliveries.length - 1] ??
+      null
+    );
+  }
+
+  select(stop: TripStopResponse): void {
+    if (stop.zoneType === 'Delivery') this.selectedZoneId.set(stop.zoneId);
+  }
+
+  deliveryStops(trip: TripResponse): TripStopResponse[] {
+    return trip.stops.filter((s) => s.zoneType === 'Delivery');
+  }
+
+  deliveredCount(trip: TripResponse): number {
+    return this.deliveryStops(trip).filter((s) => this.hasPod(s)).length;
+  }
+
+  progress(trip: TripResponse): number {
+    const total = this.deliveryStops(trip).length;
+    return total ? Math.round((this.deliveredCount(trip) / total) * 100) : 0;
+  }
+
+  allDelivered(trip: TripResponse): boolean {
+    const deliveries = this.deliveryStops(trip);
+    return deliveries.length > 0 && deliveries.every((s) => this.hasPod(s));
+  }
+
+  photoFailed(zoneId: number): void {
+    this.brokenPhotos.update((set) => new Set(set).add(zoneId));
+  }
+
+  statusLabel(status: string): string {
+    return status === 'InTransit' ? 'In transit' : status;
+  }
+
+  hasPod(stop: TripStopResponse): boolean {
+    return !!stop.receiverName && !!stop.podPhotoUrl;
+  }
+
+  draft(zoneId: number): PodDraft {
+    return this.drafts()[zoneId] ?? { receiverName: '', file: null, preview: null, error: null };
+  }
+
+  photoSrc(url: string | null): string | null {
+    return url ? environment.apiUrl.replace(/\/api$/, '') + url : null;
+  }
+
+  setName(zoneId: number, value: string): void {
+    this.updateDraft(zoneId, { receiverName: value, error: null });
+  }
+
+  setPhoto(zoneId: number, input: HTMLInputElement): void {
+    const file = input.files?.[0] ?? null;
+    const old = this.draft(zoneId).preview;
+    if (old) URL.revokeObjectURL(old);
+    this.updateDraft(zoneId, { file, preview: file ? URL.createObjectURL(file) : null, error: null });
+    input.value = ''; // the same input is reused for the next stop, so let it fire again
+  }
+
+  confirm(stop: TripStopResponse): void {
+    const draft = this.draft(stop.zoneId);
+    const receiverName = draft.receiverName.trim();
+    this.success.set(null);
+
+    if (!receiverName || !draft.file) {
+      this.updateDraft(stop.zoneId, {
+        error: !receiverName ? 'Receiver name is required.' : 'A photo is required.',
+      });
+      return;
+    }
+
+    this.savingZoneId.set(stop.zoneId);
+    this.service
+      .uploadPodPhoto(draft.file)
+      .pipe(
+        switchMap((res) =>
+          this.service.recordPod(this.tripId, stop.zoneId, { receiverName, podPhotoUrl: res.podPhotoUrl }),
+        ),
+        finalize(() => this.savingZoneId.set(null)),
+      )
+      .subscribe({
+        next: (trip) => {
+          this.trip.set({ ...trip, stops: [...trip.stops].sort((a, b) => a.sequence - b.sequence) });
+          if (draft.preview) URL.revokeObjectURL(draft.preview);
+          this.drafts.update(({ [stop.zoneId]: _, ...rest }) => rest);
+          this.selectedZoneId.set(null);
+          this.success.set(
+            trip.status === 'Delivered'
+              ? 'All deliveries recorded. The trip is delivered.'
+              : `Delivery to ${stop.zoneName} recorded.`,
+          );
+        },
+        error: (e) => {
+          this.updateDraft(stop.zoneId, {
+            error: e.error?.detail ?? e.error?.title ?? 'Could not record the delivery.',
+          });
+        },
+      });
+  }
+
+  private updateDraft(zoneId: number, changes: Partial<PodDraft>): void {
+    this.drafts.update((all) => ({ ...all, [zoneId]: { ...this.draft(zoneId), ...changes } }));
+  }
+}
