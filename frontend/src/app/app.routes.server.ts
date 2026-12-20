@@ -20,4 +20,9 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender,
   },
   
+  { path: 'admin/alerts',
+      
+   renderMode: RenderMode.Client },
+
+  
 ];
