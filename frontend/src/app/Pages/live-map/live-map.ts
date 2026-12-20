@@ -1,4 +1,12 @@
-import { Component, ElementRef, OnDestroy, afterNextRender, effect, inject, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  afterNextRender,
+  effect,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { LiveMapService } from '../../core/services/live-map.service';
 
@@ -41,18 +49,33 @@ export class LiveMap implements OnDestroy {
   private draw(): void {
     if (!this.map || !this.L) return;
 
+    const activeTruckIds = new Set<number>();
+
     for (const t of this.live.trucks()) {
       if (t.truckId == null || t.latitude == null || t.longitude == null) continue;
+      activeTruckIds.add(t.truckId);
+
       const pos: [number, number] = [t.latitude, t.longitude];
-      const label = `${t.truckPlate ?? ''} | ${t.driverName ?? ''} | ${t.speedKmh ?? 0} km/h`;
+      const updated = t.lastUpdatedAt ? new Date(t.lastUpdatedAt).toLocaleTimeString() : '-';
+      const label = `${t.truckPlate ?? ''} | ${t.driverName ?? ''} | ${t.speedKmh ?? 0} km/h | Updated ${updated}`;
       const m = this.truckMarkers.get(t.truckId);
       if (m) {
         m.setLatLng(pos).setPopupContent(label);
       } else {
         this.truckMarkers.set(
           t.truckId,
-          this.L.circleMarker(pos, { radius: 9, color: '#1a56db' }).addTo(this.map).bindPopup(label),
+          this.L.circleMarker(pos, { radius: 9, color: '#1a56db' })
+            .addTo(this.map)
+            .bindPopup(label),
         );
+      }
+    }
+
+    // trips that ended I will remove their markers
+    for (const [truckId, marker] of this.truckMarkers) {
+      if (!activeTruckIds.has(truckId)) {
+        marker.remove();
+        this.truckMarkers.delete(truckId);
       }
     }
 
