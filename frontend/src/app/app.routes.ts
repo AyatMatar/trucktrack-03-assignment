@@ -43,5 +43,11 @@ export const routes: Routes = [
     canActivate: [roleGuard(['Driver'])],
     loadComponent: () => import('./Pages/my-trip/my-trip').then((m) => m.MyTrips),
   },
+  {
+    path: 'my-trips/:id',
+    canActivate: [roleGuard(['Driver'])],
+    loadComponent: () =>
+      import('./Pages/my-trip-details/my-trip-details').then((m) => m.MyTripDetailsPage),
+  },
  
 ];

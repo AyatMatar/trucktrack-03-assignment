@@ -30,7 +30,10 @@ namespace TruckTrack.Core.Mappings
                 item.Zone.Id,
                 item.Zone.Name,
                 item.Zone.Type,
-                item.Stop.Sequence
+                item.Stop.Sequence,
+                item.Stop.ArrivedAt,
+                item.Stop.ReceiverName,
+                item.Stop.PodPhotoUrl
             );
         }
 

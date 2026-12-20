@@ -1,6 +1,7 @@
 import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { RecordProofOfDeliveryRequest, TripResponse } from '../models/trip.models';
 
 export type MyTripStatus =
   'Planned' | 'Dispatched' | 'InTransit' | 'Delivered' | 'Completed' | 'Cancelled';
@@ -34,5 +35,19 @@ export class MyTripsService {
 
   start(tripId: number) {
     return this.http.post(`${this.baseUrl}/${tripId}/start`, {});
+  }
+
+  getTrip(tripId: number) {
+    return this.http.get<TripResponse>(`${this.baseUrl}/${tripId}`);
+  }
+
+  uploadPodPhoto(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ podPhotoUrl: string }>(`${this.baseUrl}/pod-photo`, formData);
+  }
+
+  recordPod(tripId: number, zoneId: number, dto: RecordProofOfDeliveryRequest) {
+    return this.http.post<TripResponse>(`${this.baseUrl}/${tripId}/stops/${zoneId}/pod`, dto);
   }
 }

@@ -29,6 +29,10 @@
             {{ startingId() === trip.id ? 'Starting...' : 'Start trip' }}
           </button>
         }
+
+        @if (trip.status === 'InTransit' || trip.status === 'Delivered') {
+          <a class="details-btn" [routerLink]="['/my-trips', trip.id]">Deliveries</a>
+        }
       </article>
     }
   }
