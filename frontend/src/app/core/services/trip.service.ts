@@ -69,4 +69,8 @@ export class TripService {
   assign(id: number, body: AssignTripRequest): Observable<void> {
     return this.http.patch<void>(`${this.apiUrl}/${id}/assign`, body);
   }
+
+  dispatch(id: number): Observable<TripResponse> {
+    return this.http.post<TripResponse>(`${this.apiUrl}/${id}/dispatch`, {});
+  }
 }
