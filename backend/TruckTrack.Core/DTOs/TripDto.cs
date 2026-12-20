@@ -18,7 +18,10 @@ public record TripStopResponseDto(
     int ZoneId,
     string ZoneName,
     ZoneType ZoneType,
-    int Sequence
+    int Sequence,
+    DateTime? ArrivedAt,
+    string? ReceiverName,
+    string? PodPhotoUrl
 );
 
 public record TripResponseDto(

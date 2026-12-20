@@ -1,0 +1,198 @@
+<section class="page">
+  <div class="wrap">
+    <a class="back-btn" routerLink="/my-trips">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+      My trips
+    </a>
+
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="skeleton head-skel"></div>
+      <div class="skeleton card-skel"></div>
+      <div class="skeleton card-skel tall"></div>
+    } @else if (trip(); as trip) {
+      <header class="hero">
+        <span class="icon-tile big">
+          <svg viewBox="0 0 24 24"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
+        </span>
+        <div class="hero-text">
+          <div class="title-row">
+            <h1>{{ trip.reference }}</h1>
+            <span class="status" [class]="'status ' + trip.status">{{ statusLabel(trip.status) }}</span>
+          </div>
+          <p class="subtitle">{{ trip.customerName }}</p>
+        </div>
+      </header>
+
+      <div class="card summary">
+        <div class="info-grid">
+          <div>
+            <span class="label">Planned start</span>
+            <span class="value">{{ trip.plannedStart | date: 'MMM d, h:mm a' }}</span>
+          </div>
+          <div>
+            <span class="label">Expected arrival</span>
+            <span class="value">{{ trip.expectedArrival | date: 'MMM d, h:mm a' }}</span>
+          </div>
+          <div>
+            <span class="label">Deliveries completed</span>
+            <span class="value">{{ deliveredCount(trip) }} of {{ deliveryStops(trip).length }}</span>
+          </div>
+        </div>
+        <div class="progress">
+          <div class="progress-bar" [class.complete]="allDelivered(trip)" [style.width.%]="progress(trip)"></div>
+        </div>
+      </div>
+
+      @if (success()) {
+        <div class="alert alert-success">
+          <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+          {{ success() }}
+        </div>
+      }
+
+      <div class="layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>Trip stops</h2>
+            <span class="count">{{ trip.stops.length }}</span>
+          </div>
+
+          <ol class="timeline">
+            @for (stop of trip.stops; track stop.zoneId) {
+              <li
+                class="stop"
+                [class.done]="hasPod(stop) || (stop.zoneType !== 'Delivery' && stop.arrivedAt)"
+                [class.clickable]="stop.zoneType === 'Delivery'"
+                [class.active]="activeStop(trip)?.zoneId === stop.zoneId"
+                (click)="select(stop)"
+              >
+                <span class="marker" [class.delivery]="stop.zoneType === 'Delivery'">
+                  @if (hasPod(stop) || (stop.zoneType !== 'Delivery' && stop.arrivedAt)) {
+                    <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+                  } @else if (stop.zoneType === 'Delivery') {
+                    <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12M8 21v-7h8v7" /></svg>
+                  }
+                </span>
+                <div class="stop-body">
+                  <h3>{{ stop.zoneName }}</h3>
+                  <span class="chip" [class]="'chip ' + stop.zoneType">{{ stop.zoneType }}</span>
+                  @if (stop.arrivedAt) {
+                    <p class="meta">Arrived {{ stop.arrivedAt | date: 'MMM d, h:mm a' }}</p>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        </div>
+
+        <div class="card">
+          @let stop = activeStop(trip);
+          <div class="card-header">
+            <span class="icon-tile" [class.ok]="stop && hasPod(stop)">
+              @if (stop && hasPod(stop)) {
+                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+              } @else {
+                <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8" /></svg>
+              }
+            </span>
+            <div class="head-text">
+              <h2>Delivery confirmation</h2>
+              @if (stop) {
+                <p class="panel-stop">{{ stop.zoneName }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="panel">
+            @if (stop) {
+              @if (hasPod(stop)) {
+                <div class="pod">
+                  <div class="done-banner">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M8 12l3 3 5-6" /></svg>
+                    Delivery completed
+                  </div>
+
+                  <span class="field-label">Received by</span>
+                  <div class="readonly">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+                    <strong>{{ stop.receiverName }}</strong>
+                  </div>
+
+                  <span class="field-label">Proof photo</span>
+                  @if (!stop.podPhotoUrl || brokenPhotos().has(stop.zoneId)) {
+                    <div class="photo-missing">
+                      <span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 8" /></svg></span>
+                      Proof photo unavailable
+                    </div>
+                  } @else {
+                    <img class="pod-img" [src]="photoSrc(stop.podPhotoUrl)" alt="Proof of delivery" (error)="photoFailed(stop.zoneId)" />
+                  }
+                </div>
+              } @else if (trip.status === 'InTransit') {
+                <div class="pod-form">
+                  <label class="field-label" [for]="'receiver-' + stop.zoneId">Receiver name</label>
+                  <div class="input-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+                    <input
+                      class="field"
+                      [id]="'receiver-' + stop.zoneId"
+                      type="text"
+                      maxlength="150"
+                      placeholder="Enter receiver name"
+                      [value]="draft(stop.zoneId).receiverName"
+                      (input)="setName(stop.zoneId, $any($event.target).value)"
+                    />
+                  </div>
+
+                  <span class="field-label">Proof photo</span>
+                  @if (draft(stop.zoneId).preview; as preview) {
+                    <div class="preview-box">
+                      <img [src]="preview" alt="Selected photo" />
+                      <label class="change-btn" [for]="'photo-' + stop.zoneId">Change</label>
+                    </div>
+                  } @else {
+                    <label class="drop" [for]="'photo-' + stop.zoneId">
+                      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                      <span class="drop-title">Take a photo</span>
+                      <span class="drop-hint">JPG, PNG or WEBP, up to 2 MB</span>
+                    </label>
+                  }
+                  <input
+                    [id]="'photo-' + stop.zoneId"
+                    class="file-input"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    capture="environment"
+                    (change)="setPhoto(stop.zoneId, $any($event.target))"
+                  />
+
+                  @if (draft(stop.zoneId).error; as err) {
+                    <p class="field-error">{{ err }}</p>
+                  }
+
+                  <button class="confirm-btn" (click)="confirm(stop)" [disabled]="savingZoneId() !== null">
+                    @if (savingZoneId() === stop.zoneId) {
+                      <span class="spinner"></span> Saving...
+                    } @else {
+                      Confirm delivery
+                    }
+                  </button>
+                </div>
+              } @else {
+                <div class="alert alert-note">Start the trip to record deliveries.</div>
+              }
+            } @else {
+              <p class="empty">This trip has no delivery stops.</p>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</section>
