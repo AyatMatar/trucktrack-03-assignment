@@ -1,13 +1,14 @@
 import { Component , OnInit, inject, signal } from '@angular/core';
-import { finalize, Observable  } from 'rxjs';
+import { debounceTime, finalize, Observable, Subject  } from 'rxjs';
 import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerResponse } from '../../../core/models/customer.models';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink,FormsModule],
   selector: 'app-customers',
   styleUrl: './customers.css',
   templateUrl: './customers.html',
@@ -37,6 +38,31 @@ readonly form = this.fb.nonNullable.group({
 saving = signal(false);
 formError = signal('');
 actionError = signal('');
+
+  readonly search = signal('');
+  readonly sortBy = signal('name');
+  readonly sortDescending = signal(false);
+  private readonly search$ = new Subject<void>();
+    constructor() {
+    this.search$
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => {
+        this.currentPage.set(1);
+        this.loadCustomers();
+      });
+  }
+
+  onSearch(v: string): void {
+    this.search.set(v);
+    this.search$.next();
+  }
+
+  sort(col: string): void {
+    this.sortDescending.set(this.sortBy() === col ? !this.sortDescending() : false);
+    this.sortBy.set(col);
+    this.currentPage.set(1);
+    this.loadCustomers();
+  }
 
 openCreateForm(): void {
   this.editingCustomerId.set(null);
@@ -173,7 +199,13 @@ nextPage(): void {
     this.error.set('');
 
     this.customerService
-      .getAll(this.currentPage(), this.pageSize())
+       .getPage({
+        page: this.currentPage(),
+        pagesize: this.pageSize(),
+        searchTerm: this.search(),
+        sortBy: this.sortBy(),
+        sortDescending: this.sortDescending(),
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (response) => {

@@ -1,12 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, finalize } from 'rxjs';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable, Subject, debounceTime, finalize } from 'rxjs';
 import { ZoneService } from '../../../core/services/zone.service';
 import { ZoneRequest, ZoneResponse, ZoneType } from '../../../core/models/zone.models';
 import { ZoneMap } from '../../../shared/zone-map/zone-map';
+import { CustomerService } from '../../../core/services/customer.service';
+import { CustomerResponse } from '../../../core/models/customer.models';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
-  imports: [ReactiveFormsModule, ZoneMap],
+  imports: [ReactiveFormsModule, ZoneMap,FormsModule],
   selector: 'app-zones',
   styleUrl: './zones.css',
   templateUrl: './zones.html',
@@ -14,7 +17,14 @@ import { ZoneMap } from '../../../shared/zone-map/zone-map';
 export class Zones implements OnInit {
   private readonly zoneService = inject(ZoneService);
   private readonly fb = inject(FormBuilder);
-
+private readonly customerService = inject(CustomerService);
+readonly search = signal('');
+  readonly typeFilter = signal('');
+  readonly customerFilter = signal<number | null>(null);
+  readonly sortBy = signal('name');
+  readonly sortDescending = signal(false);
+  readonly customers = signal<CustomerResponse[]>([]);
+  private readonly search$ = new Subject<void>();
   zones = signal<ZoneResponse[]>([]);
   currentPage = signal(1);
   pageSize = signal(10);
@@ -53,8 +63,44 @@ export class Zones implements OnInit {
       Validators.required,
     ]),
   });
+    constructor() {
+    this.search$
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => {
+        this.currentPage.set(1);
+        this.loadZones();
+      });
+  }
+
+  onSearch(v: string): void {
+    this.search.set(v);
+    this.search$.next();
+  }
+
+  onTypeChange(v: string): void {
+    this.typeFilter.set(v);
+    this.currentPage.set(1);
+    this.loadZones();
+  }
+
+  onCustomerChange(v: number | null): void {
+    this.customerFilter.set(v);
+    this.currentPage.set(1);
+    this.loadZones();
+  }
+
+  sort(col: string): void {
+    this.sortDescending.set(this.sortBy() === col ? !this.sortDescending() : false);
+    this.sortBy.set(col);
+    this.currentPage.set(1);
+    this.loadZones();
+  }
+ 
 
   ngOnInit(): void {
+     this.customerService.getAll(1, 50).subscribe({
+      next: (r) => this.customers.set(r.items),
+    });
     this.loadZones();
   }
 
@@ -63,7 +109,15 @@ export class Zones implements OnInit {
     this.error.set('');
 
     this.zoneService
-      .getAll(this.currentPage(), this.pageSize())
+      .getPage({
+        page: this.currentPage(),
+        pagesize: this.pageSize(),
+        searchTerm: this.search(),
+        type: this.typeFilter(),
+        customerId: this.customerFilter(),
+        sortBy: this.sortBy(),
+        sortDescending: this.sortDescending(),
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (response) => {

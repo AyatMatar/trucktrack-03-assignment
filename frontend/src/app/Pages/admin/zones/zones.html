@@ -123,6 +123,37 @@
         {{ actionError() }}
       </div>
     }
+        <div class="row g-2 mb-3">
+      <div class="col-md-5">
+        <input
+          class="form-control"
+          placeholder="Search zones..."
+          [ngModel]="search()"
+          (ngModelChange)="onSearch($event)" />
+      </div>
+      <div class="col-md-3">
+        <select
+          class="form-select"
+          [ngModel]="typeFilter()"
+          (ngModelChange)="onTypeChange($event)">
+          <option value="">All types</option>
+          <option value="Delivery">Delivery</option>
+          <option value="Warehouse">Warehouse</option>
+          <option value="Restricted">Restricted</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <select
+          class="form-select"
+          [ngModel]="customerFilter()"
+          (ngModelChange)="onCustomerChange($event)">
+          <option [ngValue]="null">All customers</option>
+          @for (c of customers(); track c.id) {
+            <option [ngValue]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
 
     @if (loading()) {
       <p>Loading zones...</p>
@@ -135,13 +166,19 @@
     } @else {
       <div class="table-responsive">
         <table class="table table-hover">
-          <thead>
+                   <thead>
             <tr>
-              <th>Name</th>
-              <th>Type</th>
+              <th role="button" (click)="sort('name')">
+                Name {{ sortBy() === 'name' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
+              <th role="button" (click)="sort('type')">
+                Type {{ sortBy() === 'type' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
               <th>Latitude</th>
               <th>Longitude</th>
-              <th>Radius (m)</th>
+             <th role="button" (click)="sort('radiusmeters')">
+                 Radius (m) {{ sortBy() === 'radiusmeters' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
               <th>Customer ID</th>
               <th>Actions</th>
             </tr>
