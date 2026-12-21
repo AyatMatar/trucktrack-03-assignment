@@ -1,0 +1,9 @@
+.kpi-card {
+  height: 100%;
+}
+
+.kpi-value {
+  font-size: 2rem;
+  font-weight: 600;
+  margin-bottom: 0;
+}
