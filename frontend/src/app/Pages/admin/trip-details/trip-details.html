@@ -1,0 +1,211 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Trip Details</h1>
+
+  <a routerLink="/admin/trips" class="btn btn-secondary">
+    Back to Trips
+  </a>
+</div>
+
+@if (loading()) {
+  <p>Loading trip details...</p>
+} @else if (error()) {
+  <div class="alert alert-danger">
+    {{ error() }}
+  </div>
+} @else if (trip(); as t) {
+
+  <div class="card">
+    <div class="card-header">
+      <h5 class="card-title mb-0">
+        Trip {{ t.reference }}
+      </h5>
+    </div>
+
+    <div class="card-body">
+      <div class="row">
+
+        <div class="col-md-6">
+          <p><strong>Reference:</strong> {{ t.reference }}</p>
+
+          <p>
+            <strong>Status: </strong>
+            <span
+              class="badge"
+              [class.bg-secondary]="t.status === 'Planned'"
+              [class.bg-info]="t.status === 'Dispatched'"
+              [class.bg-primary]="t.status === 'InTransit'"
+              [class.bg-warning]="t.status === 'Delivered'"
+              [class.bg-success]="t.status === 'Completed'"
+              [class.bg-danger]="t.status === 'Cancelled'"
+            >
+              {{ t.status }}
+            </span>
+          </p>
+
+          <p><strong>Customer:</strong> {{ t.customerName }}</p>
+          <p><strong>Phone:</strong> {{ t.customerPhone }}</p>
+          <p><strong>Email:</strong> {{ t.customerEmail }}</p>
+
+          <p>
+            <strong>Truck ID:</strong>
+            {{ t.truckId ?? 'Unassigned' }}
+          </p>
+
+          <p>
+            <strong>Driver ID:</strong>
+            {{ t.driverId ?? 'Unassigned' }}
+          </p>
+        </div>
+
+        <div class="col-md-6">
+          <p>
+            <strong>Planned Start (UTC):</strong>
+            {{ t.plannedStart | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
+          </p>
+
+          <p>
+            <strong>Expected Arrival (UTC):</strong>
+            {{ t.expectedArrival | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
+          </p>
+
+          <p>
+            <strong>Started At (UTC):</strong>
+            {{ (t.startedAt | date: 'dd/MM/yyyy HH:mm' : 'UTC') || 'Not started' }}
+          </p>
+
+          <p>
+            <strong>Delivered At (UTC):</strong>
+            {{ (t.deliveredAt | date: 'dd/MM/yyyy HH:mm' : 'UTC') || 'Not delivered' }}
+          </p>
+
+          <p>
+            <strong>Completed At (UTC):</strong>
+            {{ (t.completedAt | date: 'dd/MM/yyyy HH:mm' : 'UTC') || 'Not completed' }}
+          </p>
+
+          @if (t.cancelReason) {
+            <p>
+              <strong>Cancellation Reason:</strong>
+              {{ t.cancelReason }}
+            </p>
+          }
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h5 class="card-title mb-0">Trip Stops</h5>
+    </div>
+
+    <div class="card-body">
+      @if (t.stops.length === 0) {
+        <p>No stops found.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Sequence</th>
+                <th>Zone</th>
+                <th>Type</th>
+                <th>Arrival Time (UTC)</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (stop of t.stops; track stop.sequence) {
+                <tr>
+                  <td>{{ stop.sequence }}</td>
+                  <td>{{ stop.zoneName }}</td>
+                  <td>{{ stop.zoneType }}</td>
+
+                  <td>
+                    @if (stop.arrivedAt) {
+                      {{ stop.arrivedAt | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
+                    } @else {
+                      <span class="text-muted">Not arrived</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h5 class="card-title mb-0">Trip Alerts</h5>
+    </div>
+
+    <div class="card-body">
+      @if (t.alerts.length === 0) {
+        <p>No alerts for this trip.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Message</th>
+                <th>Status</th>
+                <th>Created At (UTC)</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (alert of t.alerts; track alert.id) {
+                <tr>
+                  <td>{{ alert.type }}</td>
+                  <td>{{ alert.message }}</td>
+
+                  <td>
+                    <span
+                      class="badge"
+                      [class.bg-danger]="alert.status === 'Open'"
+                      [class.bg-warning]="alert.status === 'Acknowledged'"
+                      [class.bg-success]="alert.status === 'Resolved'"
+                    >
+                      {{ alert.status }}
+                    </span>
+                  </td>
+
+                  <td>
+                    {{ alert.createdAt | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<div class="card" [hidden]="loading() || !!error()">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Route Travelled</h5>
+  </div>
+
+  <div class="card-body">
+    @if (mapError()) {
+      <div class="alert alert-danger">
+        {{ mapError() }}
+      </div>
+    }
+
+    @if (trip()?.routeTravelled?.length === 0) {
+      <p class="text-muted">
+        No GPS positions recorded for this trip yet.
+      </p>
+    }
+
+    <div #map class="route-map"></div>
+  </div>
+</div>

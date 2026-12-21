@@ -267,7 +267,11 @@
           <tbody>
             @for (trip of trips(); track trip.id) {
               <tr>
-                <td>{{ trip.reference }}</td>
+                <td>
+                  <a [routerLink]="['/admin/trips', trip.id]">
+                    {{ trip.reference }}
+                  </a>
+                </td>
                 <td>{{ trip.customerName }}</td>
                 <td>{{ trip.driverName || 'Unassigned' }}</td>
                 <td>{{ trip.truckPlateNumber || 'Unassigned' }}</td>

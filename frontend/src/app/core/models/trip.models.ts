@@ -1,4 +1,5 @@
 import { ZoneType } from './zone.models';
+import type { AlertType, AlertStatus } from '../services/alerts.service';
 
 export type TripStatus =
   | 'Planned'
@@ -51,6 +52,7 @@ export interface TripResponse {
   status: TripStatus;
   stops: TripStopResponse[];
 }
+
 export interface TripListResponse {
   id: number;
   reference: string;
@@ -86,4 +88,33 @@ export interface TripListQuery {
   toDate?: string;
   sortBy?: TripSortBy;
   sortDescending?: boolean;
+}
+
+export interface TripAlert {
+  id: number;
+  type: AlertType;
+  message: string;
+  latitude: number;
+  longitude: number;
+  status: AlertStatus;
+  createdAt: string;
+}
+
+export interface RoutePoint {
+  latitude: number;
+  longitude: number;
+  speedKmh: number;
+  recordedAt: string;
+}
+
+export interface TripDetailsResponse extends TripResponse {
+  startedAt: string | null;
+  deliveredAt: string | null;
+  completedAt: string | null;
+  trackingToken: string;
+  cancelReason: string | null;
+  truckId: number | null;
+  driverId: number | null;
+  alerts: TripAlert[];
+  routeTravelled: RoutePoint[];
 }

@@ -8,6 +8,7 @@ import {
   TripResponse,
   TripListResponse,
   TripListQuery,
+  TripDetailsResponse,
 } from '../models/trip.models';
 import { PageResult } from '../models/page-result.models';
 
@@ -62,6 +63,11 @@ export class TripService {
     });
   }
 
+   getDetails(id: number): Observable<TripDetailsResponse> {
+    return this.http.get<TripDetailsResponse>(
+      `${this.apiUrl}/${id}/details`
+    );
+  }
   create(body: CreateTripRequest): Observable<TripResponse> {
     return this.http.post<TripResponse>(this.apiUrl, body);
   }
