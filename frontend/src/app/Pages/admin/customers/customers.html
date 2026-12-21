@@ -92,6 +92,12 @@
     {{ actionError() }}
   </div>
 }
+  <input
+      class="form-control mb-3"
+      placeholder="Search by name, email or phone..."
+      [ngModel]="search()"
+      (ngModelChange)="onSearch($event)"
+    /> 
     @if (loading()) {
       <p>Loading customers...</p>
     } @else if (error()) {
@@ -103,16 +109,23 @@
     } @else {
       <div class="table-responsive">
         <table class="table table-hover">
-          <thead>
+                          <thead>
             <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Status</th>
+              <th role="button" (click)="sort('name')">
+                Name {{ sortBy() === 'name' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
+              <th role="button" (click)="sort('email')">
+                Email {{ sortBy() === 'email' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
+              <th role="button" (click)="sort('phone')">
+                Phone {{ sortBy() === 'phone' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
+              <th role="button" (click)="sort('isactive')">
+                Status {{ sortBy() === 'isactive' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
               <th>Actions</th>
             </tr>
           </thead>
-
           <tbody>
             @for (customer of customers(); track customer.id) {
               <tr>

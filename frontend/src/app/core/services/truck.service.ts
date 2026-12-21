@@ -2,12 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PageResult } from '../models/page-result.models';
+import { ListQuery, PageResult } from '../models/page-result.models';
 import {
   TruckImageUploadResponse,
   TruckRequest,
   TruckResponse,
 } from '../models/truck.models';
+import { toHttpParams } from './query-params.service';
 
 @Injectable({ providedIn: 'root' })
 export class TruckService {
@@ -37,4 +38,7 @@ export class TruckService {
     formData.append('file', file);
     return this.http.post<TruckImageUploadResponse>(`${this.apiUrl}/upload-image`, formData);
   }
+  getPage(q: ListQuery): Observable<PageResult<TruckResponse>> {  
+  return this.http.get<PageResult<TruckResponse>>(this.apiUrl, { params: toHttpParams(q) });
+}
 }

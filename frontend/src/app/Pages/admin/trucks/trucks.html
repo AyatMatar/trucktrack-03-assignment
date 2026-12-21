@@ -104,7 +104,28 @@
     @if (actionError()) {
       <div class="alert alert-danger">{{ actionError() }}</div>
     }
-
+       <div class="row g-2 mb-3">
+      <div class="col-md-8">
+        <input
+          class="form-control"
+          placeholder="Search by plate number or model..."
+          [ngModel]="search()"
+          (ngModelChange)="onSearch($event)"
+        />
+      </div>
+      <div class="col-md-4">
+        <select
+          class="form-select"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="onStatusChange($event)"
+        >
+          <option value="">All statuses</option>
+          <option value="Available">Available</option>
+          <option value="OnTrip">On trip</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+      </div>
+    </div>
     @if (loading()) {
       <p>Loading trucks...</p>
     } @else if (error()) {
@@ -114,13 +135,21 @@
     } @else {
       <div class="table-responsive">
         <table class="table table-hover align-middle">
-          <thead>
+                      <thead>
             <tr>
               <th>Photo</th>
-              <th>Plate number</th>
-              <th>Model</th>
-              <th>Capacity</th>
-              <th>Status</th>
+              <th role="button" (click)="sort('plateNumber')">
+                Plate number {{ sortBy() === 'plateNumber' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
+              <th role="button" (click)="sort('model')">
+                Model {{ sortBy() === 'model' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
+              <th role="button" (click)="sort('capacitytons')">
+                Capacity {{ sortBy() === 'capacitytons' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
+              <th role="button" (click)="sort('status')">
+                Status {{ sortBy() === 'status' ? (sortDescending() ? '▼' : '▲') : '' }}
+              </th>
               <th>Actions</th>
             </tr>
           </thead>

@@ -3,7 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CustomerRequest, CustomerResponse } from '../models/customer.models';
-import { PageResult } from '../models/page-result.models';
+import { ListQuery, PageResult } from '../models/page-result.models';
+import { toHttpParams } from './query-params.service';
 
 @Service()
 export class CustomerService {
@@ -35,4 +36,7 @@ export class CustomerService {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
+  getPage(q: ListQuery): Observable<PageResult<CustomerResponse>> {  // غيّر النوع لكل service
+  return this.http.get<PageResult<CustomerResponse>>(this.apiUrl, { params: toHttpParams(q) });
+}
 }

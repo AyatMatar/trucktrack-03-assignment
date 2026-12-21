@@ -3,7 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ZoneRequest, ZoneResponse } from '../models/zone.models';
-import { PageResult } from '../models/page-result.models';
+import { ListQuery, PageResult } from '../models/page-result.models';
+import { toHttpParams } from './query-params.service';
 
 @Service()
 export class ZoneService {
@@ -44,4 +45,7 @@ export class ZoneService {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
+  getPage(q: ListQuery): Observable<PageResult<ZoneResponse>> { 
+  return this.http.get<PageResult<ZoneResponse>>(this.apiUrl, { params: toHttpParams(q) });
+}
 }

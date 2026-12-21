@@ -9,8 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, finalize, switchMap } from 'rxjs';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable, Subject, debounceTime, finalize, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { PageResult } from '../../../core/models/page-result.models';
 import {
@@ -24,7 +24,7 @@ const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule,FormsModule],
   selector: 'app-trucks',
   styleUrl: './trucks.css',
   templateUrl: './trucks.html',
@@ -50,6 +50,11 @@ export class Trucks implements OnInit {
   readonly formError = signal('');
   readonly actionError = signal('');
   readonly imageError = signal('');
+    readonly search = signal('');
+  readonly statusFilter = signal('');
+  readonly sortBy = signal('plateNumber');
+  readonly sortDescending = signal(false);
+  private readonly search$ = new Subject<void>();
 
   readonly form = this.fb.nonNullable.group({
     plateNumber: ['', [Validators.required, Validators.maxLength(20), Validators.pattern(/\S/)]],
@@ -57,7 +62,32 @@ export class Trucks implements OnInit {
     capacityTons: [0, [Validators.required, Validators.min(0.01)]],
     status: ['Available' as TruckStatus, Validators.required],
   });
+  constructor() {
+    this.search$
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => {
+        this.currentPage.set(1);
+        this.loadTrucks();
+      });
+  }
 
+  onSearch(v: string): void {
+    this.search.set(v);
+    this.search$.next();
+  }
+
+  onStatusChange(v: string): void {
+    this.statusFilter.set(v);
+    this.currentPage.set(1);
+    this.loadTrucks();
+  }
+
+  sort(col: string): void {
+    this.sortDescending.set(this.sortBy() === col ? !this.sortDescending() : false);
+    this.sortBy.set(col);
+    this.currentPage.set(1);
+    this.loadTrucks();
+  }
   ngOnInit(): void {
     this.loadTrucks();
   }
@@ -223,7 +253,14 @@ export class Trucks implements OnInit {
     this.loading.set(true);
     this.error.set('');
     this.truckService
-      .getAll(this.currentPage(), this.pageSize())
+        .getPage({
+        page: this.currentPage(),
+        pagesize: this.pageSize(),
+        searchTerm: this.search(),
+        status: this.statusFilter(),
+        sortBy: this.sortBy(),
+        sortDescending: this.sortDescending(),
+      })
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
