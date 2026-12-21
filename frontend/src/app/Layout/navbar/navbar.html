@@ -10,15 +10,72 @@
           type="button"
           class="nav-link dropdown-toggle border-0 bg-transparent"
           (click)="toggle('notifications')"
+          [attr.aria-expanded]="openMenu === 'notifications'"
+          [attr.aria-label]="'Notifications, ' + unreadCount() + ' unread'"
         >
-          Notifications
+          <i class="bi bi-bell fs-4" aria-hidden="true"></i>
+          <span class="d-none d-sm-inline"> Notifications</span>
+          @if (unreadCount() > 0) {
+            <span class="badge rounded-pill bg-danger">{{ unreadCount() }}</span>
+          }
         </button>
         <div
-          class="dropdown-menu dropdown-menu-end"
+          class="dropdown-menu dropdown-menu-end notification-menu p-0"
           data-bs-popper="static"
           [ngClass]="{ show: openMenu === 'notifications' }"
         >
-          <span class="dropdown-item-text">No notifications yet</span>
+          <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+            <strong>Notifications</strong>
+            <button
+              type="button"
+              class="btn btn-link btn-sm"
+              [disabled]="notificationsLoading() || markingId() !== null"
+              (click)="loadNotifications(!unreadOnly())"
+            >
+              {{ unreadOnly() ? 'Show all' : 'Unread only' }}
+            </button>
+          </div>
+          @if (notificationsError()) {
+            <div class="alert alert-danger m-2" role="alert">
+              {{ notificationsError() }}
+              @if (!notifications().length) {
+                <button type="button" class="btn btn-link btn-sm" (click)="loadNotifications()">
+                  Retry
+                </button>
+              }
+            </div>
+          }
+          @if (notificationsLoading()) {
+            <p class="p-3 mb-0 text-muted">Loading notifications...</p>
+          } @else if (notifications().length) {
+            <div class="notification-list">
+              @for (notification of notifications(); track notification.id) {
+                <article class="p-3 border-bottom" [class.unread]="!notification.isRead">
+                  <strong>{{ notification.title }}</strong>
+                  <p class="mb-1">{{ notification.message }}</p>
+                  <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">{{ notification.createdAt | date: 'short' }}</small>
+                    @if (!notification.isRead) {
+                      <button
+                        type="button"
+                        class="btn btn-link btn-sm p-0"
+                        [disabled]="markingId() !== null"
+                        (click)="markAsRead(notification)"
+                      >
+                        {{ markingId() === notification.id ? 'Marking...' : 'Mark as read' }}
+                      </button>
+                    } @else {
+                      <small class="text-muted">Read</small>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          } @else if (!notificationsError()) {
+            <p class="p-3 mb-0 text-muted">
+              {{ unreadOnly() ? 'No unread notifications.' : 'No notifications yet.' }}
+            </p>
+          }
         </div>
       </li>
 

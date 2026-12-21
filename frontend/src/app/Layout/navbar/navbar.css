@@ -1,0 +1,19 @@
+.notification-menu {
+  width: min(22rem, 100vw - 2rem);
+}
+
+.notification-list {
+  max-height: 55vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.unread {
+  background-color: rgba(var(--bs-primary-rgb), 0.08);
+}
+
+@media (max-width: 575px) {
+  .dropdown-menu.notification-menu {
+    right: 1rem;
+  }
+}
