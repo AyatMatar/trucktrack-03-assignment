@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
+import { RouterLink } from '@angular/router';
 
 import {
   TripListResponse,
@@ -21,7 +22,7 @@ import { DriverResponse } from '../../../core/models/user.models';
 import { UserService } from '../../../core/services/user.service';
 
 @Component({
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, RouterLink],
   selector: 'app-trips',
   styleUrl: './trips.css',
   templateUrl: './trips.html',
