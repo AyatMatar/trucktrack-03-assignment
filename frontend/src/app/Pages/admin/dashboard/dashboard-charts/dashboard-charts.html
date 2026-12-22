@@ -1,1 +1,65 @@
-<p>dashboard-charts works!</p>
+@if (loading()) {
+  <p class="text-muted">Loading charts...</p>
+} @else if (error()) {
+  <div class="alert alert-danger d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
+  </div>
+} @else if (kpis()) {
+  <div class="row g-3">
+    <div class="col-xl-6">
+      <div class="card chart-card h-100">
+        <div class="card-body">
+          <div class="chart-header">
+            <h2 class="chart-title">Trips completed per day</h2>
+            <span class="chart-period">Last 14 days</span>
+          </div>
+
+          @if (hasTripPoints()) {
+            <div class="chart-wrap">
+              <canvas
+                baseChart
+                class="chart-canvas"
+                [type]="lineChartType"
+                [data]="lineChartData()"
+                [options]="lineChartOptions"
+                role="img"
+                aria-label="Line chart of trips completed per day over the last 14 days"
+              ></canvas>
+            </div>
+          } @else {
+            <p class="chart-empty">No trip data available.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-6">
+      <div class="card chart-card h-100">
+        <div class="card-body">
+          <div class="chart-header">
+            <h2 class="chart-title">Alerts by type</h2>
+            <span class="chart-period">Last 30 days</span>
+          </div>
+
+          @if (hasAlertPoints()) {
+            <div class="chart-wrap">
+              <canvas
+                baseChart
+                class="chart-canvas"
+                [type]="barChartType"
+                [data]="barChartData()"
+                [options]="barChartOptions"
+                [plugins]="barChartPlugins"
+                role="img"
+                aria-label="Bar chart of alerts by type over the last 30 days"
+              ></canvas>
+            </div>
+          } @else {
+            <p class="chart-empty">No alert data available.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
