@@ -1,0 +1,61 @@
+<section class="dash" aria-labelledby="dash-title">
+  <div class="dash-head">
+    <h2 id="dash-title" class="dash-title">My dashboard</h2>
+    <span class="dash-month">
+      <i class="bi bi-calendar3" aria-hidden="true"></i>
+      {{ today | date: 'MMMM y' }}
+    </span>
+  </div>
+
+  @if (loading()) {
+    <div class="grid" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="stat skeleton"></div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="dash-error" role="alert">
+      <span><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ error() }}</span>
+      <button type="button" class="retry-btn" (click)="load()">Retry</button>
+    </div>
+  } @else if (stats(); as s) {
+    <div class="grid">
+      <article class="stat">
+        <span class="icon blue" aria-hidden="true"><i class="bi bi-truck"></i></span>
+        <div class="body">
+          <p class="label">Trips this month</p>
+          <p class="value">{{ s.tripsThisMonth }}</p>
+          <p class="hint">{{ s.deliveredThisMonth }} delivered</p>
+        </div>
+      </article>
+
+      <article class="stat">
+        <span class="icon green" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
+        <div class="body">
+          <p class="label">On-time rate</p>
+          @if (s.deliveredThisMonth > 0) {
+            <p class="value">{{ s.onTimeRate | number: '1.0-1' }}%</p>
+            <div class="bar" role="progressbar" aria-label="On-time rate"
+                 [attr.aria-valuenow]="s.onTimeRate" aria-valuemin="0" aria-valuemax="100">
+              <span [style.width.%]="s.onTimeRate"></span>
+            </div>
+          } @else {
+            <p class="value muted">&mdash;</p>
+            <p class="hint">No deliveries yet</p>
+          }
+        </div>
+      </article>
+
+      <article class="stat">
+        <span class="icon" [class.orange]="s.openAlerts > 0" [class.gray]="s.openAlerts === 0" aria-hidden="true">
+          <i class="bi bi-exclamation-triangle"></i>
+        </span>
+        <div class="body">
+          <p class="label">Alerts this month</p>
+          <p class="value">{{ s.totalAlerts }}</p>
+          <p class="hint" [class.warn]="s.openAlerts > 0">{{ s.openAlerts }} open</p>
+        </div>
+      </article>
+    </div>
+  }
+</section>
