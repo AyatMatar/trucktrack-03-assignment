@@ -1,1 +1,174 @@
-<p>dashboard-charts works!</p>
+@if (loading()) {
+  <p class="text-muted">Loading charts...</p>
+} @else if (error()) {
+  <div class="alert alert-danger d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
+  </div>
+} @else if (kpis()) {
+  <div class="row g-3">
+    <div class="col-xl-6">
+      <div class="card chart-card h-100">
+        <div class="card-body">
+          <div class="chart-header">
+            <h2 class="chart-title">Trips completed per day</h2>
+            <span class="chart-period">Last 14 days</span>
+          </div>
+
+          @if (hasTripPoints()) {
+            <svg
+              class="chart-svg"
+              viewBox="0 0 600 260"
+              role="img"
+              aria-label="Line chart of trips completed per day over the last 14 days"
+            >
+              <defs>
+                <linearGradient id="trips-area-gradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#266ed8" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#266ed8" stop-opacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              @for (tick of lineChart().yTicks; track tick.value) {
+                <line
+                  class="chart-grid-line"
+                  [attr.x1]="lineChart().left"
+                  [attr.x2]="lineChart().right"
+                  [attr.y1]="tick.y"
+                  [attr.y2]="tick.y"
+                />
+                <text
+                  class="chart-axis-label"
+                  [attr.x]="lineChart().left - 8"
+                  [attr.y]="tick.y"
+                  text-anchor="end"
+                  dominant-baseline="middle"
+                >{{ tick.value }}</text>
+              }
+
+              <line
+                class="chart-axis-line"
+                [attr.x1]="lineChart().left"
+                [attr.x2]="lineChart().right"
+                [attr.y1]="lineChart().bottom"
+                [attr.y2]="lineChart().bottom"
+              />
+
+              <path
+                class="chart-area"
+                [attr.d]="lineChart().areaPath"
+                fill="url(#trips-area-gradient)"
+              />
+              <path class="chart-line" [attr.d]="lineChart().linePath" />
+
+              @for (point of lineChart().points; track $index) {
+                <g class="chart-point">
+                  <title>{{ point.fullLabel }}: {{ point.value }} {{ point.value === 1 ? 'trip' : 'trips' }} completed</title>
+                  <circle
+                    class="chart-hit"
+                    [attr.cx]="point.x"
+                    [attr.cy]="point.y"
+                    r="10"
+                  />
+                  <circle
+                    class="chart-dot"
+                    [attr.cx]="point.x"
+                    [attr.cy]="point.y"
+                    r="4"
+                  />
+                </g>
+              }
+
+              @for (label of lineChart().xLabels; track $index) {
+                <text
+                  class="chart-axis-label"
+                  [attr.x]="label.x"
+                  [attr.y]="lineChart().bottom + 20"
+                  text-anchor="middle"
+                >{{ label.label }}</text>
+              }
+            </svg>
+          } @else {
+            <p class="chart-empty">No trip data available.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-6">
+      <div class="card chart-card h-100">
+        <div class="card-body">
+          <div class="chart-header">
+            <h2 class="chart-title">Alerts by type</h2>
+            <span class="chart-period">Last 30 days</span>
+          </div>
+
+          @if (hasAlertPoints()) {
+            <svg
+              class="chart-svg"
+              viewBox="0 0 600 260"
+              role="img"
+              aria-label="Bar chart of alerts by type over the last 30 days"
+            >
+              @for (tick of barChart().yTicks; track tick.value) {
+                <line
+                  class="chart-grid-line"
+                  [attr.x1]="barChart().left"
+                  [attr.x2]="barChart().right"
+                  [attr.y1]="tick.y"
+                  [attr.y2]="tick.y"
+                />
+                <text
+                  class="chart-axis-label"
+                  [attr.x]="barChart().left - 8"
+                  [attr.y]="tick.y"
+                  text-anchor="end"
+                  dominant-baseline="middle"
+                >{{ tick.value }}</text>
+              }
+
+              <line
+                class="chart-axis-line"
+                [attr.x1]="barChart().left"
+                [attr.x2]="barChart().right"
+                [attr.y1]="barChart().bottom"
+                [attr.y2]="barChart().bottom"
+              />
+
+              @for (bar of barChart().bars; track $index) {
+                <g class="chart-bar-group">
+                  <title>{{ bar.label }}: {{ bar.value }} {{ bar.value === 1 ? 'alert' : 'alerts' }}</title>
+                  @if (bar.height > 0) {
+                    <rect
+                      class="chart-bar"
+                      [attr.x]="bar.x"
+                      [attr.y]="bar.y"
+                      [attr.width]="bar.width"
+                      [attr.height]="bar.height"
+                      [attr.rx]="bar.radius"
+                      [attr.fill]="bar.color"
+                    />
+                  }
+                  <text
+                    class="chart-value-label"
+                    [attr.x]="bar.centerX"
+                    [attr.y]="bar.y - 8"
+                    text-anchor="middle"
+                  >{{ bar.value }}</text>
+                  <text
+                    class="chart-axis-label"
+                    [attr.x]="bar.centerX"
+                    [attr.y]="barChart().bottom + 20"
+                    text-anchor="middle"
+                  >{{ bar.label }}</text>
+                </g>
+              }
+            </svg>
+          } @else {
+            <p class="chart-empty">No alert data available.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
