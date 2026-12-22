@@ -14,9 +14,10 @@ import { MyTrip, MyTripsService } from '../../core/services/my-trip.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { NotificationResponse } from '../../core/models/notification.models';
+import { DriverDashboardCards } from './driver-dashboard/driver-dashboard';
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, DriverDashboardCards],
   selector: 'app-my-trips',
   templateUrl: './my-trip.html',
   styleUrl: './my-trip.css',

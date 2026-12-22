@@ -11,3 +11,11 @@ export interface DashboardKpis {
   tripsCompletedPerDay: ChartPoint[];
   alertsByType: ChartPoint[];
 }
+
+export interface DriverDashboard {
+  tripsThisMonth: number;
+  deliveredThisMonth: number;
+  onTimeRate: number;
+  openAlerts: number;
+  totalAlerts: number;
+}
