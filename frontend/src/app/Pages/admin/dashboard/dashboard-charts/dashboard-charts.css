@@ -26,76 +26,23 @@
   color: #6c757d;
 }
 
-.chart-svg {
+.chart-wrap {
+  position: relative;
+  height: 280px;
+}
+
+.chart-canvas {
   display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  font-family: inherit;
-}
-
-.chart-grid-line {
-  stroke: #e9ecef;
-  stroke-width: 1;
-}
-
-.chart-axis-line {
-  stroke: #ced4da;
-  stroke-width: 1;
-}
-
-.chart-axis-label {
-  fill: #6c757d;
-  font-size: 12px;
-}
-
-.chart-area {
-  pointer-events: none;
-}
-
-.chart-line {
-  fill: none;
-  stroke: #266ed8;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.chart-dot {
-  fill: #ffffff;
-  stroke: #266ed8;
-  stroke-width: 2.5;
-  transition:
-    r 0.15s ease,
-    fill 0.15s ease;
-}
-
-.chart-hit {
-  fill: transparent;
-  pointer-events: all;
-}
-
-.chart-point:hover .chart-dot {
-  r: 6;
-  fill: #266ed8;
-}
-
-.chart-bar {
-  transition: opacity 0.15s ease;
-}
-
-.chart-bar-group:hover .chart-bar {
-  opacity: 0.82;
-}
-
-.chart-value-label {
-  fill: #343a40;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .chart-empty {
   margin: 2.5rem 0;
   text-align: center;
   color: #6c757d;
+}
+
+@media (max-width: 575.98px) {
+  .chart-wrap {
+    height: 240px;
+  }
 }
