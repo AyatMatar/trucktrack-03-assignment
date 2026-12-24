@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AssignTripRequest,
+  CancelTripRequest,
   CreateTripRequest,
   TripResponse,
   TripListResponse,
@@ -18,9 +19,7 @@ export class TripService {
   private readonly apiUrl = `${environment.apiUrl}/Trips`;
 
   getAll(query: TripListQuery): Observable<PageResult<TripListResponse>> {
-    let params = new HttpParams()
-      .set('page', query.page)
-      .set('pagesize', query.pageSize);
+    let params = new HttpParams().set('page', query.page).set('pagesize', query.pageSize);
 
     if (query.searchTerm?.trim()) {
       params = params.set('searchTerm', query.searchTerm.trim());
@@ -63,11 +62,10 @@ export class TripService {
     });
   }
 
-   getDetails(id: number): Observable<TripDetailsResponse> {
-    return this.http.get<TripDetailsResponse>(
-      `${this.apiUrl}/${id}/details`
-    );
+  getDetails(id: number): Observable<TripDetailsResponse> {
+    return this.http.get<TripDetailsResponse>(`${this.apiUrl}/${id}/details`);
   }
+
   create(body: CreateTripRequest): Observable<TripResponse> {
     return this.http.post<TripResponse>(this.apiUrl, body);
   }
@@ -78,5 +76,13 @@ export class TripService {
 
   dispatch(id: number): Observable<TripResponse> {
     return this.http.post<TripResponse>(`${this.apiUrl}/${id}/dispatch`, {});
+  }
+
+  cancel(id: number, body: CancelTripRequest): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${id}/cancel`, body);
+  }
+
+  close(id: number): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${id}/close`, {});
   }
 }

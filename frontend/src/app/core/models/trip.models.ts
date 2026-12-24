@@ -2,12 +2,7 @@ import { ZoneType } from './zone.models';
 import type { AlertType, AlertStatus } from '../services/alerts.service';
 
 export type TripStatus =
-  | 'Planned'
-  | 'Dispatched'
-  | 'InTransit'
-  | 'Delivered'
-  | 'Completed'
-  | 'Cancelled';
+  'Planned' | 'Dispatched' | 'InTransit' | 'Delivered' | 'Completed' | 'Cancelled';
 
 export interface CreateTripRequest {
   reference: string;
@@ -23,6 +18,10 @@ export interface CreateTripRequest {
 export interface AssignTripRequest {
   truckId: number;
   driverId: number;
+}
+
+export interface CancelTripRequest {
+  reason: string;
 }
 
 export interface TripStopResponse {
