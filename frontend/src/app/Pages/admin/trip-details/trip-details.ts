@@ -12,32 +12,60 @@ import {
 } from '@angular/core';
 
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, switchMap, of, catchError } from 'rxjs';
 import type * as L from 'leaflet';
 
 import { TripDetailsResponse } from '../../../core/models/trip.models';
+import { TruckResponse } from '../../../core/models/truck.models';
+import { DriverResponse } from '../../../core/models/user.models';
 import { TripService } from '../../../core/services/trip.service';
+import { TruckService } from '../../../core/services/truck.service';
+import { UserService } from '../../../core/services/user.service';
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, ReactiveFormsModule],
   selector: 'app-trip-details',
   templateUrl: './trip-details.html',
   styleUrl: './trip-details.css',
 })
 export class TripDetails implements OnInit, OnDestroy {
   private readonly tripService = inject(TripService);
+  private readonly truckService = inject(TruckService);
+  private readonly userService = inject(UserService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
 
   readonly trip = signal<TripDetailsResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly mapError = signal('');
 
-  private readonly mapEl =
-    viewChild.required<ElementRef<HTMLDivElement>>('map');
+  // trip actions (assign, cancel, complete)
+  readonly trucks = signal<TruckResponse[]>([]);
+  readonly drivers = signal<DriverResponse[]>([]);
+  readonly optionsError = signal('');
+  readonly actionBusy = signal(false);
+  readonly actionError = signal('');
+  readonly actionSuccess = signal('');
+
+  readonly assignForm = this.fb.group({
+    truckId: this.fb.control<number | null>(null, Validators.required),
+    driverId: this.fb.control<number | null>(null, Validators.required),
+  });
+
+  readonly cancelForm = this.fb.nonNullable.group({
+    reason: ['', [Validators.required, Validators.pattern(/\S/)]],
+  });
+
+  private tripId = 0;
+  private optionsLoaded = false;
+
+  private readonly mapEl = viewChild.required<ElementRef<HTMLDivElement>>('map');
 
   private leaflet?: typeof L;
   private map?: L.Map;
@@ -53,16 +81,13 @@ export class TripDetails implements OnInit, OnDestroy {
 
         this.leaflet = leaflet;
 
-        this.map = leaflet
-          .map(this.mapEl().nativeElement)
-          .setView([31.95, 35.93], 9);
+        this.map = leaflet.map(this.mapEl().nativeElement).setView([31.95, 35.93], 9);
 
-        leaflet.tileLayer(
-          'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          {
+        leaflet
+          .tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors',
-          },
-        ).addTo(this.map);
+          })
+          .addTo(this.map);
 
         this.routeLayer = leaflet.layerGroup().addTo(this.map);
 
@@ -74,17 +99,17 @@ export class TripDetails implements OnInit, OnDestroy {
       }
     });
 
-   effect(() => {
-  const trip = this.trip();
+    effect(() => {
+      const trip = this.trip();
 
-  if (trip) {
-    requestAnimationFrame(() => {
-      if (!this.destroyed) {
-        this.drawRoute();
+      if (trip) {
+        requestAnimationFrame(() => {
+          if (!this.destroyed) {
+            this.drawRoute();
+          }
+        });
       }
     });
-  }
-  });
   }
 
   ngOnInit(): void {
@@ -96,6 +121,7 @@ export class TripDetails implements OnInit, OnDestroy {
           this.trip.set(null);
           this.error.set('');
           this.loading.set(true);
+          this.clearActionMessages();
 
           if (!Number.isInteger(id) || id <= 0) {
             this.error.set('Invalid trip ID.');
@@ -103,12 +129,12 @@ export class TripDetails implements OnInit, OnDestroy {
             return of(null);
           }
 
+          this.tripId = id;
+
           return this.tripService.getDetails(id).pipe(
             catchError((err) => {
               this.error.set(
-                err.status === 404
-                  ? 'Trip not found.'
-                  : 'Failed to load trip details.',
+                err.status === 404 ? 'Trip not found.' : 'Failed to load trip details.',
               );
 
               return of(null);
@@ -120,7 +146,177 @@ export class TripDetails implements OnInit, OnDestroy {
       )
       .subscribe((response) => {
         this.trip.set(response);
+
+        if (response?.status === 'Planned') {
+          this.loadAssignOptions();
+        }
       });
+  }
+
+  assign(): void {
+    if (this.actionBusy()) return;
+
+    this.clearActionMessages();
+
+    if (this.assignForm.invalid) {
+      this.assignForm.markAllAsTouched();
+      this.actionError.set('Select both a truck and a driver.');
+      return;
+    }
+
+    const { truckId, driverId } = this.assignForm.getRawValue();
+
+    this.actionBusy.set(true);
+
+    this.tripService
+      .assign(this.tripId, { truckId: truckId!, driverId: driverId! })
+      .pipe(
+        finalize(() => this.actionBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.assignForm.reset();
+          this.reloadTrip('Truck and driver assigned.');
+        },
+        error: (err: HttpErrorResponse) =>
+          this.actionError.set(this.errorMessage(err, 'Could not assign the truck and driver.')),
+      });
+  }
+  dispatch(): void {
+    if (this.actionBusy()) return;
+
+    this.clearActionMessages();
+
+    this.actionBusy.set(true);
+
+    this.tripService
+      .dispatch(this.tripId)
+      .pipe(
+        finalize(() => this.actionBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadTrip('Trip dispatched. The driver has been notified.'),
+        error: (err: HttpErrorResponse) =>
+          this.actionError.set(this.errorMessage(err, 'Could not dispatch the trip.')),
+      });
+  }
+
+  cancelTrip(): void {
+    if (this.actionBusy()) return;
+
+    this.clearActionMessages();
+
+    if (this.cancelForm.invalid) {
+      this.cancelForm.markAllAsTouched();
+      this.actionError.set('A reason is required to cancel the trip.');
+      return;
+    }
+
+    const reason = this.cancelForm.getRawValue().reason.trim();
+
+    this.actionBusy.set(true);
+
+    this.tripService
+      .cancel(this.tripId, { reason })
+      .pipe(
+        finalize(() => this.actionBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.cancelForm.reset();
+          this.reloadTrip('Trip cancelled. The driver has been notified.');
+        },
+        error: (err: HttpErrorResponse) =>
+          this.actionError.set(this.errorMessage(err, 'Could not cancel the trip.')),
+      });
+  }
+
+  complete(): void {
+    if (this.actionBusy()) return;
+
+    this.clearActionMessages();
+
+    if (!confirm('Mark this trip as Completed? This cannot be undone.')) {
+      return;
+    }
+
+    this.actionBusy.set(true);
+
+    this.tripService
+      .close(this.tripId)
+      .pipe(
+        finalize(() => this.actionBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadTrip('Trip completed. The truck is available again.'),
+        error: (err: HttpErrorResponse) =>
+          this.actionError.set(this.errorMessage(err, 'Could not complete the trip.')),
+      });
+  }
+
+  private reloadTrip(successMessage: string): void {
+    this.tripService
+      .getDetails(this.tripId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (trip) => {
+          this.trip.set(trip);
+          this.actionSuccess.set(successMessage);
+        },
+        error: () =>
+          this.actionError.set(
+            'The action succeeded, but the page could not refresh. Please reload the page.',
+          ),
+      });
+  }
+
+  private loadAssignOptions(): void {
+    if (this.optionsLoaded) return;
+
+    this.optionsLoaded = true;
+    this.loadTrucks();
+    this.loadDrivers();
+  }
+
+  private loadTrucks(page = 1, collected: TruckResponse[] = []): void {
+    this.truckService
+      .getAll(page, 50)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const trucks = [...collected, ...result.items];
+
+          if (page < result.totalPages) {
+            this.loadTrucks(page + 1, trucks);
+          } else {
+            this.trucks.set(trucks.filter((truck) => truck.status === 'Available'));
+          }
+        },
+        error: () => this.optionsError.set('Could not load available trucks.'),
+      });
+  }
+
+  private loadDrivers(): void {
+    this.userService
+      .getDrivers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (drivers) => this.drivers.set(drivers.filter((driver) => driver.isActive)),
+        error: () => this.optionsError.set('Could not load active drivers.'),
+      });
+  }
+
+  private clearActionMessages(): void {
+    this.actionError.set('');
+    this.actionSuccess.set('');
+  }
+
+  private errorMessage(err: HttpErrorResponse, fallback: string): string {
+    return err.error?.message || err.error?.detail || fallback;
   }
 
   private drawRoute(): void {
@@ -131,55 +327,48 @@ export class TripDetails implements OnInit, OnDestroy {
     this.routeLayer.clearLayers();
     this.map.invalidateSize();
 
-    const points = [...(this.trip()?.routeTravelled ?? [])]
-      .sort(
-        (a, b) =>
-          new Date(a.recordedAt).getTime() -
-          new Date(b.recordedAt).getTime(),
-      );
+    const points = [...(this.trip()?.routeTravelled ?? [])].sort(
+      (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
+    );
 
     if (points.length === 0) {
       this.map.setView([31.95, 35.93], 9);
       return;
     }
 
-    const positions: L.LatLngTuple[] = points.map(
-      (point) => [point.latitude, point.longitude],
-    );
+    const positions: L.LatLngTuple[] = points.map((point) => [point.latitude, point.longitude]);
 
     if (positions.length > 1) {
-      this.leaflet.polyline(positions, {
-        color: '#1a56db',
-        weight: 4,
-      }).addTo(this.routeLayer);
+      this.leaflet
+        .polyline(positions, {
+          color: '#1a56db',
+          weight: 4,
+        })
+        .addTo(this.routeLayer);
     }
 
-    this.leaflet.circleMarker(positions[0], {
-      radius: 7,
-      color: 'green',
-      fillOpacity: 1,
-    })
+    this.leaflet
+      .circleMarker(positions[0], {
+        radius: 7,
+        color: 'green',
+        fillOpacity: 1,
+      })
       .bindPopup('Start of recorded route')
       .addTo(this.routeLayer);
 
-    this.leaflet.circleMarker(
-      positions[positions.length - 1],
-      {
+    this.leaflet
+      .circleMarker(positions[positions.length - 1], {
         radius: 8,
         color: '#1a56db',
         fillOpacity: 1,
-      },
-    )
+      })
       .bindPopup('Last recorded position')
       .addTo(this.routeLayer);
 
-    this.map.fitBounds(
-      this.leaflet.latLngBounds(positions),
-      {
-        padding: [25, 25],
-        maxZoom: 16,
-      },
-    );
+    this.map.fitBounds(this.leaflet.latLngBounds(positions), {
+      padding: [25, 25],
+      maxZoom: 16,
+    });
   }
 
   ngOnDestroy(): void {
