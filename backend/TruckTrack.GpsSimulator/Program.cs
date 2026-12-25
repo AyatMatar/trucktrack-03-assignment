@@ -3,7 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using TruckTrack.GpsSimulator;
 
-const string apiUrl = "http://localhost:5279";
+//const string apiUrl = "http://localhost:5279"; uncomment when you use this to test your api
+const string apiUrl = "https://localhost:7025";
+
 
 using var http = new HttpClient
 {
