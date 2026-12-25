@@ -15,6 +15,8 @@ public interface ITripRepository
 
     Task CreateWithStopsAsync(Trip trip, List<TripStop> stops);
 
+    Task UpdateWithStopsAsync(Trip trip, List<TripStop> stops, Notification? notification);
+
     Task<Trip?> GetByIdAsync(int id);
     Task<List<(TripStop Stop, Zone Zone)>> GetStopsWithZonesAsync(int tripId);
 

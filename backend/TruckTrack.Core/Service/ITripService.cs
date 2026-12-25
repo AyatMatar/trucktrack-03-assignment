@@ -12,6 +12,8 @@ public interface ITripService
 
     Task<TripResponseDto> CreateAsync(CreateTripRequestDto dto);
 
+    Task<TripResponseDto> UpdateAsync(int id, CreateTripRequestDto dto);
+
     Task<TripResponseDto> GetByIdAsync(int id);
     Task<TripResponseDto> DispatchAsync(int id);
     Task AssignAsync(int id, AssignTripRequestDto dto);

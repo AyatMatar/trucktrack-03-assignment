@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Trips } from './trips';
 import { TripService } from '../../../core/services/trip.service';
@@ -35,6 +36,7 @@ describe('Trips', () => {
     await TestBed.configureTestingModule({
       imports: [Trips],
       providers: [
+        provideRouter([]),
         { provide: TripService, useValue: tripService },
         { provide: CustomerService, useValue: customerService },
         { provide: TruckService, useValue: truckService },

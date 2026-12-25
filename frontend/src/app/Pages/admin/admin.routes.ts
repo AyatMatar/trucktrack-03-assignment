@@ -36,6 +36,7 @@ export const adminRoutes: Routes = [
       { path: 'profile', component: Profile },
       { path: 'trips', component: Trips },
       { path: 'trips/new', component: CreateTrip },
+      { path: 'trips/:id/edit', component: CreateTrip },
       { path: 'trips/:id', component: TripDetails },
        { path: 'live-map',component: LiveMap, canActivate: [roleGuard(['Admin', 'Dispatcher'])]},
        { path: 'alerts', component: Alerts, canActivate: [roleGuard(['Admin', 'Dispatcher'])] },

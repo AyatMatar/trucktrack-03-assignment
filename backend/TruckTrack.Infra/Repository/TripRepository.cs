@@ -136,6 +136,33 @@ public class TripRepository(AppDbContext db) : ITripRepository
         }
     }
 
+    public async Task UpdateWithStopsAsync(Trip trip, List<TripStop> stops, Notification? notification)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        try
+        {
+            await db.TripStops.Where(s => s.TripId == trip.Id).ExecuteDeleteAsync();
+
+            foreach (var stop in stops)
+                stop.TripId = trip.Id;
+
+            await db.TripStops.AddRangeAsync(stops);
+
+            if (notification is not null)
+                await db.Notifications.AddAsync(notification);
+
+            await db.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            await transaction.RollbackAsync();
+            throw new ConflictException($"A trip with reference '{trip.Reference}' already exists.");
+        }
+    }
+
     public async Task<Trip?> GetByIdAsync(int id)
     {
         return await db.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);

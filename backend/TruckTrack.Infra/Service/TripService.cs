@@ -77,6 +77,63 @@ public class TripService(
         return trip.ToDto(stops.Select(s => (s, zoneById[s.ZoneId])).ToList());
     }
 
+    public async Task<TripResponseDto> UpdateAsync(int id, CreateTripRequestDto dto)
+    {
+        await createValidator.ValidateAndThrowAsync(dto);
+
+        var trip = await tripRepository.GetByIdForUpdateAsync(id)
+            ?? throw new NotFoundException($"Trip with id {id} was not found.");
+
+        if (trip.Status != TripStatus.Planned && trip.Status != TripStatus.Dispatched)
+            throw new BusinessRuleException("Only planned or dispatched trips can be edited.");
+
+        var reference = dto.Reference.Trim();
+        if (reference != trip.Reference && await tripRepository.ReferenceExistsAsync(reference))
+            throw new ConflictException($"A trip with reference '{reference}' already exists.");
+
+        var customer = await customerRepository.GetByIdAsync(dto.CustomerId)
+            ?? throw new NotFoundException($"Customer with id {dto.CustomerId} was not found.");
+
+        if (customer.Id != trip.CustomerId && !customer.IsActive)
+            throw new BusinessRuleException("An inactive customer cannot be chosen for a trip.");
+
+        var zones = await zonesRepository.GetByIdsAsync(dto.ZoneIds);
+        var missingIds = dto.ZoneIds.Except(zones.Select(z => z.Id)).ToList();
+        if (missingIds.Count > 0)
+            throw new NotFoundException($"Zone(s) not found: {string.Join(", ", missingIds)}.");
+
+        ValidateStops(zones, customer.Id);
+
+        trip.Reference = reference;
+        trip.CustomerId = customer.Id;
+        trip.CustomerName = PickValue(dto.CustomerName, customer.Name);
+        trip.CustomerPhone = PickValue(dto.CustomerPhone, customer.Phone);
+        trip.CustomerEmail = PickValue(dto.CustomerEmail, customer.Email);
+        trip.PlannedStart = ToUtc(dto.PlannedStart);
+        trip.ExpectedArrival = ToUtc(dto.ExpectedArrival);
+
+        var stops = dto.ZoneIds.Select((zoneId, index) => new TripStop { ZoneId = zoneId, Sequence = index + 1 }).ToList();
+
+        Notification? notification = null;
+        if (trip.DriverId.HasValue)
+        {
+            notification = new Notification
+            {
+                UserId = trip.DriverId.Value,
+                Title = "Trip updated",
+                Message = $"Trip {trip.Reference} has been updated.",
+                Link = $"/trips/{trip.Id}",
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            };
+        }
+
+        await tripRepository.UpdateWithStopsAsync(trip, stops, notification);
+
+        var zoneById = zones.ToDictionary(z => z.Id);
+        return trip.ToDto(stops.Select(s => (s, zoneById[s.ZoneId])).ToList());
+    }
+
     public async Task<TripResponseDto> GetByIdAsync(int id)
     {
         var trip = await tripRepository.GetByIdAsync(id)
