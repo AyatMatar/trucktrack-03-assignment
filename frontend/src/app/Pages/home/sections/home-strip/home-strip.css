@@ -1,0 +1,119 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+
+:host {
+  display: block;
+}
+
+.strip {
+  border-top: 1px solid rgba(170, 184, 208, 0.1);
+  border-bottom: 1px solid rgba(170, 184, 208, 0.1);
+  background: #0b1640;
+  font-family: Inter, 'Segoe UI', Roboto, sans-serif;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 1484px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  min-height: 150px;
+  padding: 0 32px;
+  border-left: 1px solid rgba(170, 184, 208, 0.12);
+}
+
+.item:first-child {
+  border-left: 0;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  background: #16255f;
+  color: #7aa5ff;
+  font-size: 22px;
+  transition: background 0.25s, color 0.25s;
+}
+
+.item:hover .icon {
+  background: #2166f3;
+  color: #fff;
+}
+
+strong {
+  display: block;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.1px;
+}
+
+.item span:not(.icon) {
+  display: block;
+  margin-top: 4px;
+  color: #aab8d0;
+  font-size: 18px;
+  line-height: 1.45;
+  letter-spacing: 0.2px;
+}
+
+@media (max-width: 1199.98px) {
+  .item {
+    padding: 0 22px;
+  }
+
+  strong {
+    font-size: 18px;
+  }
+
+  .item span:not(.icon) {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .item {
+    min-height: 120px;
+  }
+
+  .item:nth-child(3) {
+    border-left: 0;
+  }
+
+  .item:nth-child(n + 3) {
+    border-top: 1px solid rgba(170, 184, 208, 0.12);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .inner {
+    grid-template-columns: 1fr;
+  }
+
+  .item {
+    min-height: 0;
+    padding: 20px;
+    border-left: 0;
+  }
+
+  .item + .item {
+    border-top: 1px solid rgba(170, 184, 208, 0.12);
+  }
+}

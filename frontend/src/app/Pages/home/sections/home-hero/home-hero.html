@@ -1,0 +1,130 @@
+<section id="hero" class="hero">
+  <div class="glow glow-a" aria-hidden="true"></div>
+  <div class="glow glow-b" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <span class="live-badge fade-in"><span class="live-dot"></span>Live Tracking</span>
+
+      <h1 class="fade-in">Real-time truck tracking for <span class="accent">every delivery</span></h1>
+
+      <p class="lead fade-in">
+        Plan trips, follow every truck on a live map, and prove each delivery with confidence.
+      </p>
+
+      <div class="actions fade-in">
+        <a class="btn-main" routerLink="/login">
+          Get Started <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+        <button type="button" class="btn-ghost" (click)="focusTracking()">
+          <i class="bi bi-geo-alt" aria-hidden="true"></i> Track a Delivery
+        </button>
+      </div>
+
+      <form class="track-form fade-in" (submit)="track($event)">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input
+          #trackingInput
+          type="text"
+          placeholder="Enter your tracking code or link"
+          aria-label="Tracking code or link"
+          [value]="trackingCode()"
+          (input)="onTrackingInput($any($event.target).value)"
+        />
+        <button type="submit">Track</button>
+      </form>
+      @if (trackingError()) {
+        <p class="track-error" role="alert">{{ trackingError() }}</p>
+      } @else {
+        <p class="track-hint fade-in">You can find it in the tracking link sent with your order.</p>
+      }
+    </div>
+
+    <div class="hero-art fade-in">
+      <svg
+        #illustration
+        viewBox="0 0 520 440"
+        role="img"
+        aria-label="A delivery truck following a dotted route to a location pin"
+      >
+        <defs>
+          <linearGradient id="tt-pin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3B7BF5" />
+            <stop offset="1" stop-color="#1747B8" />
+          </linearGradient>
+          <linearGradient id="tt-box" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4D8DFF" />
+            <stop offset="1" stop-color="#2166F3" />
+          </linearGradient>
+          <radialGradient id="tt-halo">
+            <stop offset="0" stop-color="#2166F3" stop-opacity="0.26" />
+            <stop offset="1" stop-color="#2166F3" stop-opacity="0" />
+          </radialGradient>
+          <filter id="tt-shadow" x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#020817" flood-opacity="0.6" />
+          </filter>
+          <filter id="tt-soft" x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#020817" flood-opacity="0.4" />
+          </filter>
+        </defs>
+
+        <circle cx="300" cy="230" r="210" fill="url(#tt-halo)" />
+
+        <!-- route -->
+        <path
+          id="tt-route"
+          class="route"
+          d="M60 372 C 150 382, 168 282, 250 284 S 360 266, 400 240"
+        />
+        <circle cx="60" cy="372" r="7" class="route-start" />
+
+        <!-- pin: about a fifth smaller, scaled from its tip -->
+        <ellipse cx="400" cy="241" rx="20" ry="6" class="pulse" />
+        <ellipse cx="400" cy="241" rx="20" ry="6" class="pulse pulse-late" />
+        <g transform="translate(400 236) scale(0.78) translate(-400 -236)">
+          <g class="pin" filter="url(#tt-soft)">
+            <path
+              d="M400 236 C 386 210, 346 182, 346 132 A 54 54 0 1 1 454 132 C 454 182, 414 210, 400 236 Z"
+              fill="url(#tt-pin)"
+            />
+            <circle cx="400" cy="132" r="16" fill="#fff" />
+            <ellipse cx="378" cy="104" rx="13" ry="7" fill="#fff" opacity="0.16" transform="rotate(-30 378 104)" />
+          </g>
+        </g>
+
+        <!-- truck -->
+        <g class="truck" filter="url(#tt-shadow)">
+          <g transform="translate(0 -22) scale(1.12)">
+            <ellipse cx="0" cy="21" rx="44" ry="5" fill="#020817" opacity="0.35" />
+            <rect x="-44" y="-26" width="56" height="36" rx="7" fill="url(#tt-box)" />
+            <rect x="-36" y="-14" width="40" height="4" rx="2" fill="#fff" opacity="0.35" />
+            <path d="M14 -16 h16 q6 0 9 5 l7 11 q2 3 2 6 v4 q0 4 -4 4 h-30 z" fill="#2166F3" />
+            <path d="M20 -11 h9 q3 0 5 3 l5 8 h-19 z" fill="#CFE0FF" />
+            <circle cx="-26" cy="11" r="9" fill="#0B1730" stroke="#4D8DFF" stroke-width="3" />
+            <circle cx="26" cy="11" r="9" fill="#0B1730" stroke="#4D8DFF" stroke-width="3" />
+            <circle cx="-26" cy="11" r="3" fill="#4D8DFF" />
+            <circle cx="26" cy="11" r="3" fill="#4D8DFF" />
+          </g>
+          <!-- drives the dotted route to the pin, then starts again -->
+          <animateMotion
+            dur="7s"
+            repeatCount="indefinite"
+            rotate="auto"
+            calcMode="linear"
+            keyPoints="0;0.82;0.82"
+            keyTimes="0;0.82;1"
+          >
+            <mpath href="#tt-route" />
+          </animateMotion>
+          <animate
+            attributeName="opacity"
+            values="0;1;1;0;0"
+            keyTimes="0;0.06;0.8;0.88;1"
+            dur="7s"
+            repeatCount="indefinite"
+          />
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>

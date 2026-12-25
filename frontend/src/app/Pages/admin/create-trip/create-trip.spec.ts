@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CreateTrip } from './create-trip';
 import { CustomerService } from '../../../core/services/customer.service';
@@ -38,6 +39,7 @@ describe('CreateTrip', () => {
     await TestBed.configureTestingModule({
       imports: [CreateTrip],
       providers: [
+        provideRouter([]),
         { provide: CustomerService, useValue: customerService },
         { provide: ZoneService, useValue: zoneService },
         { provide: TripService, useValue: tripService },

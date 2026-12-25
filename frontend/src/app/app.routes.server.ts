@@ -25,6 +25,11 @@ export const serverRoutes: ServerRoute[] = [
   },
 
   {
+    path: 'admin/trips/:id/edit',
+    renderMode: RenderMode.Client,
+  },
+
+  {
     path: '**',
     renderMode: RenderMode.Prerender,
   },

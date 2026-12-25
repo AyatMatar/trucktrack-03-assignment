@@ -1,0 +1,148 @@
+:host {
+  display: block;
+}
+
+/* light section between the dark hero and the dark "why" section */
+.features {
+  padding: 104px 24px;
+  background: #f4f6fd;
+  scroll-margin-top: 80px;
+}
+
+.inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.heading {
+  max-width: 820px;
+  margin-bottom: 56px;
+}
+
+.eyebrow {
+  color: #2166f3;
+  font: 600 15px Poppins, sans-serif;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+}
+
+h2 {
+  margin: 14px 0 18px;
+  color: #0b1730;
+  font: 800 clamp(32px, 4.4vw, 56px) / 1.12 Poppins, sans-serif;
+  letter-spacing: -1.2px;
+}
+
+.heading p {
+  max-width: 640px;
+  margin: 0;
+  color: #4a5a78;
+  font-size: 19px;
+  line-height: 1.6;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 40px 36px 34px;
+  border: 1px solid #e2e8f4;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(11, 23, 48, 0.04);
+  transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+}
+
+.card:hover {
+  border-color: #cfdcf5;
+  box-shadow: 0 24px 48px -24px rgba(11, 23, 48, 0.25);
+  transform: translateY(-6px);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 30px;
+  border-radius: 16px;
+  background: #0b1730;
+  color: #8fb6ff;
+  font-size: 26px;
+}
+
+h3 {
+  margin: 0 0 14px;
+  color: #0b1730;
+  font: 600 23px Poppins, sans-serif;
+}
+
+.card p {
+  flex: 1;
+  margin: 0;
+  color: #5b6b86;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+ul {
+  margin: 26px 0 0;
+  padding: 22px 0 0;
+  border-top: 1px solid #e8edf6;
+  list-style: none;
+}
+
+li {
+  position: relative;
+  padding-left: 20px;
+  color: #0b1730;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+li + li {
+  margin-top: 12px;
+}
+
+li::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2166f3;
+}
+
+@media (max-width: 991.98px) {
+  .grid {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .features {
+    padding: 72px 20px;
+  }
+
+  .heading {
+    margin-bottom: 36px;
+  }
+
+  .heading p {
+    font-size: 17px;
+  }
+
+  .card {
+    padding: 30px 24px;
+  }
+}

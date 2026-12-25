@@ -1,0 +1,6 @@
+/* the whole landing page sits on the TruckTrack navy */
+:host {
+  display: block;
+  background: #0b1730;
+  color: #fff;
+}

@@ -1,0 +1,87 @@
+/* navy bar that matches the landing page and the login page */
+.header {
+  padding: 22px 0;
+  border-bottom: 1px solid rgba(170, 184, 208, 0.1);
+  transition: background 0.3s, padding 0.3s, box-shadow 0.3s;
+}
+
+.header.is-scrolled {
+  padding: 12px 0;
+  background: rgba(11, 23, 48, 0.88);
+  box-shadow: 0 10px 30px -18px rgba(2, 8, 23, 0.9);
+  backdrop-filter: blur(12px);
+}
+
+@media (min-width: 1200px) {
+  .navmenu a:not(.nav-cta) {
+    position: relative;
+  }
+
+  .navmenu a:not(.nav-cta)::after {
+    content: '';
+    position: absolute;
+    right: 15px;
+    bottom: 10px;
+    left: 15px;
+    height: 2px;
+    border-radius: 2px;
+    background: #4D8DFF;
+    transform: scaleX(0);
+    transition: transform 0.25s;
+  }
+
+  .navmenu a:not(.nav-cta):hover::after,
+  .navmenu a.active::after {
+    transform: scaleX(1);
+  }
+
+  .navmenu .nav-cta {
+    margin-left: 14px;
+    padding: 10px 24px;
+    border-radius: 10px;
+    background: #2166F3;
+    color: #fff;
+    font-weight: 500;
+    box-shadow: 0 10px 24px -12px rgba(33, 102, 243, 0.9);
+    transition: background 0.25s, transform 0.25s;
+  }
+
+  .navmenu .nav-cta:hover {
+    background: #3576F5;
+    color: #fff;
+    transform: translateY(-1px);
+  }
+}
+
+/* phones and tablets: the open menu is a compact navy panel */
+@media (max-width: 1199px) {
+  .navmenu ul {
+    bottom: auto;
+    padding: 12px;
+    border: 1px solid rgba(169, 189, 255, 0.16);
+    border-radius: 16px;
+    background: #0e1d3a;
+    box-shadow: 0 30px 60px -20px rgba(2, 8, 23, 0.9);
+  }
+
+  .navmenu a,
+  .navmenu a:focus {
+    padding: 12px 14px;
+    border-radius: 10px;
+    color: #cfe0ff;
+  }
+
+  .navmenu a:hover,
+  .navmenu a.active {
+    background: rgba(33, 102, 243, 0.16);
+    color: #fff;
+  }
+
+  .navmenu .nav-cta,
+  .navmenu .nav-cta:focus {
+    justify-content: center;
+    margin-top: 8px;
+    background: #2166F3;
+    color: #fff;
+  }
+}

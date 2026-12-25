@@ -1,7 +1,14 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Trip Details</h1>
 
-  <a routerLink="/admin/trips" class="btn btn-secondary"> Back to Trips </a>
+  <div class="d-flex gap-2">
+    @if (trip(); as t) {
+      @if (t.status === 'Planned' || t.status === 'Dispatched') {
+        <a [routerLink]="['/admin/trips', t.id, 'edit']" class="btn btn-primary"> Edit trip </a>
+      }
+    }
+    <a routerLink="/admin/trips" class="btn btn-secondary"> Back to Trips </a>
+  </div>
 </div>
 
 @if (loading()) {

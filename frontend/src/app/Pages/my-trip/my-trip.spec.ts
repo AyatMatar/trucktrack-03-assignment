@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { MyTrips } from './my-trip';
 import { MyTripsService } from '../../core/services/my-trip.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ProfileService } from '../../core/services/profile.service';
 
 describe('MyTrips', () => {
   let component: MyTrips;
@@ -23,6 +24,11 @@ describe('MyTrips', () => {
   };
   const authService = {
     getToken: vi.fn().mockReturnValue('token'),
+    logout: vi.fn(),
+  };
+  const profileService = {
+    getMyProfile: vi.fn().mockReturnValue(of({ fullName: 'Omar Nasser', photoUrl: null })),
+    photoSrc: vi.fn().mockReturnValue(null),
   };
 
   beforeEach(async () => {
@@ -40,6 +46,7 @@ describe('MyTrips', () => {
         { provide: MyTripsService, useValue: myTripsService },
         { provide: NotificationService, useValue: notificationService },
         { provide: AuthService, useValue: authService },
+        { provide: ProfileService, useValue: profileService },
       ],
     }).compileComponents();
 
@@ -87,5 +94,31 @@ describe('MyTrips', () => {
     expect(notificationService.markAsRead).toHaveBeenCalledWith(1);
     expect(component.notifications()[0].isRead).toBe(true);
     expect(component.unreadCount()).toBe(0);
+  });
+
+  it('should show the driver name and initials', () => {
+    expect(component.driverName()).toBe('Omar Nasser');
+    expect(component.initials()).toBe('ON');
+  });
+
+  it('should open one menu at a time', () => {
+    component.toggleMenu('bell');
+    expect(component.openMenu()).toBe('bell');
+
+    component.toggleMenu('user');
+    expect(component.openMenu()).toBe('user');
+
+    component.closeMenu();
+    expect(component.openMenu()).toBeNull();
+  });
+
+  it('should log out and go to the login page', () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.logout();
+
+    expect(authService.logout).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/login']);
   });
 });

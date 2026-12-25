@@ -1,0 +1,35 @@
+<section id="benefits" class="benefits">
+  <div class="inner">
+    <div class="intro reveal">
+      <span class="eyebrow">Why teams switch</span>
+      <h2>Fewer phone calls. Fewer disputes. Happier customers.</h2>
+      <p>
+        TruckTrack replaces "where is my truck?" with an answer your customers can check for
+        themselves, and gives your team a record that holds up when something goes wrong.
+      </p>
+
+      <ul class="reasons">
+        @for (reason of reasons; track reason.title) {
+          <li>
+            <span class="check" aria-hidden="true"><i class="bi bi-check2"></i></span>
+            <div>
+              <strong>{{ reason.title }}</strong>
+              <span>{{ reason.text }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="facts">
+      @for (fact of facts; track fact.text; let i = $index) {
+        <div class="fact reveal" [attr.data-delay]="i * 100">
+          <p class="value">
+            {{ fact.value }}<span>{{ fact.unit }}</span>
+          </p>
+          <p class="label">{{ fact.text }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
