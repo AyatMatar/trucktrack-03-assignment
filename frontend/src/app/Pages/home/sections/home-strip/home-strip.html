@@ -1,0 +1,13 @@
+<section class="strip" aria-label="Highlights">
+  <ul class="inner">
+    @for (item of items; track item.title) {
+      <li class="item">
+        <span class="icon" aria-hidden="true"><i class="bi {{ item.icon }}"></i></span>
+        <div>
+          <strong>{{ item.title }}</strong>
+          <span>{{ item.text }}</span>
+        </div>
+      </li>
+    }
+  </ul>
+</section>

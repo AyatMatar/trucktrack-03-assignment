@@ -1,0 +1,27 @@
+<section id="features" class="features">
+  <div class="inner">
+    <div class="heading reveal">
+      <span class="eyebrow">Features</span>
+      <h2>Everything your delivery team needs</h2>
+      <p>
+        From the depot to the doorstep, TruckTrack gives dispatchers and drivers one shared view of
+        every trip.
+      </p>
+    </div>
+
+    <div class="grid">
+      @for (feature of features; track feature.title; let i = $index) {
+        <article class="card reveal" [attr.data-delay]="i * 120">
+          <span class="icon" aria-hidden="true"><i class="bi {{ feature.icon }}"></i></span>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.text }}</p>
+          <ul>
+            @for (point of feature.points; track point) {
+              <li>{{ point }}</li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+  </div>
+</section>

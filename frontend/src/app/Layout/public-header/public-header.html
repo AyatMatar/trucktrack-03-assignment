@@ -1,4 +1,4 @@
-<header id="header" class="header d-flex align-items-center fixed-top">
+<header id="header" class="header d-flex align-items-center fixed-top" [class.is-scrolled]="scrolled()">
   <div class="container-fluid container-xl position-relative d-flex align-items-center">
     <a routerLink="/" class="logo d-flex align-items-center me-auto" (click)="closeMenu()">
       <i class="bi bi-truck fs-2 me-2 text-white"></i>
@@ -16,10 +16,14 @@
             >Home</a
           >
         </li>
-        
         <li><a routerLink="/about" routerLinkActive="active" (click)="closeMenu()">About</a></li>
-        <li><a routerLink="/admin" (click)="closeMenu()">Admin</a></li>
-        <li><a routerLink="/login" routerLinkActive="active" (click)="closeMenu()">Login</a></li>
+        <li><a routerLink="/" fragment="features" (click)="closeMenu()">Features</a></li>
+        <li><a routerLink="/" fragment="contact" (click)="closeMenu()">Contact</a></li>
+        @if (workspace(); as space) {
+          <li><a class="nav-cta" [routerLink]="space.link" (click)="closeMenu()">{{ space.label }}</a></li>
+        } @else {
+          <li><a class="nav-cta" routerLink="/login" (click)="closeMenu()">Login</a></li>
+        }
       </ul>
       <i
         class="mobile-nav-toggle d-xl-none bi"
