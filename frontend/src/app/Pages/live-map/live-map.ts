@@ -48,7 +48,7 @@ export class LiveMap implements OnDestroy {
         attribution: '&copy; OpenStreetMap contributors',
       }).addTo(this.map);
 
-      // zones do not move, so they are loaded and drawn once (brief 6.2)
+      // zones do not move so they are loaded and drawn once  referring section 6.2
       this.loadZones();
 
       this.live.loadSnapshot();
@@ -93,7 +93,7 @@ export class LiveMap implements OnDestroy {
       })
         .addTo(this.map)
         .bindPopup(`${z.name} (${z.type})`)
-        // keep zones under the truck markers so trucks stay clickable
+        // keeping zones under the truck markers so trucks stay clickable
         .bringToBack();
     }
   }
