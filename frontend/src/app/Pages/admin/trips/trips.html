@@ -1,4 +1,7 @@
-<h1 class="h3 mb-3">Trips</h1>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Trips</h1>
+  <a routerLink="/admin/trips/new" class="btn btn-primary">New trip</a>
+</div>
 
 <div class="card mb-3">
   <div class="card-header">
@@ -312,6 +315,14 @@
                           : 'Dispatch'
                       }}
                     </button>
+                  }
+                  @if (trip.status === 'Planned' || trip.status === 'Dispatched') {
+                    <a
+                      class="btn btn-outline-primary btn-sm ms-1"
+                      [routerLink]="['/admin/trips', trip.id, 'edit']"
+                    >
+                      Edit
+                    </a>
                   } @else {
                     <span class="text-muted">—</span>
                   }

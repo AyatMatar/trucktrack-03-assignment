@@ -66,8 +66,16 @@ export class TripService {
     return this.http.get<TripDetailsResponse>(`${this.apiUrl}/${id}/details`);
   }
 
+  getById(id: number): Observable<TripResponse> {
+    return this.http.get<TripResponse>(`${this.apiUrl}/${id}`);
+  }
+
   create(body: CreateTripRequest): Observable<TripResponse> {
     return this.http.post<TripResponse>(this.apiUrl, body);
+  }
+
+  update(id: number, body: CreateTripRequest): Observable<TripResponse> {
+    return this.http.put<TripResponse>(`${this.apiUrl}/${id}`, body);
   }
 
   assign(id: number, body: AssignTripRequest): Observable<void> {

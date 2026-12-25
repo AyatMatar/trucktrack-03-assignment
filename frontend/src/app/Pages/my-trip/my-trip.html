@@ -5,21 +5,129 @@
         <span class="brand-icon" aria-hidden="true">
           <i class="bi bi-truck"></i>
         </span>
-        <div class="brand-text">
-          <div class="brand-title">
-            TruckTrack
-            <span class="driver-badge">Driver</span>
-          </div>
-          <div class="brand-subtitle">
-            Your assigned trips and dispatch notifications.
-          </div>
-        </div>
+        <span class="brand-title">
+          TruckTrack
+          <span class="driver-badge">Driver</span>
+        </span>
       </div>
 
-      <a class="profile-btn" routerLink="/profile">
-        <i class="bi bi-person" aria-hidden="true"></i>
-        <span>Profile</span>
-      </a>
+
+      <div class="header-actions">
+        <!-- notifications -->
+        <div class="menu-wrap">
+          <button
+            type="button"
+            class="icon-btn"
+            [class.active]="openMenu() === 'bell'"
+            (click)="toggleMenu('bell')"
+            aria-label="Notifications"
+            [attr.aria-expanded]="openMenu() === 'bell'"
+          >
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            @if (unreadCount() > 0) {
+              <span class="bell-badge">{{ unreadCount() }}</span>
+            }
+          </button>
+
+          @if (openMenu() === 'bell') {
+            <div class="menu notif-menu">
+              <div class="menu-head">
+                <span class="menu-title">Notifications</span>
+                <span class="menu-meta">{{ unreadCount() }} unread</span>
+              </div>
+
+              <div class="menu-body">
+                @if (notificationsError()) {
+                  <div class="alert alert-danger">{{ notificationsError() }}</div>
+                }
+
+                @if (notificationsLoading()) {
+                  <p class="muted">Loading notifications...</p>
+                } @else if (notifications().length === 0) {
+                  <p class="muted">No notifications yet.</p>
+                } @else {
+                  <div class="notification-list">
+                    @for (notification of notifications(); track notification.id) {
+                      <article
+                        class="notification-item"
+                        [class.unread]="!notification.isRead"
+                      >
+                        <div class="notification-content">
+                          <p class="notification-title">
+                            {{ notification.title }}
+                          </p>
+                          <p class="notification-message">
+                            {{ notification.message }}
+                          </p>
+                        </div>
+
+                        <div class="notification-actions">
+                          <span class="notification-date">
+                            {{ notification.createdAt | date: 'short' }}
+                          </span>
+
+                          @if (!notification.isRead) {
+                            <button
+                              type="button"
+                              class="btn-read"
+                              (click)="markAsRead(notification)"
+                              [disabled]="markingId() === notification.id"
+                            >
+                              {{
+                                markingId() === notification.id
+                                  ? 'Marking...'
+                                  : 'Mark as read'
+                              }}
+                            </button>
+                          } @else {
+                            <span class="read-badge">Read</span>
+                          }
+                        </div>
+                      </article>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- driver menu -->
+        <div class="menu-wrap">
+          <button
+            type="button"
+            class="user-btn"
+            [class.active]="openMenu() === 'user'"
+            (click)="toggleMenu('user')"
+            [attr.aria-expanded]="openMenu() === 'user'"
+          >
+            @if (photoUrl(); as photo) {
+              <img class="avatar" [src]="photo" alt="" (error)="photoUrl.set(null)" />
+            } @else {
+              <span class="avatar">{{ initials() }}</span>
+            }
+            <span class="user-name">{{ driverName() || 'Driver' }}</span>
+            <i class="bi bi-chevron-down user-chevron" aria-hidden="true"></i>
+          </button>
+
+          @if (openMenu() === 'user') {
+            <div class="menu user-menu">
+              <div class="menu-user">
+                <strong>{{ driverName() || 'Driver' }}</strong>
+                <span>Driver</span>
+              </div>
+              <a class="menu-item" routerLink="/profile" (click)="closeMenu()">
+                <i class="bi bi-person" aria-hidden="true"></i>
+                Profile
+              </a>
+              <button type="button" class="menu-item danger" (click)="logout()">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                Log out
+              </button>
+            </div>
+          }
+        </div>
+      </div>
     </div>
   </header>
 
@@ -27,87 +135,11 @@
     <div class="page-intro">
       <h1 class="page-title">My trips</h1>
       <p class="page-subtitle">
-        Your assigned trips and dispatch notifications.
+        Your assigned trips and their deliveries.
       </p>
     </div>
 
     <app-driver-dashboard />
-
-    <section class="panel notification-panel">
-      <button
-        type="button"
-        class="panel-head panel-toggle"
-        (click)="toggleNotifications()"
-      >
-        <span class="panel-title">
-          <i class="bi bi-bell" aria-hidden="true"></i>
-          Notifications
-          @if (unreadCount() > 0) {
-            <span class="count-badge">{{ unreadCount() }}</span>
-          }
-        </span>
-        <i
-          class="bi bi-chevron-down chevron"
-          [class.rotated]="!notificationsOpen()"
-          aria-hidden="true"
-        ></i>
-      </button>
-
-      @if (notificationsOpen()) {
-        <div class="panel-body notification-body">
-          @if (notificationsError()) {
-            <div class="alert alert-danger">{{ notificationsError() }}</div>
-          }
-
-          @if (notificationsLoading()) {
-            <p class="muted">Loading notifications...</p>
-          } @else if (notifications().length === 0) {
-            <p class="muted">No notifications yet.</p>
-          } @else {
-            <div class="notification-list">
-              @for (notification of notifications(); track notification.id) {
-                <article
-                  class="notification-item"
-                  [class.unread]="!notification.isRead"
-                >
-                  <div class="notification-content">
-                    <p class="notification-title">
-                      {{ notification.title }}
-                    </p>
-                    <p class="notification-message">
-                      {{ notification.message }}
-                    </p>
-                  </div>
-
-                  <div class="notification-actions">
-                    <span class="notification-date">
-                      {{ notification.createdAt | date: 'short' }}
-                    </span>
-
-                    @if (!notification.isRead) {
-                      <button
-                        type="button"
-                        class="btn-read"
-                        (click)="markAsRead(notification)"
-                        [disabled]="markingId() === notification.id"
-                      >
-                        {{
-                          markingId() === notification.id
-                            ? 'Marking...'
-                            : 'Mark as read'
-                        }}
-                      </button>
-                    } @else {
-                      <span class="read-badge">Read</span>
-                    }
-                  </div>
-                </article>
-              }
-            </div>
-          }
-        </div>
-      }
-    </section>
 
     <section class="panel">
       <div class="panel-head">

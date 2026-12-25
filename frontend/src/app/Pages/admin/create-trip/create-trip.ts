@@ -1,11 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, map, of, switchMap, tap } from 'rxjs';
 
 import { CustomerResponse } from '../../../core/models/customer.models';
 import { ZoneResponse } from '../../../core/models/zone.models';
-import { CreateTripRequest } from '../../../core/models/trip.models';
+import { CreateTripRequest, TripResponse } from '../../../core/models/trip.models';
 import { TruckResponse } from '../../../core/models/truck.models';
 import { DriverResponse } from '../../../core/models/user.models';
 
@@ -16,7 +17,7 @@ import { TruckService } from '../../../core/services/truck.service';
 import { UserService } from '../../../core/services/user.service';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   selector: 'app-create-trip',
   styleUrl: './create-trip.css',
   templateUrl: './create-trip.html',
@@ -28,7 +29,17 @@ export class CreateTrip implements OnInit {
   private readonly tripService = inject(TripService);
   private readonly truckService = inject(TruckService);
   private readonly userService = inject(UserService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private createdTripId: number | null = null;
+
+  // edit mode: /admin/trips/:id/edit
+  readonly tripId = Number(this.route.snapshot.paramMap.get('id')) || null;
+  private allCustomers: CustomerResponse[] = [];
+  private editTrip: TripResponse | null = null;
+  tripLoading = signal(this.tripId !== null);
+  tripError = signal('');
+  tripReference = signal('');
 
   customers = signal<CustomerResponse[]>([]);
   zones = signal<ZoneResponse[]>([]);
@@ -112,6 +123,78 @@ export class CreateTrip implements OnInit {
     this.loadZones();
     this.loadTrucks();
     this.loadDrivers();
+
+    if (this.tripId !== null) {
+      this.loadTrip(this.tripId);
+    }
+  }
+
+  private loadTrip(id: number): void {
+    this.tripService.getById(id).subscribe({
+      next: trip => {
+        this.tripReference.set(trip.reference);
+
+        if (trip.status !== 'Planned' && trip.status !== 'Dispatched') {
+          this.tripError.set('Only planned or dispatched trips can be edited.');
+        } else {
+          this.editTrip = trip;
+          this.fillForm();
+        }
+        this.tripLoading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.tripError.set(
+          err.status === 404 ? 'Trip not found.' : 'Could not load the trip.'
+        );
+        this.tripLoading.set(false);
+      },
+    });
+  }
+
+  // runs after the trip, customers and zones are all loaded
+  private fillForm(): void {
+    const trip = this.editTrip;
+
+    if (!trip || this.customersLoading() || this.zonesLoading()) {
+      return;
+    }
+
+    // the trip's own customer stays selectable even if it is now inactive
+    if (!this.customers().some(customer => customer.id === trip.customerId)) {
+      const customer = this.allCustomers.find(item => item.id === trip.customerId);
+      if (customer) {
+        this.customers.update(customers => [...customers, customer]);
+      }
+    }
+
+    this.form.patchValue({
+      reference: trip.reference,
+      customerId: trip.customerId,
+      customerName: trip.customerName ?? '',
+      customerPhone: trip.customerPhone ?? '',
+      customerEmail: trip.customerEmail ?? '',
+      plannedStart: this.toLocalInput(trip.plannedStart),
+      expectedArrival: this.toLocalInput(trip.expectedArrival),
+    });
+
+    this.selectedCustomerId.set(trip.customerId);
+
+    const stops = [...trip.stops]
+      .sort((a, b) => a.sequence - b.sequence)
+      .map(stop => this.zones().find(zone => zone.id === stop.zoneId))
+      .filter((zone): zone is ZoneResponse => !!zone);
+
+    this.selectedStops.set(stops);
+    this.editTrip = null;
+  }
+
+  // UTC from the API to the yyyy-MM-ddTHH:mm value of a datetime-local input
+  private toLocalInput(value: string): string {
+    const date = new Date(value);
+    const pad = (n: number) => String(n).padStart(2, '0');
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+      `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   private loadCustomers(
@@ -125,10 +208,12 @@ export class CreateTrip implements OnInit {
         if (page < result.totalPages) {
           this.loadCustomers(page + 1, customers);
         } else {
+          this.allCustomers = customers;
           this.customers.set(
             customers.filter(customer => customer.isActive)
           );
           this.customersLoading.set(false);
+          this.fillForm();
         }
       },
       error: () => {
@@ -151,6 +236,7 @@ export class CreateTrip implements OnInit {
         } else {
           this.zones.set(zones);
           this.zonesLoading.set(false);
+          this.fillForm();
         }
       },
       error: () => {
@@ -273,6 +359,8 @@ export class CreateTrip implements OnInit {
   submit(): void {
     if (
       this.saving() ||
+      this.tripLoading() ||
+      this.tripError() ||
       this.customersLoading() ||
       this.zonesLoading() ||
       this.trucksLoading() ||
@@ -361,6 +449,11 @@ export class CreateTrip implements OnInit {
       zoneIds: stops.map(stop => stop.id),
     };
 
+    if (this.tripId !== null) {
+      this.saveChanges(this.tripId, body);
+      return;
+    }
+
     const shouldAssign = values.truckId !== null &&
       values.driverId !== null;
 
@@ -414,6 +507,29 @@ export class CreateTrip implements OnInit {
               err.error?.message ||
               err.error?.detail ||
               'Could not create the trip. Check the data and try again.'
+            );
+          }
+        },
+      });
+  }
+
+  private saveChanges(id: number, body: CreateTripRequest): void {
+    this.saving.set(true);
+
+    this.tripService
+      .update(id, body)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: trip => this.router.navigate(['/admin/trips', trip.id]),
+
+        error: (err: HttpErrorResponse) => {
+          if (err.status === 409) {
+            this.error.set('This trip reference already exists.');
+          } else {
+            this.error.set(
+              err.error?.message ||
+              err.error?.detail ||
+              'Could not save the trip. Check the data and try again.'
             );
           }
         },

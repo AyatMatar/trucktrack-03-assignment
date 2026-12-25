@@ -48,6 +48,13 @@ namespace TruckTrack.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<TripResponseDto>> Update(int id, CreateTripRequestDto dto)
+        {
+            var updated = await tripService.UpdateAsync(id, dto);
+            return Ok(updated);
+        }
+
         [HttpPost("{id:int}/dispatch")]
       
         public async Task<ActionResult<TripResponseDto>> Dispatch(int id)
