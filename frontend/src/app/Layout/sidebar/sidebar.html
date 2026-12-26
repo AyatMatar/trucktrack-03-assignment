@@ -12,48 +12,46 @@
     </a>
 
     <ul class="sidebar-nav">
-      <li class="sidebar-item">
-        <a
-          class="sidebar-link"
-          routerLink="/admin"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          >Dashboard</a
-        >
+      <li
+        class="sidebar-item"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <a class="sidebar-link" routerLink="/admin">Dashboard</a>
       </li>
       <!-- show these only for admin.. -->
       @if (isAdmin()) {
-        <li class="sidebar-item">
-          <a class="sidebar-link" routerLink="/admin/users" routerLinkActive="active">Users</a>
+        <li
+          class="sidebar-item"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          <a class="sidebar-link" routerLink="/admin/users">Users</a>
         </li>
-        <li class="sidebar-item">
-          <a class="sidebar-link" routerLink="/admin/users/new" routerLinkActive="active"
-            >New user</a
-          >
+        <li class="sidebar-item" routerLinkActive="active">
+          <a class="sidebar-link" routerLink="/admin/users/new">New user</a>
         </li>
       }
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/trucks" routerLinkActive="active">Trucks</a>
-      </li>
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/customers" routerLinkActive="active"
-          >Customers</a
-        >
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/admin/trucks">Trucks</a>
       </li>
       <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/zones"> Zones </a>
+        <a class="sidebar-link" routerLink="/admin/customers">Customers</a>
       </li>
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/trips" routerLinkActive="active">Trips</a>
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/admin/zones">Zones</a>
       </li>
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/live-map" routerLinkActive="active">Live Map</a>
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/admin/trips">Trips</a>
       </li>
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/alerts" routerLinkActive="active">Alerts</a>
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/admin/live-map">Live Map</a>
       </li>
-      <li class="sidebar-item">
-        <a class="sidebar-link" routerLink="/admin/reports" routerLinkActive="active"> Reports </a>
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/admin/alerts">Alerts</a>
+      </li>
+      <li class="sidebar-item" routerLinkActive="active">
+        <a class="sidebar-link" routerLink="/admin/reports">Reports</a>
       </li>
     </ul>
   </div>
