@@ -11,6 +11,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: Home },
       { path: 'about', loadComponent: () => import('./Pages/about/about').then((m) => m.About) },
+      { path: 'contact', loadComponent: () => import('./Pages/contact/contact').then((m) => m.Contact) },
     ],
   },
   {
