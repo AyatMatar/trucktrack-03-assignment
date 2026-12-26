@@ -106,6 +106,12 @@ export interface RoutePoint {
   recordedAt: string;
 }
 
+// a stop on the trip page also carries its zone's position [added lat and lang] for the map markers section 6.2
+export interface TripStopDetail extends TripStopResponse {
+  latitude: number;
+  longitude: number;
+}
+
 export interface TripDetailsResponse extends TripResponse {
   startedAt: string | null;
   deliveredAt: string | null;
@@ -116,4 +122,5 @@ export interface TripDetailsResponse extends TripResponse {
   driverId: number | null;
   alerts: TripAlert[];
   routeTravelled: RoutePoint[];
+  stops: TripStopDetail[];
 }

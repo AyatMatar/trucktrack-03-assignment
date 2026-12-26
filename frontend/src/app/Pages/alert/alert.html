@@ -1,153 +1,147 @@
+<h1 class="h3 mb-3">Alerts</h1>
 
-<section class="alerts-page">
-
-  <h1>Alerts</h1>
-
-  <div class="filters">
-
-    @for (f of ['Open', 'Acknowledged', 'Resolved', '']; track f) {
-
-      <button
-        [class.active]="filter() === f"
-        (click)="setFilter($any(f))">
-
-        {{ f || 'All' }}
-
-      </button>
-
-    }
-
-  </div>
-
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
+<div class="alert-filters mb-3">
+  @for (f of filters; track f.label) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="filter() === f.value"
+      [class.btn-outline-secondary]="filter() !== f.value"
+      (click)="setFilter(f.value)"
+    >
+      {{ f.label }}
+    </button>
   }
+</div>
 
-  @if (loading()) {
+@if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+}
 
-    <p>Loading...</p>
-
-  } @else {
-
+@if (loading()) {
+  <p class="text-muted">Loading alerts...</p>
+} @else {
+  <div class="alert-list">
     @for (a of alerts(); track a.id) {
+      <div
+        class="card alert-item"
+        [class.alert-item-speeding]="a.type === 'Speeding'"
+        [class.alert-item-restricted]="a.type === 'RestrictedZone'"
+      >
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-3">
+            <div class="d-flex gap-3">
+              <span class="alert-icon" aria-hidden="true">
+                <i
+                  class="bi"
+                  [class.bi-speedometer2]="a.type === 'Speeding'"
+                  [class.bi-sign-stop]="a.type === 'RestrictedZone'"
+                ></i>
+              </span>
 
-      <article
-        class="alert-card"
-        [class]="'alert-card ' + a.type">
-
-        <div class="row">
-
-          <strong>{{ a.type }}</strong>
-
-          <span class="badge">
-            {{ a.status }}
-          </span>
-
-        </div>
-
-        <p>{{ a.message }}</p>
-
-        <small>
-          {{ a.tripReference }}
-          ·
-          {{ a.truckPlate || '—' }}
-          ·
-          {{ a.createdAt | date: 'short' }}
-        </small>
-
-        @if (a.handledByName) {
-          <small>
-            Handled by: {{ a.handledByName }}
-          </small>
-        }
-
-        @if (a.resolutionNote) {
-          <p class="note">
-            Resolution note: {{ a.resolutionNote }}
-          </p>
-        }
-
-        @if (
-          a.status === 'Open' ||
-          a.status === 'Acknowledged'
-        ) {
-
-          @if (actionId() === a.id) {
-
-            <div class="note-form">
-
-              <h3>
-                {{ actionType() }} Alert
-              </h3>
-
-              <textarea
-                [(ngModel)]="note"
-                maxlength="500"
-                rows="3"
-                placeholder="Enter your note (required)">
-              </textarea>
-
-              <div class="row">
-
-                <button
-                  (click)="confirmAction(a)"
-                  [disabled]="busyId() === a.id">
-
-                  Confirm {{ actionType() }}
-
-                </button>
-
-                <button
-                  class="secondary"
-                  (click)="cancelAction()"
-                  [disabled]="busyId() === a.id">
-
-                  Cancel
-
-                </button>
-
+              <div>
+                <h2 class="alert-title">
+                  {{ a.type === 'RestrictedZone' ? 'Restricted zone' : 'Speeding' }}
+                </h2>
+                <p class="alert-message">{{ a.message }}</p>
+                <div class="alert-meta">
+                  {{ a.tripReference }} · {{ a.truckPlate || '—' }} ·
+                  {{ a.createdAt | date: 'short' }}
+                  @if (a.handledByName) {
+                    · Handled by {{ a.handledByName }}
+                  }
+                </div>
               </div>
-
             </div>
 
-          } @else {
+            <span
+              class="status-pill"
+              [class.status-open]="a.status === 'Open'"
+              [class.status-acknowledged]="a.status === 'Acknowledged'"
+              [class.status-resolved]="a.status === 'Resolved'"
+            >
+              {{ a.status }}
+            </span>
+          </div>
 
-            @if (a.status === 'Open') {
-
-              <button
-                (click)="openAction(a, 'Acknowledge')"
-                [disabled]="busyId() === a.id">
-
-                Acknowledge
-
-              </button>
-
-            }
-
-            @if (a.status === 'Acknowledged') {
-
-              <button
-                (click)="openAction(a, 'Resolve')"
-                [disabled]="busyId() === a.id">
-
-                Resolve...
-
-              </button>
-
-            }
-
+          @if (a.resolutionNote) {
+            <div class="alert-note"><strong>Resolution note:</strong> {{ a.resolutionNote }}</div>
           }
 
-        }
+          @if (a.status === 'Open') {
+            <div class="alert-actions">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="acknowledge(a)"
+                [disabled]="busyId() === a.id"
+              >
+                {{ busyId() === a.id ? 'Acknowledging...' : 'Acknowledge' }}
+              </button>
+            </div>
+          }
 
-      </article>
+          @if (a.status === 'Acknowledged') {
+            @if (resolvingId() === a.id) {
+              <div class="resolve-form">
+                <label class="form-label" [attr.for]="'note-' + a.id">
+                  Resolution note (required)
+                </label>
+                <textarea
+                  class="form-control"
+                  [id]="'note-' + a.id"
+                  [(ngModel)]="note"
+                  maxlength="500"
+                  rows="3"
+                  placeholder="For example: called driver, slowed down"
+                >
+                </textarea>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                  <small class="text-muted">{{ note.length }}/500</small>
+                </div>
 
+                @if (resolveError()) {
+                  <div class="text-danger small mt-1">{{ resolveError() }}</div>
+                }
+
+                <div class="alert-actions">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-success"
+                    (click)="confirmResolve(a)"
+                    [disabled]="busyId() === a.id"
+                  >
+                    {{ busyId() === a.id ? 'Resolving...' : 'Resolve alert' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="cancelResolve()"
+                    [disabled]="busyId() === a.id"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="alert-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-success"
+                  (click)="openResolve(a)"
+                  [disabled]="busyId() === a.id"
+                >
+                  Resolve
+                </button>
+              </div>
+            }
+          }
+        </div>
+      </div>
     } @empty {
-
-      <p>No alerts.</p>
-
+      <div class="card">
+        <div class="card-body empty-state">No alerts here.</div>
+      </div>
     }
-
-  }
-
-</section>
+  </div>
+}

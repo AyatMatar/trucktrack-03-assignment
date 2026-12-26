@@ -327,14 +327,12 @@ export class TripDetails implements OnInit, OnDestroy {
     this.routeLayer.clearLayers();
     this.map.invalidateSize();
 
-    const points = [...(this.trip()?.routeTravelled ?? [])].sort(
+    const trip = this.trip();
+
+    // route travelled .. a line from the saved pings
+    const points = [...(trip?.routeTravelled ?? [])].sort(
       (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
     );
-
-    if (points.length === 0) {
-      this.map.setView([31.95, 35.93], 9);
-      return;
-    }
 
     const positions: L.LatLngTuple[] = points.map((point) => [point.latitude, point.longitude]);
 
@@ -347,26 +345,62 @@ export class TripDetails implements OnInit, OnDestroy {
         .addTo(this.routeLayer);
     }
 
-    this.leaflet
-      .circleMarker(positions[0], {
-        radius: 7,
-        color: 'green',
-        fillOpacity: 1,
-      })
-      .bindPopup('Start of recorded route')
-      .addTo(this.routeLayer);
+    if (positions.length > 0) {
+      this.leaflet
+        .circleMarker(positions[0], {
+          radius: 7,
+          color: 'green',
+          fillOpacity: 1,
+        })
+        .bindPopup('Start of recorded route')
+        .addTo(this.routeLayer);
 
-    this.leaflet
-      .circleMarker(positions[positions.length - 1], {
-        radius: 8,
-        color: '#1a56db',
-        fillOpacity: 1,
-      })
-      .bindPopup('Last recorded position')
-      .addTo(this.routeLayer);
+      this.leaflet
+        .circleMarker(positions[positions.length - 1], {
+          radius: 8,
+          color: '#1a56db',
+          fillOpacity: 1,
+        })
+        .bindPopup('Last recorded position')
+        .addTo(this.routeLayer);
+    }
 
-    this.map.fitBounds(this.leaflet.latLngBounds(positions), {
-      padding: [25, 25],
+    // the stops as markers section 6.2 numbered in trip order
+    const stops = [...(trip?.stops ?? [])].sort((a, b) => a.sequence - b.sequence);
+    const stopPositions: L.LatLngTuple[] = [];
+
+    for (const stop of stops) {
+      const pos: L.LatLngTuple = [stop.latitude, stop.longitude];
+      stopPositions.push(pos);
+
+      const color = stop.zoneType === 'Delivery' ? '#198754' : '#6c757d';
+      const arrival = stop.arrivedAt
+        ? `Arrived ${new Date(stop.arrivedAt).toLocaleString()}`
+        : 'Not arrived';
+
+      this.leaflet
+        .circleMarker(pos, {
+          radius: 10,
+          color,
+          fillColor: color,
+          fillOpacity: 0.85,
+          weight: 2,
+        })
+        .bindTooltip(String(stop.sequence), { permanent: true, direction: 'top' })
+        .bindPopup(`${stop.sequence}. ${stop.zoneName} (${stop.zoneType}) | ${arrival}`)
+        .addTo(this.routeLayer);
+    }
+
+    // fit the map to the route and the stops together
+    const allPositions = [...positions, ...stopPositions];
+    // if no bings let the map default to amman instead of error or showing nothing..
+    if (allPositions.length === 0) {
+      this.map.setView([31.95, 35.93], 9);
+      return;
+    }
+
+    this.map.fitBounds(this.leaflet.latLngBounds(allPositions), {
+      padding: [50, 50],
       maxZoom: 16,
     });
   }

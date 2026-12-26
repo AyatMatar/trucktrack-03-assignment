@@ -63,7 +63,9 @@ public record TripStopDetailDto(
     int Sequence,
     DateTime? ArrivedAt,
     string? ReceiverName,
-    string? PodPhotoUrl
+    string? PodPhotoUrl,
+    double Latitude,
+    double Longitude
 
 );
 

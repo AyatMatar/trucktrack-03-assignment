@@ -50,5 +50,4 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./Pages/my-trip-details/my-trip-details').then((m) => m.MyTripDetailsPage),
   },
- 
 ];
