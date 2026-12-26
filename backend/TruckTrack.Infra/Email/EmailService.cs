@@ -34,7 +34,7 @@ public class EmailService(IOptions<EmailSettings> options, ILogger<EmailService>
     }
     public async Task SendTripStartedAsync(Trip trip)
     {
-        var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/tracking/{trip.TrackingToken}";
+        var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/track/{trip.TrackingToken}";
 
         var body = $"""
         <p>Hello {WebUtility.HtmlEncode(trip.CustomerName)},</p>
