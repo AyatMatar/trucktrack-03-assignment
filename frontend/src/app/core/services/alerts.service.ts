@@ -33,42 +33,28 @@ export class AlertsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/alerts`;
 
-getAlerts(status: AlertStatus | '', page = 1, pageSize = 20) {
-
+  getAlerts(status: AlertStatus | '', page = 1, pageSize = 20) {
     const params: Record<string, string | number> = {
       page,
-      pageSize
+      pageSize,
     };
 
     if (status) {
       params['status'] = status;
     }
 
-    return this.http.get<AlertsPage>(
-      this.baseUrl,
-      { params }
-    );
+    return this.http.get<AlertsPage>(this.baseUrl, { params });
   }
 
-  // Acknowledge alert
-  acknowledge(id: number, text: string) {
-
-    return this.http.post(
-      `${this.baseUrl}/${id}/acknowledge`,
-      {
-        note: text
-      }
-    );
+  // Acknowledge alert no note needed section 5.2 the API saves who handled it
+  acknowledge(id: number) {
+    return this.http.post(`${this.baseUrl}/${id}/acknowledge`, {});
   }
 
   // Resolve alert
   resolve(id: number, resolutionNote: string) {
-
-    return this.http.post(
-      `${this.baseUrl}/${id}/resolve`,
-      {
-        resolutionNote: resolutionNote
-      }
-    );
+    return this.http.post(`${this.baseUrl}/${id}/resolve`, {
+      resolutionNote: resolutionNote,
+    });
   }
 }
