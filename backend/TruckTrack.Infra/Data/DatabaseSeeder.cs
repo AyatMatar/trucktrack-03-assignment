@@ -22,6 +22,7 @@ public static class DatabaseSeeder
 
         if (context.Set<User>().Any())
         {
+            SeedAuditLogs(context);
             return;
         }
 
@@ -56,6 +57,198 @@ public static class DatabaseSeeder
         context.SaveChanges();
 
         context.Set<Notification>().AddRange(CreateNotifications(alerts, users));
+        context.SaveChanges();
+
+        SeedAuditLogs(context);
+    }
+
+    private static void SeedAuditLogs(DbContext context)
+    {
+        if (context.Set<AuditLog>().Any())
+        {
+            return;
+        }
+
+        var users = context.Set<User>()
+            .Include(u => u.Role)
+            .OrderBy(u => u.Id)
+            .ToList();
+
+        var admin = users.FirstOrDefault(u => u.Role.Name == RoleNames.Admin);
+        var dispatchers = users.Where(u => u.Role.Name == RoleNames.Dispatcher).ToList();
+        var drivers = users.Where(u => u.Role.Name == RoleNames.Driver).ToList();
+
+        if (admin is null || dispatchers.Count == 0)
+        {
+            return;
+        }
+
+        var dispatcher = dispatchers[0];
+        var secondDispatcher = dispatchers.Count > 1 ? dispatchers[1] : dispatcher;
+        var trips = context.Set<Trip>().OrderBy(t => t.Id).ToList();
+        var alerts = context.Set<Alert>().OrderBy(a => a.Id).ToList();
+        var customers = context.Set<Customer>().OrderBy(c => c.Id).ToList();
+        var zones = context.Set<Zone>().OrderBy(z => z.Id).ToList();
+
+        var logs = new List<AuditLog>();
+        var now = DateTime.UtcNow;
+        var sequence = 0;
+
+        void AddLog(
+            User actor,
+            string action,
+            string method,
+            string path,
+            string entityType,
+            string? entityId,
+            int statusCode)
+        {
+            logs.Add(new AuditLog
+            {
+                UserId = actor.Id,
+                UserName = actor.FullName,
+                UserRole = actor.Role.Name,
+                Action = action,
+                HttpMethod = method,
+                Path = path,
+                EntityType = entityType,
+                EntityId = entityId,
+                StatusCode = statusCode,
+                IpAddress = "127.0.0.1",
+                CreatedAt = now.AddMinutes(-12 * ++sequence)
+            });
+        }
+
+        // 4 x trip created
+        for (var i = 0; i < 4 && trips.Count > 0; i++)
+        {
+            var trip = trips[i % trips.Count];
+
+            AddLog(
+                i % 2 == 0 ? dispatcher : secondDispatcher,
+                "Trips.Create",
+                "POST",
+                "/api/Trips",
+                "Trips",
+                trip.Id.ToString(),
+                201);
+        }
+
+        // 3 x trip assigned
+        for (var i = 0; i < 3 && trips.Count > 0; i++)
+        {
+            var trip = trips[(4 + i) % trips.Count];
+
+            AddLog(
+                i % 2 == 0 ? dispatcher : secondDispatcher,
+                "Trips.AssignTrip",
+                "PATCH",
+                $"/api/Trips/{trip.Id}/assign",
+                "Trips",
+                trip.Id.ToString(),
+                204);
+        }
+
+        // 2 x trip cancelled
+        var cancelledTrips = trips
+            .Where(t => t.Status == TripStatus.Cancelled)
+            .Take(2)
+            .ToList();
+
+        if (cancelledTrips.Count < 2)
+        {
+            cancelledTrips = trips.Skip(5).Take(2).ToList();
+        }
+
+        for (var i = 0; i < cancelledTrips.Count; i++)
+        {
+            var trip = cancelledTrips[i];
+
+            AddLog(
+                i % 2 == 0 ? dispatcher : secondDispatcher,
+                "Trips.CancelTrip",
+                "POST",
+                $"/api/Trips/{trip.Id}/cancel",
+                "Trips",
+                trip.Id.ToString(),
+                204);
+        }
+
+        // 2 x alert resolved
+        for (var i = 0; i < 2 && i < alerts.Count; i++)
+        {
+            var alert = alerts[i];
+
+            AddLog(
+                i % 2 == 0 ? dispatcher : secondDispatcher,
+                "Alerts.Resolve",
+                "POST",
+                $"/api/Alerts/{alert.Id}/resolve",
+                "Alerts",
+                alert.Id.ToString(),
+                204);
+        }
+
+        // 2 x customer or zone changed
+        if (customers.Count > 0)
+        {
+            var customer = customers[0];
+
+            AddLog(
+                admin,
+                "Customers.Update",
+                "PUT",
+                $"/api/Customers/{customer.Id}",
+                "Customers",
+                customer.Id.ToString(),
+                200);
+        }
+
+        if (zones.Count > 0)
+        {
+            var zone = zones[0];
+
+            AddLog(
+                admin,
+                "Zones.Update",
+                "PUT",
+                $"/api/Zones/{zone.Id}",
+                "Zones",
+                zone.Id.ToString(),
+                200);
+        }
+
+        // 1 x role changed
+        if (drivers.Count > 0)
+        {
+            var driver = drivers[0];
+
+            AddLog(
+                admin,
+                "Users.ChangeUserRole",
+                "PUT",
+                $"/api/Users/{driver.Id}/role",
+                "Users",
+                driver.Id.ToString(),
+                200);
+        }
+
+        // 1 x account deactivated
+        if (drivers.Count > 0)
+        {
+            var driver = drivers.Count > 1 ? drivers[1] : drivers[0];
+
+            AddLog(
+                admin,
+                "Users.ChangeUserStatus",
+                "PUT",
+                $"/api/Users/{driver.Id}/status",
+                "Users",
+                driver.Id.ToString(),
+                200);
+        }
+
+        context.Set<AuditLog>().AddRange(logs);
         context.SaveChanges();
     }
 

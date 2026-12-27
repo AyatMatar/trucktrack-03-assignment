@@ -1,0 +1,219 @@
+<div class="d-flex justify-content-between align-items-center mb-1">
+  <h1 class="h3 mb-0">Audit Log</h1>
+</div>
+<p class="text-muted mb-3">
+  Record of who did what and when. All timestamps are shown in UTC.
+</p>
+
+<div class="card mb-3">
+  <div class="card-header">
+    <h5 class="card-title mb-0">Search and Filters</h5>
+  </div>
+
+  <div class="card-body">
+    <form [formGroup]="form" (ngSubmit)="applyFilters()">
+      <fieldset [disabled]="loading()">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="search">Search</label>
+            <input
+              id="search"
+              type="text"
+              class="form-control"
+              formControlName="search"
+              placeholder="Search by user, action, path or entity"
+            />
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="userId">User</label>
+            <select
+              id="userId"
+              class="form-select"
+              formControlName="userId"
+            >
+              <option [ngValue]="null">All users</option>
+              @for (user of users(); track user.id) {
+                <option [ngValue]="user.id">
+                  {{ user.fullName }} ({{ user.email }})
+                </option>
+              }
+            </select>
+
+            @if (usersError()) {
+              <small class="text-danger">{{ usersError() }}</small>
+            }
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="action">Action</label>
+            <input
+              id="action"
+              type="text"
+              class="form-control"
+              formControlName="action"
+              placeholder="e.g. Trips.Dispatch"
+            />
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="from">From date (UTC)</label>
+            <input
+              id="from"
+              type="date"
+              class="form-control"
+              formControlName="from"
+            />
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="to">To date (UTC)</label>
+            <input
+              id="to"
+              type="date"
+              class="form-control"
+              formControlName="to"
+            />
+          </div>
+        </div>
+
+        @if (filterError()) {
+          <div class="alert alert-danger">{{ filterError() }}</div>
+        }
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">
+            Apply Filters
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="resetFilters()"
+          >
+            Reset Filters
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="card-title mb-0">Audit Events</h5>
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      (click)="refresh()"
+      [disabled]="loading()"
+    >
+      Refresh
+    </button>
+  </div>
+
+  <div class="card-body">
+    @if (loading()) {
+      <p>Loading audit logs...</p>
+    } @else if (error()) {
+      <div class="alert alert-danger">{{ error() }}</div>
+    } @else if (logs().length === 0) {
+      <p class="text-muted mb-0">No audit log entries found.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle audit-log-table">
+          <thead>
+            <tr>
+              <th>When (UTC)</th>
+              <th>User</th>
+              <th>Role</th>
+              <th>Action</th>
+              <th>Request</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (log of logs(); track log.id) {
+              <tr>
+                <td class="text-nowrap">
+                  {{ log.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }}
+                </td>
+                <td>
+                  <div>{{ log.userName }}</div>
+                  @if (log.userId !== null) {
+                    <small class="text-muted">User #{{ log.userId }}</small>
+                  }
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.bg-danger]="log.userRole === 'Admin'"
+                    [class.bg-primary]="log.userRole === 'Dispatcher'"
+                    [class.bg-info]="log.userRole === 'Driver'"
+                    [class.bg-secondary]="
+                      log.userRole !== 'Admin' &&
+                      log.userRole !== 'Dispatcher' &&
+                      log.userRole !== 'Driver'
+                    "
+                  >
+                    {{ log.userRole || '—' }}
+                  </span>
+                </td>
+                <td>
+                  <code class="audit-action">{{ log.action }}</code>
+                </td>
+                <td>
+                  <span class="badge bg-secondary">{{ log.httpMethod }}</span>
+                  <div class="audit-path text-muted">{{ log.path }}</div>
+                </td>
+                <td>
+                  @if (log.entityType) {
+                    <div>
+                      {{ log.entityType }}
+                      @if (log.entityId) {
+                        #{{ log.entityId }}
+                      }
+                    </div>
+                  }
+                  <small class="text-muted">
+                    Status {{ log.statusCode }}
+                    @if (log.ipAddress) {
+                      · {{ log.ipAddress }}
+                    }
+                  </small>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+        <span>Total entries: {{ totalCount() }}</span>
+
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            (click)="previousPage()"
+            [disabled]="currentPage() <= 1 || loading()"
+          >
+            Previous
+          </button>
+
+          <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
+
+          <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            (click)="nextPage()"
+            [disabled]="currentPage() >= totalPages() || loading()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

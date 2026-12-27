@@ -14,7 +14,8 @@ namespace TruckTrack.Infra.Service
         IPasswordHasher hasher,
         ITokenService tokens,
         IValidator<CreateAccountRequestDto> createAccountValidator,
-        IValidator<ChangePasswordRequestDto> changePasswordValidator) : IAuthService
+        IValidator<ChangePasswordRequestDto> changePasswordValidator,
+        IAuditLogService auditLogService) : IAuthService
     {
         public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
         {
@@ -25,6 +26,19 @@ namespace TruckTrack.Infra.Service
                 throw new UnauthorizedException("Invalid email or password.");
 
             var (token, expiresAt) = tokens.CreateToken(user);
+
+            await auditLogService.RecordAsync(new CreateAuditLogDto(
+                user.Id,
+                user.FullName,
+                user.Role.Name,
+                "Auth.Login",
+                "POST",
+                "/api/Auth/login",
+                "Users",
+                user.Id.ToString(),
+                200,
+                null));
+
             return new LoginResponseDto(token, expiresAt, user.Role.Name, user.MustChangePassword);
         }
 
