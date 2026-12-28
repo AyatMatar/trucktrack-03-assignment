@@ -7,6 +7,7 @@ import { ZoneMap } from '../../../shared/zone-map/zone-map';
 import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerResponse } from '../../../core/models/customer.models';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule, ZoneMap,FormsModule],
@@ -15,6 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './zones.html',
 })
 export class Zones implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly zoneService = inject(ZoneService);
   private readonly fb = inject(FormBuilder);
 private readonly customerService = inject(CustomerService);
@@ -34,8 +36,6 @@ readonly search = signal('');
   loading = signal(false);
   saving = signal(false);
   error = signal('');
-  formError = signal('');
-  actionError = signal('');
 
   showForm = signal(false);
   editingZoneId = signal<number | null>(null);
@@ -140,8 +140,6 @@ readonly search = signal('');
   openCreateForm(): void {
     this.editingZoneId.set(null);
     this.form.reset();
-    this.formError.set('');
-    this.actionError.set('');
     this.showForm.set(true);
   }
 
@@ -149,7 +147,6 @@ readonly search = signal('');
     this.showForm.set(false);
     this.editingZoneId.set(null);
     this.form.reset();
-    this.formError.set('');
   }
 
   editZone(zone: ZoneResponse): void {
@@ -165,8 +162,6 @@ readonly search = signal('');
       radiusMeters: zone.radiusMeters,
     });
 
-    this.formError.set('');
-    this.actionError.set('');
     this.showForm.set(true);
   }
 
@@ -197,12 +192,12 @@ readonly search = signal('');
       values.radiusMeters === null ||
       values.radiusMeters <= 0
     ) {
-      this.formError.set('Select a location and enter a positive radius.');
+      this.toast.error('Select a location and enter a positive radius.');
       return;
     }
 
     if (values.type === 'Delivery') {
-      this.formError.set('Delivery zones must be managed from the customer page.');
+      this.toast.error('Delivery zones must be managed from the customer page.');
       return;
     }
 
@@ -218,7 +213,6 @@ readonly search = signal('');
     const id = this.editingZoneId();
 
     this.saving.set(true);
-    this.formError.set('');
 
     const request: Observable<ZoneResponse | void> = id === null
       ? this.zoneService.create(body)
@@ -228,11 +222,12 @@ readonly search = signal('');
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
+          this.toast.success(id === null ? 'Zone created.' : 'Zone updated.');
           this.cancelForm();
           this.loadZones();
         },
         error: () => {
-          this.formError.set(
+          this.toast.error(
             id === null
               ? 'Failed to create zone.'
               : 'Failed to update zone.'
@@ -247,18 +242,18 @@ readonly search = signal('');
     if (!confirm(`Delete ${zone.name}?`)) return;
 
     this.saving.set(true);
-    this.actionError.set('');
 
     this.zoneService
       .delete(zone.id)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
+          this.toast.success(`${zone.name} deleted.`);
           this.cancelForm();
           this.loadZones();
         },
         error: () => {
-          this.actionError.set('Failed to delete zone.');
+          this.toast.error('Failed to delete zone.');
         },
       });
   }

@@ -10,6 +10,7 @@ import { CustomerResponse } from '../../../core/models/customer.models';
 import { ZoneRequest, ZoneResponse } from '../../../core/models/zone.models';
 
 import { ZoneMap } from '../../../shared/zone-map/zone-map';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [RouterLink, ReactiveFormsModule, ZoneMap],
@@ -18,6 +19,7 @@ import { ZoneMap } from '../../../shared/zone-map/zone-map';
   templateUrl: './customer-details.html',
 })
 export class CustomerDetails implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly customerService = inject(CustomerService);
   private readonly zoneService = inject(ZoneService);
@@ -34,8 +36,6 @@ export class CustomerDetails implements OnInit {
 
   error = signal('');
   zonesError = signal('');
-  formError = signal('');
-  actionError = signal('');
 
   showForm = signal(false);
   editingZoneId = signal<number | null>(null);
@@ -123,8 +123,6 @@ export class CustomerDetails implements OnInit {
   openCreateForm(): void {
     this.editingZoneId.set(null);
     this.form.reset();
-    this.formError.set('');
-    this.actionError.set('');
     this.showForm.set(true);
   }
 
@@ -132,7 +130,6 @@ export class CustomerDetails implements OnInit {
     this.showForm.set(false);
     this.editingZoneId.set(null);
     this.form.reset();
-    this.formError.set('');
   }
 
   editZone(zone: ZoneResponse): void {
@@ -145,8 +142,6 @@ export class CustomerDetails implements OnInit {
       radiusMeters: zone.radiusMeters,
     });
 
-    this.formError.set('');
-    this.actionError.set('');
     this.showForm.set(true);
   }
 
@@ -177,7 +172,7 @@ export class CustomerDetails implements OnInit {
       values.radiusMeters === null ||
       values.radiusMeters <= 0
     ) {
-      this.formError.set(
+      this.toast.error(
         'Select a location and enter a positive radius.'
       );
       return;
@@ -195,7 +190,6 @@ export class CustomerDetails implements OnInit {
     const id = this.editingZoneId();
 
     this.saving.set(true);
-    this.formError.set('');
 
     const request: Observable<ZoneResponse | void> =
       id === null
@@ -206,11 +200,12 @@ export class CustomerDetails implements OnInit {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
+          this.toast.success(id === null ? 'Delivery zone created.' : 'Delivery zone updated.');
           this.cancelForm();
           this.loadZones();
         },
         error: () => {
-          this.formError.set(
+          this.toast.error(
             id === null
               ? 'Failed to create delivery zone.'
               : 'Failed to update delivery zone.'
@@ -225,18 +220,18 @@ export class CustomerDetails implements OnInit {
     if (!confirm(`Delete ${zone.name}?`)) return;
 
     this.saving.set(true);
-    this.actionError.set('');
 
     this.zoneService
       .delete(zone.id)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
+          this.toast.success(`${zone.name} deleted.`);
           this.cancelForm();
           this.loadZones();
         },
         error: () => {
-          this.actionError.set('Failed to delete delivery zone.');
+          this.toast.error('Failed to delete delivery zone.');
         },
       });
   }

@@ -6,6 +6,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink,FormsModule],
@@ -14,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './customers.html',
 })
 export class Customers implements OnInit {
+   private readonly toast = inject(ToastService);
    private readonly customerService = inject(CustomerService);
 
    private readonly fb = inject(FormBuilder);
@@ -36,8 +38,6 @@ readonly form = this.fb.nonNullable.group({
   loading = signal(false);
   error = signal('');
 saving = signal(false);
-formError = signal('');
-actionError = signal('');
 
   readonly search = signal('');
   readonly sortBy = signal('name');
@@ -67,8 +67,6 @@ actionError = signal('');
 openCreateForm(): void {
   this.editingCustomerId.set(null);
   this.form.reset();
-  this.formError.set('');
-  this.actionError.set('');
   this.showForm.set(true);
 }
 
@@ -76,7 +74,6 @@ cancelForm(): void {
   this.showForm.set(false);
   this.editingCustomerId.set(null);
   this.form.reset();
-  this.formError.set('');
 }
 editCustomer(customer: CustomerResponse): void {
   this.editingCustomerId.set(customer.id);
@@ -87,8 +84,6 @@ editCustomer(customer: CustomerResponse): void {
   phone: customer.phone,
   isActive: customer.isActive,
 });
-  this.formError.set('');
-  this.actionError.set('');
   this.showForm.set(true);
 }
 saveCustomer(): void {
@@ -98,7 +93,6 @@ saveCustomer(): void {
   }
 
   this.saving.set(true);
-  this.formError.set('');
   const values = this.form.getRawValue();
 
 const body = {
@@ -117,11 +111,12 @@ const request: Observable<CustomerResponse | void> = id === null
     .pipe(finalize(() => this.saving.set(false)))
     .subscribe({
       next: () => {
+        this.toast.success(id === null ? 'Customer created.' : 'Customer updated.');
        this.cancelForm();
         this.loadCustomers();
       },
       error: () => {
-       this.formError.set(
+       this.toast.error(
   id === null
     ? 'Failed to create customer.'
     : 'Failed to update customer.'
@@ -135,18 +130,18 @@ deactivateCustomer(customer: CustomerResponse): void {
   if (!confirm(`Deactivate ${customer.name}?`)) return;
 
   this.saving.set(true);
-  this.actionError.set('');
 
   this.customerService
     .deactivate(customer.id)
     .pipe(finalize(() => this.saving.set(false)))
     .subscribe({
       next: () => {
+        this.toast.success(`${customer.name} deactivated.`);
         this.cancelForm();
         this.loadCustomers();
       },
       error: () => {
-        this.actionError.set('Failed to deactivate customer.');
+        this.toast.error('Failed to deactivate customer.');
       },
     });
 }
@@ -156,23 +151,23 @@ deleteCustomer(customer: CustomerResponse): void {
   if (!confirm(`Delete ${customer.name}?`)) return;
 
   this.saving.set(true);
-  this.actionError.set('');
 
   this.customerService
     .delete(customer.id)
     .pipe(finalize(() => this.saving.set(false)))
     .subscribe({
       next: () => {
+        this.toast.success(`${customer.name} deleted.`);
         this.cancelForm();
         this.loadCustomers();
       },
       error: (err: HttpErrorResponse) => {
         if (err.status === 409) {
-          this.actionError.set(
+          this.toast.error(
             'This customer has trips and cannot be deleted. Deactivate it instead.'
           );
         } else {
-          this.actionError.set('Failed to delete customer.');
+          this.toast.error('Failed to delete customer.');
         }
       },
     });

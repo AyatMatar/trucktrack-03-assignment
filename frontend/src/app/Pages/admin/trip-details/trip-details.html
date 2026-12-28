@@ -94,13 +94,7 @@
       </div>
     </div>
   </div>
-  @if (actionSuccess()) {
-    <div class="alert alert-success mt-3">{{ actionSuccess() }}</div>
-  }
 
-  @if (actionError()) {
-    <div class="alert alert-danger mt-3">{{ actionError() }}</div>
-  }
 
   @if (t.status === 'Planned' || t.status === 'Dispatched' || t.status === 'Delivered') {
     <div class="card">

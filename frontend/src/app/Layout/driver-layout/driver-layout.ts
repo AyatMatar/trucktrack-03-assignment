@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { NotificationResponse } from '../../core/models/notification.models';
+import { ToastService } from '../../core/services/toast.service';
 
 // shared navbar for the driver pages: links, notifications bell and the driver menu
 @Component({
@@ -19,6 +20,7 @@ import { NotificationResponse } from '../../core/models/notification.models';
   },
 })
 export class DriverLayout implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
   private readonly profileService = inject(ProfileService);
@@ -144,9 +146,7 @@ export class DriverLayout implements OnInit, OnDestroy {
         this.markingId.set(null);
         if (e.status === 401) this.router.navigate(['/login']);
         else {
-          this.notificationsError.set(
-            e.error?.detail ?? e.error?.title ?? 'Could not mark the notification as read.',
-          );
+          this.toast.error(e.error?.detail ?? e.error?.title ?? 'Could not mark the notification as read.');
         }
       },
     });

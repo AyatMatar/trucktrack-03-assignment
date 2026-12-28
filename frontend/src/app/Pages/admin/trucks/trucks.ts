@@ -19,6 +19,7 @@ import {
   TruckStatus,
 } from '../../../core/models/truck.models';
 import { TruckService } from '../../../core/services/truck.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
@@ -30,6 +31,7 @@ const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
   templateUrl: './trucks.html',
 })
 export class Trucks implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly truckService = inject(TruckService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -47,8 +49,6 @@ export class Trucks implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
-  readonly formError = signal('');
-  readonly actionError = signal('');
   readonly imageError = signal('');
     readonly search = signal('');
   readonly statusFilter = signal('');
@@ -97,8 +97,6 @@ export class Trucks implements OnInit {
     this.editingPhotoUrl.set('');
     this.selectedImage.set(null);
     this.imageError.set('');
-    this.formError.set('');
-    this.actionError.set('');
     this.form.reset({
       plateNumber: '',
       model: '',
@@ -114,7 +112,6 @@ export class Trucks implements OnInit {
     this.editingPhotoUrl.set('');
     this.selectedImage.set(null);
     this.imageError.set('');
-    this.formError.set('');
     this.form.reset();
     if (this.imageInput()) {
       this.imageInput()!.nativeElement.value = '';
@@ -126,8 +123,6 @@ export class Trucks implements OnInit {
     this.editingPhotoUrl.set(truck.photoUrl);
     this.selectedImage.set(null);
     this.imageError.set('');
-    this.formError.set('');
-    this.actionError.set('');
     this.form.reset({
       plateNumber: truck.plateNumber,
       model: truck.model,
@@ -169,7 +164,6 @@ export class Trucks implements OnInit {
     }
 
     this.saving.set(true);
-    this.formError.set('');
     const values = this.form.getRawValue();
     const body: TruckRequest = {
       plateNumber: values.plateNumber.trim(),
@@ -194,11 +188,12 @@ export class Trucks implements OnInit {
       )
       .subscribe({
       next: () => {
+        this.toast.success(this.editingTruckId() === null ? 'Truck created.' : 'Truck updated.');
         this.cancelForm();
         this.loadTrucks();
       },
       error: (error: HttpErrorResponse) => {
-        this.formError.set(
+        this.toast.error(
           error.status === 409
             ? 'A truck with this plate number already exists.'
             : error.status === 400
@@ -213,7 +208,6 @@ export class Trucks implements OnInit {
     if (this.saving() || !confirm(`Delete truck ${truck.plateNumber}?`)) return;
 
     this.saving.set(true);
-    this.actionError.set('');
     this.truckService
       .delete(truck.id)
       .pipe(
@@ -222,11 +216,12 @@ export class Trucks implements OnInit {
       )
       .subscribe({
         next: () => {
+          this.toast.success(`Truck ${truck.plateNumber} deleted.`);
           this.cancelForm();
           this.loadTrucks();
         },
         error: (error: HttpErrorResponse) => {
-          this.actionError.set(
+          this.toast.error(
             error.status === 409
               ? 'This truck has trips and cannot be deleted.'
               : 'Failed to delete the truck.',

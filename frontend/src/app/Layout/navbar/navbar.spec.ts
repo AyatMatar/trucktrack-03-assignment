@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Navbar } from './navbar';
+import { ToastService } from '../../core/services/toast.service';
 
 describe('Navbar', () => {
   let component: Navbar;
@@ -67,7 +68,7 @@ describe('Navbar', () => {
     expect(component.notifications()[0].isRead).toBe(false);
     expect(component.unreadCount()).toBe(25);
     expect(component.markingId()).toBeNull();
-    expect(component.notificationsError()).toBeTruthy();
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.type).toBe('error');
   });
 
   it('reloads the unread list after marking an item', () => {

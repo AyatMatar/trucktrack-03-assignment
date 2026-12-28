@@ -20,6 +20,7 @@ import { CustomerService } from '../../../core/services/customer.service';
 import { TruckService } from '../../../core/services/truck.service';
 import { DriverResponse } from '../../../core/models/user.models';
 import { UserService } from '../../../core/services/user.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule, DatePipe, RouterLink],
@@ -28,6 +29,7 @@ import { UserService } from '../../../core/services/user.service';
   templateUrl: './trips.html',
 })
 export class Trips implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly tripService = inject(TripService);
   private readonly customerService = inject(CustomerService);
   private readonly truckService = inject(TruckService);
@@ -53,8 +55,6 @@ export class Trips implements OnInit {
   readonly driverError = signal('');
 
   readonly dispatchingId = signal<number | null>(null);
-  readonly actionError = signal('');
-  readonly actionSuccess = signal('');
 
   readonly statuses: TripStatus[] = [
     'Planned',
@@ -159,15 +159,13 @@ export class Trips implements OnInit {
   dispatch(trip: TripListResponse): void {
     if (this.loading() || this.dispatchingId() !== null) return;
 
-    this.actionError.set('');
-    this.actionSuccess.set('');
 
     if (
       trip.status !== 'Planned' ||
       trip.driverId === null ||
       trip.truckId === null
     ) {
-      this.actionError.set(
+      this.toast.error(
         'A truck and a driver must be assigned before dispatching.',
       );
       return;
@@ -190,12 +188,12 @@ export class Trips implements OnInit {
                 : item,
             ),
           );
-          this.actionSuccess.set(
+          this.toast.success(
             `Trip ${trip.reference} dispatched. The driver has been notified.`,
           );
         },
         error: (err: HttpErrorResponse) => {
-          this.actionError.set(
+          this.toast.error(
             err.error?.message ||
             err.error?.detail ||
             err.error?.title ||

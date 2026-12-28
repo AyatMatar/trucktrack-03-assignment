@@ -94,11 +94,6 @@
   </app-zone-map>
 </div>
 
-        @if (formError()) {
-          <div class="alert alert-danger">
-            {{ formError() }}
-          </div>
-        }
 
         <button
           type="submit"
@@ -118,11 +113,6 @@
 
   <div class="card-body">
 
-    @if (actionError()) {
-      <div class="alert alert-danger">
-        {{ actionError() }}
-      </div>
-    }
         <div class="row g-2 mb-3">
       <div class="col-md-5">
         <input

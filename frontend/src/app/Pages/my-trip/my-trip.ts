@@ -5,6 +5,7 @@ import { forkJoin, map, of, switchMap } from 'rxjs';
 import { MyTrip, MyTripsService } from '../../core/services/my-trip.service';
 import { AuthService } from '../../core/services/auth.service';
 import { TRIP_STATUS_VIEW } from './trip-status';
+import { ToastService } from '../../core/services/toast.service';
 
 type TripFilter = 'all' | 'upcoming' | 'delivered' | 'completed';
 
@@ -15,6 +16,7 @@ type TripFilter = 'all' | 'upcoming' | 'delivered' | 'completed';
   styleUrl: './my-trip.css',
 })
 export class MyTrips implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly service = inject(MyTripsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -127,17 +129,17 @@ export class MyTrips implements OnInit, OnDestroy {
 
   start(trip: MyTrip): void {
     this.startingId.set(trip.id);
-    this.error.set(null);
     this.service.start(trip.id).subscribe({
       next: () => {
         this.trips.update((list) =>
           list.map((t) => (t.id === trip.id ? { ...t, status: 'InTransit' as const } : t)),
         );
         this.startingId.set(null);
+        this.toast.success(`Trip ${trip.reference} started.`);
       },
       error: (e) => {
         this.startingId.set(null);
-        this.error.set(e.error?.detail ?? e.error?.title ?? 'Could not start the trip.');
+        this.toast.error(e.error?.detail ?? e.error?.title ?? 'Could not start the trip.');
       },
     });
   }

@@ -6,6 +6,7 @@ import { TripService } from '../../../core/services/trip.service';
 import { CustomerService } from '../../../core/services/customer.service';
 import { TruckService } from '../../../core/services/truck.service';
 import { UserService } from '../../../core/services/user.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 describe('Trips', () => {
   let component: Trips;
@@ -77,7 +78,7 @@ describe('Trips', () => {
 
     expect(tripService.dispatch).toHaveBeenCalledWith(1);
     expect(component.trips()[0].status).toBe('Dispatched');
-    expect(component.actionSuccess()).toContain('The driver has been notified');
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toContain('The driver has been notified');
   });
 
   it('should not dispatch a trip without a truck and driver', () => {
@@ -98,7 +99,7 @@ describe('Trips', () => {
     component.dispatch(trip);
 
     expect(tripService.dispatch).not.toHaveBeenCalled();
-    expect(component.actionError()).toBe(
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toBe(
       'A truck and a driver must be assigned before dispatching.',
     );
   });

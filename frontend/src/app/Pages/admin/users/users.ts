@@ -6,6 +6,7 @@ import { debounceTime, finalize } from 'rxjs';
 import { UserService } from '../../../core/services/user.service';
 import { UserResponse } from '../../../core/models/user.models';
 import { UserRole } from '../../../core/models/auth.models';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-users',
@@ -14,6 +15,7 @@ import { UserRole } from '../../../core/models/auth.models';
   styleUrl: './users.css',
 })
 export class Users implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly userService = inject(UserService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -23,7 +25,6 @@ export class Users implements OnInit {
   users = signal<UserResponse[]>([]);
   loading = signal(false);
   error = signal('');
-  actionError = signal('');
   saving = signal(false);
 
   constructor() {
@@ -60,15 +61,17 @@ export class Users implements OnInit {
     }
 
     this.saving.set(true);
-    this.actionError.set('');
 
     this.userService
       .changeRole(user.id, role)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => this.loadUsers(),
+        next: () => {
+          this.toast.success(`${user.fullName} is now ${role}.`);
+          this.loadUsers();
+        },
         error: () => {
-          this.actionError.set('Failed to change the role.');
+          this.toast.error('Failed to change the role.');
           select.value = user.role;
         },
       });
@@ -79,14 +82,16 @@ export class Users implements OnInit {
     if (!confirm(`${action} ${user.fullName}?`)) return;
 
     this.saving.set(true);
-    this.actionError.set('');
 
     this.userService
       .changeStatus(user.id, !user.isActive)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => this.loadUsers(),
-        error: () => this.actionError.set(`Failed to ${action.toLowerCase()} the user.`),
+        next: () => {
+          this.toast.success(`${user.fullName} ${user.isActive ? 'deactivated' : 'activated'}.`);
+          this.loadUsers();
+        },
+        error: () => this.toast.error(`Failed to ${action.toLowerCase()} the user.`),
       });
   }
 }

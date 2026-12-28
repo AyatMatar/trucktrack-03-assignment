@@ -150,11 +150,6 @@
             </app-zone-map>
           </div>
 
-          @if (formError()) {
-            <div class="alert alert-danger">
-              {{ formError() }}
-            </div>
-          }
 
           <button
             type="submit"
@@ -175,11 +170,6 @@
 
     <div class="card-body">
 
-      @if (actionError()) {
-        <div class="alert alert-danger">
-          {{ actionError() }}
-        </div>
-      }
 
       @if (zonesLoading()) {
         <p>Loading delivery zones...</p>

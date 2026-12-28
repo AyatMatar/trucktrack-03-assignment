@@ -6,6 +6,7 @@ import {
   ReportFormat,
   ReportService,
 } from '../../../core/services/report.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-reports',
@@ -14,6 +15,7 @@ import {
   styleUrl: './reports.css',
 })
 export class Reports {
+  private readonly toast = inject(ToastService);
   private readonly reportService = inject(ReportService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -62,9 +64,10 @@ export class Reports {
             `TripReport_${from.replaceAll('-', '')}_${to.replaceAll('-', '')}.${extension}`;
 
           this.downloadFile(file, fileName);
+          this.toast.success(`${format} report downloaded.`);
         },
         error: () => {
-          this.error.set('Failed to export the trip report. Please try again.');
+          this.toast.error('Failed to export the trip report. Please try again.');
         },
       });
   }
