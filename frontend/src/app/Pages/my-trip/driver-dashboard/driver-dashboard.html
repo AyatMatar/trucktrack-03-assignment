@@ -1,61 +1,171 @@
-<section class="dash" aria-labelledby="dash-title">
-  <div class="dash-head">
-    <h2 id="dash-title" class="dash-title">My dashboard</h2>
-    <span class="dash-month">
-      <i class="bi bi-calendar3" aria-hidden="true"></i>
-      {{ today | date: 'MMMM y' }}
-    </span>
-  </div>
+<div class="dash-page">
+  <main class="dash-main">
+    <header class="dash-head">
+      <div class="title-wrap">
+        <span class="title-icon" aria-hidden="true"><i class="bi bi-graph-up"></i></span>
+        <h1 class="dash-title">Dashboard</h1>
+      </div>
+      <span class="dash-month"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ today | date: 'MMMM y' }}</span>
+    </header>
 
-  @if (loading()) {
-    <div class="grid" aria-busy="true">
-      @for (i of [1, 2, 3]; track i) {
-        <div class="stat skeleton"></div>
-      }
-    </div>
-  } @else if (error()) {
-    <div class="dash-error" role="alert">
-      <span><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ error() }}</span>
-      <button type="button" class="retry-btn" (click)="load()">Retry</button>
-    </div>
-  } @else if (stats(); as s) {
-    <div class="grid">
-      <article class="stat">
-        <span class="icon blue" aria-hidden="true"><i class="bi bi-truck"></i></span>
-        <div class="body">
-          <p class="label">Trips this month</p>
-          <p class="value">{{ s.tripsThisMonth }}</p>
-          <p class="hint">{{ s.deliveredThisMonth }} delivered</p>
-        </div>
-      </article>
+    @if (error()) {
+      <div class="dash-error" role="alert">
+        <span>{{ error() }}</span>
+        <button type="button" class="retry-btn" (click)="load()">Retry</button>
+      </div>
+    } @else if (loading()) {
+      <div class="stat-grid" aria-busy="true">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="stat skeleton"></div>
+        }
+      </div>
+    } @else if (stats(); as s) {
+      <div class="stat-grid">
+        <article class="stat">
+          <span class="stat-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+          <p class="stat-value">{{ s.tripsThisMonth }}</p>
+          <p class="stat-text"><strong>Trips</strong>started this month</p>
+        </article>
 
-      <article class="stat">
-        <span class="icon green" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
-        <div class="body">
-          <p class="label">On-time rate</p>
-          @if (s.deliveredThisMonth > 0) {
-            <p class="value">{{ s.onTimeRate | number: '1.0-1' }}%</p>
-            <div class="bar" role="progressbar" aria-label="On-time rate"
-                 [attr.aria-valuenow]="s.onTimeRate" aria-valuemin="0" aria-valuemax="100">
-              <span [style.width.%]="s.onTimeRate"></span>
+        <article class="stat">
+          <span class="stat-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+          <p class="stat-value">{{ s.deliveredThisMonth }}</p>
+          <p class="stat-text"><strong>Delivered</strong>this month</p>
+        </article>
+
+        <article class="stat">
+          <span class="stat-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+          <p class="stat-value">{{ s.totalAlerts }}</p>
+          <p class="stat-text">
+            <strong>Alerts</strong>
+            @if (s.openAlerts > 0) {
+              <span class="warn">{{ s.openAlerts }} still open</span>
+            } @else {
+              none open
+            }
+          </p>
+        </article>
+      </div>
+    }
+
+    <div class="chart-grid">
+      <section class="panel" aria-labelledby="ontime-title">
+        <h2 id="ontime-title" class="panel-title">On-time rate</h2>
+        <p class="panel-sub">{{ today | date: 'MMMM y' }}</p>
+
+        @if (stats(); as s) {
+          <div class="donut chart-box">
+            <svg viewBox="0 0 300 300" role="img"
+                 [attr.aria-label]="'On-time rate ' + (s.onTimeRate | number: '1.0-1') + ' percent'">
+              @for (tick of donut().ticks; track $index) {
+                <line [attr.x1]="tick.x1" [attr.y1]="tick.y1" [attr.x2]="tick.x2" [attr.y2]="tick.y2" class="tick" />
+              }
+              <circle cx="150" cy="150" [attr.r]="donut().radius" class="arc" tabindex="0"
+                      [attr.stroke-dasharray]="donut().dash" transform="rotate(-90 150 150)"
+                      [attr.aria-label]="'On time: ' + donut().onTimeTip"
+                      (mousemove)="showTip($event, 'donut', 'On time', donut().onTimeTip)"
+                      (focus)="showTip($event, 'donut', 'On time', donut().onTimeTip)"
+                      (mouseleave)="hideTip()" (blur)="hideTip()" />
+              @if (s.deliveredThisMonth > onTimeCount()) {
+                <circle cx="150" cy="150" [attr.r]="donut().radius" class="arc-rest" tabindex="0"
+                        [attr.stroke-dasharray]="donut().restDash" [attr.stroke-dashoffset]="donut().restOffset"
+                        transform="rotate(-90 150 150)"
+                        [attr.aria-label]="'Late: ' + donut().lateTip"
+                        (mousemove)="showTip($event, 'donut', 'Late', donut().lateTip)"
+                        (focus)="showTip($event, 'donut', 'Late', donut().lateTip)"
+                        (mouseleave)="hideTip()" (blur)="hideTip()" />
+              }
+            </svg>
+            <div class="donut-center">
+              @if (s.deliveredThisMonth > 0) {
+                <strong>{{ s.onTimeRate | number: '1.0-1' }}%</strong>
+                <span>{{ onTimeCount() }} of {{ s.deliveredThisMonth }}</span>
+              } @else {
+                <strong class="muted">&mdash;</strong>
+                <span>No deliveries yet</span>
+              }
             </div>
-          } @else {
-            <p class="value muted">&mdash;</p>
-            <p class="hint">No deliveries yet</p>
+            @if (tip(); as t) {
+              @if (t.chart === 'donut') {
+                <div class="tip" role="status" [style.left.px]="t.x" [style.top.px]="t.y">
+                  <strong>{{ t.title }}</strong>{{ t.text }}
+                </div>
+              }
+            }
+          </div>
+          @if (s.deliveredThisMonth > 0) {
+            <ul class="legend">
+              <li><span class="swatch on-time" aria-hidden="true"></span>On time {{ onTimeCount() }}</li>
+              <li><span class="swatch late" aria-hidden="true"></span>Late {{ s.deliveredThisMonth - onTimeCount() }}</li>
+            </ul>
           }
-        </div>
-      </article>
+        } @else {
+          <div class="chart-skeleton skeleton"></div>
+        }
+      </section>
 
-      <article class="stat">
-        <span class="icon" [class.orange]="s.openAlerts > 0" [class.gray]="s.openAlerts === 0" aria-hidden="true">
-          <i class="bi bi-exclamation-triangle"></i>
-        </span>
-        <div class="body">
-          <p class="label">Alerts this month</p>
-          <p class="value">{{ s.totalAlerts }}</p>
-          <p class="hint" [class.warn]="s.openAlerts > 0">{{ s.openAlerts }} open</p>
-        </div>
-      </article>
+      <section class="panel" aria-labelledby="weeks-title">
+        <h2 id="weeks-title" class="panel-title">Deliveries per week</h2>
+        <p class="panel-sub">{{ chart().range }}</p>
+
+        @if (tripsError()) {
+          <div class="dash-error" role="alert">
+            <span>{{ tripsError() }}</span>
+            <button type="button" class="retry-btn" (click)="loadTrips()">Retry</button>
+          </div>
+        } @else if (tripsLoading()) {
+          <div class="chart-skeleton skeleton"></div>
+        } @else {
+          <div class="chart-box">
+          <svg #lineChart class="line-chart" viewBox="0 0 520 250" role="img" aria-labelledby="weeks-title weeks-desc">
+            <desc id="weeks-desc">
+              @for (p of chart().points; track $index) {
+                Week of {{ p.label }}: {{ p.count }}.
+              }
+            </desc>
+            <defs>
+              <linearGradient id="weeks-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2166f3" stop-opacity="0.28" />
+                <stop offset="1" stop-color="#2166f3" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            @for (g of chart().grid; track g.value) {
+              <line [attr.x1]="chart().left" [attr.x2]="chart().right" [attr.y1]="g.y" [attr.y2]="g.y" class="grid-line" />
+              <text x="40" [attr.y]="g.y + 4" class="axis-text" text-anchor="end">{{ g.value }}</text>
+            }
+            <path [attr.d]="chart().area" fill="url(#weeks-fill)" />
+            <path #linePath [attr.d]="chart().line" class="line" />
+            @for (p of chart().points; track $index) {
+              <circle [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="hoveredWeek() === $index ? 7 : 4.5" class="dot" />
+              <text [attr.x]="p.x" y="240" class="axis-text" text-anchor="middle">{{ p.label }}</text>
+              <rect class="hit" tabindex="0"
+                    [attr.x]="p.x - chart().step / 2" [attr.y]="chart().top" [attr.width]="chart().step"
+                    [attr.height]="chart().bottom - chart().top + 8"
+                    [attr.aria-label]="'Week of ' + p.label + ': ' + p.tip"
+                    (mousemove)="showTip($event, 'weeks', 'Week of ' + p.label, p.tip, $index)"
+                    (focus)="showTip($event, 'weeks', 'Week of ' + p.label, p.tip, $index)"
+                    (mouseleave)="hideTip()" (blur)="hideTip()" />
+            }
+          </svg>
+          <!-- the truck drives along the line to this week (animated by the component) -->
+          <div #truck class="truck" aria-hidden="true">
+            <svg viewBox="0 0 34 30" width="34" height="30">
+              <rect x="0" y="4" width="22" height="16" rx="3" class="truck-body" />
+              <path d="M22 9h7l5 6v5H22z" class="truck-cab" />
+              <circle cx="7" cy="22" r="3.2" class="truck-wheel" />
+              <circle cx="28" cy="22" r="3.2" class="truck-wheel" />
+            </svg>
+          </div>
+          @if (tip(); as t) {
+            @if (t.chart === 'weeks') {
+              <div class="tip" role="status" [style.left.px]="t.x" [style.top.px]="t.y">
+                <strong>{{ t.title }}</strong>{{ t.text }}
+              </div>
+            }
+          }
+          </div>
+        }
+      </section>
     </div>
-  }
-</section>
+  </main>
+</div>

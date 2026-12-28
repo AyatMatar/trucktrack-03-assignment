@@ -5,6 +5,8 @@ import { finalize, switchMap } from 'rxjs';
 import { MyTripsService } from '../../core/services/my-trip.service';
 import { TripResponse, TripStopResponse } from '../../core/models/trip.models';
 import { environment } from '../../../environments/environment';
+import { MyTripStatus } from '../../core/services/my-trip.service';
+import { TRIP_STATUS_VIEW } from '../my-trip/trip-status';
 
 interface PodDraft {
   receiverName: string;
@@ -95,8 +97,9 @@ export class MyTripDetailsPage implements OnInit, OnDestroy {
     this.brokenPhotos.update((set) => new Set(set).add(zoneId));
   }
 
-  statusLabel(status: string): string {
-    return status === 'InTransit' ? 'In transit' : status;
+  // same label and colour as the trip cards
+  statusView(status: string) {
+    return TRIP_STATUS_VIEW[status as MyTripStatus] ?? { label: status, icon: '', tone: 'upcoming' };
   }
 
   hasPod(stop: TripStopResponse): boolean {
