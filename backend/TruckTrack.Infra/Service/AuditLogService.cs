@@ -17,8 +17,9 @@ public class AuditLogService(IAuditLogRepository auditLogRepository) : IAuditLog
             Action = Truncate(dto.Action, 150),
             HttpMethod = Truncate(dto.HttpMethod, 16),
             Path = Truncate(dto.Path, 500),
-            EntityType = TruncateNullable(dto.EntityType, 100),
+            EntityName = TruncateNullable(dto.EntityName, 100),
             EntityId = TruncateNullable(dto.EntityId, 100),
+            Details = TruncateNullable(dto.Details, 1000),
             StatusCode = dto.StatusCode,
             IpAddress = TruncateNullable(dto.IpAddress, 64),
             Timestamp = DateTime.UtcNow

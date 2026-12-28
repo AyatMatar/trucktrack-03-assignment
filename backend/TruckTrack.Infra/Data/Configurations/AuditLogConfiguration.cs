@@ -15,8 +15,9 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(a => a.Action).HasMaxLength(150).IsRequired();
         builder.Property(a => a.HttpMethod).HasMaxLength(16).IsRequired();
         builder.Property(a => a.Path).HasMaxLength(500).IsRequired();
-        builder.Property(a => a.EntityType).HasMaxLength(100);
+        builder.Property(a => a.EntityName).HasMaxLength(100);
         builder.Property(a => a.EntityId).HasMaxLength(100);
+        builder.Property(a => a.Details).HasMaxLength(1000);
         builder.Property(a => a.IpAddress).HasMaxLength(64);
         builder.Property(a => a.StatusCode).IsRequired();
         builder.Property(a => a.Timestamp).IsRequired();

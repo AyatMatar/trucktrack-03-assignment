@@ -55,8 +55,9 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
                 a.UserRole.ToLower().Contains(searchTerm) ||
                 a.Action.ToLower().Contains(searchTerm) ||
                 a.Path.ToLower().Contains(searchTerm) ||
-                (a.EntityType != null && a.EntityType.ToLower().Contains(searchTerm)) ||
-                (a.EntityId != null && a.EntityId.ToLower().Contains(searchTerm)));
+                (a.EntityName != null && a.EntityName.ToLower().Contains(searchTerm)) ||
+                (a.EntityId != null && a.EntityId.ToLower().Contains(searchTerm)) ||
+                (a.Details != null && a.Details.ToLower().Contains(searchTerm)));
         }
 
         var count = await query.CountAsync(cancellationToken);
@@ -74,8 +75,9 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
                 a.Action,
                 a.HttpMethod,
                 a.Path,
-                a.EntityType,
+                a.EntityName,
                 a.EntityId,
+                a.Details,
                 a.StatusCode,
                 a.IpAddress,
                 a.Timestamp))

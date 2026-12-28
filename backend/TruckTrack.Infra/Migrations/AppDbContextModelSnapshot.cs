@@ -86,11 +86,15 @@ namespace TruckTrack.Infra.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("EntityId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("EntityType")
+                    b.Property<string>("EntityName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 

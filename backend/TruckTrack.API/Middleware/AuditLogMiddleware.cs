@@ -55,6 +55,7 @@ public class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware
             var userRole = context.User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
 
             var entityId = GetEntityId(context);
+            var details = BuildDetails(action, entityId);
 
             await auditLogService.RecordAsync(new CreateAuditLogDto(
                 userId,
@@ -65,6 +66,7 @@ public class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware
                 context.Request.Path.Value ?? string.Empty,
                 descriptor.ControllerName,
                 entityId,
+                details,
                 context.Response.StatusCode,
                 context.Connection.RemoteIpAddress?.ToString()));
         }
@@ -135,6 +137,33 @@ public class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware
             return false;
 
         return context.Response.StatusCode is >= 200 and < 300;
+    }
+
+    private static string? BuildDetails(string action, string? entityId)
+    {
+        var description = action switch
+        {
+            "Trips.Create" => "Created trip",
+            "Trips.Assign" => "Assigned trip",
+            "Trips.Cancel" => "Cancelled trip",
+            "Alerts.Resolve" => "Resolved alert",
+            "Users.ChangeRole" => "Changed user role",
+            "Users.Deactivate" => "Deactivated user",
+            "Customers.Create" => "Created customer",
+            "Customers.Update" => "Updated customer",
+            "Customers.Delete" => "Deleted customer",
+            "Zones.Create" => "Created zone",
+            "Zones.Update" => "Updated zone",
+            "Zones.Delete" => "Deleted zone",
+            _ => null
+        };
+
+        if (description is null)
+            return null;
+
+        return string.IsNullOrWhiteSpace(entityId)
+            ? description
+            : $"{description} #{entityId}";
     }
 
     private static string? GetEntityId(HttpContext context)

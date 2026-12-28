@@ -99,7 +99,7 @@ public static class DatabaseSeeder
             string action,
             string method,
             string path,
-            string entityType,
+            string entityName,
             string? entityId,
             int statusCode)
         {
@@ -111,8 +111,9 @@ public static class DatabaseSeeder
                 Action = action,
                 HttpMethod = method,
                 Path = path,
-                EntityType = entityType,
+                EntityName = entityName,
                 EntityId = entityId,
+                Details = BuildAuditDetails(action, entityId),
                 StatusCode = statusCode,
                 IpAddress = "127.0.0.1",
                 Timestamp = now.AddMinutes(-12 * ++sequence)
@@ -250,6 +251,33 @@ public static class DatabaseSeeder
 
         context.Set<AuditLog>().AddRange(logs);
         context.SaveChanges();
+    }
+
+    private static string? BuildAuditDetails(string action, string? entityId)
+    {
+        var description = action switch
+        {
+            "Trips.Create" => "Created trip",
+            "Trips.Assign" => "Assigned trip",
+            "Trips.Cancel" => "Cancelled trip",
+            "Alerts.Resolve" => "Resolved alert",
+            "Users.ChangeRole" => "Changed user role",
+            "Users.Deactivate" => "Deactivated user",
+            "Customers.Create" => "Created customer",
+            "Customers.Update" => "Updated customer",
+            "Customers.Delete" => "Deleted customer",
+            "Zones.Create" => "Created zone",
+            "Zones.Update" => "Updated zone",
+            "Zones.Delete" => "Deleted zone",
+            _ => null
+        };
+
+        if (description is null)
+            return null;
+
+        return string.IsNullOrWhiteSpace(entityId)
+            ? description
+            : $"{description} #{entityId}";
     }
 
     private static List<User> CreateUsers(int adminRoleId, int dispatcherRoleId, int driverRoleId, string passwordHash)

@@ -7,8 +7,9 @@ public record CreateAuditLogDto(
     string Action,
     string HttpMethod,
     string Path,
-    string? EntityType,
+    string? EntityName,
     string? EntityId,
+    string? Details,
     int StatusCode,
     string? IpAddress
 );
@@ -21,8 +22,9 @@ public record AuditLogResponseDto(
     string Action,
     string HttpMethod,
     string Path,
-    string? EntityType,
+    string? EntityName,
     string? EntityId,
+    string? Details,
     int StatusCode,
     string? IpAddress,
     DateTime Timestamp

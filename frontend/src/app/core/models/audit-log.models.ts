@@ -6,8 +6,9 @@ export interface AuditLogItem {
   action: string;
   httpMethod: string;
   path: string;
-  entityType: string | null;
+  entityName: string | null;
   entityId: string | null;
+  details: string | null;
   statusCode: number;
   ipAddress: string | null;
   timestamp: string;

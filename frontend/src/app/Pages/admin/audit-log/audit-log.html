@@ -21,7 +21,7 @@
               type="text"
               class="form-control"
               formControlName="search"
-              placeholder="Search by user, action, path or entity"
+              placeholder="Search by user, action, path, entity or details"
             />
           </div>
 
@@ -168,9 +168,12 @@
                   <div class="audit-path text-muted">{{ log.path }}</div>
                 </td>
                 <td>
-                  @if (log.entityType) {
-                    <div>
-                      {{ log.entityType }}
+                  @if (log.details) {
+                    <div>{{ log.details }}</div>
+                  }
+                  @if (log.entityName) {
+                    <div class="text-muted">
+                      {{ log.entityName }}
                       @if (log.entityId) {
                         #{{ log.entityId }}
                       }
