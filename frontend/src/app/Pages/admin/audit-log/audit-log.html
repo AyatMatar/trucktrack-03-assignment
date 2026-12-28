@@ -124,11 +124,12 @@
         <table class="table table-hover align-middle audit-log-table">
           <thead>
             <tr>
-              <th>When (UTC)</th>
-              <th>User</th>
-              <th>Role</th>
+              <th>Timestamp</th>
+              <th>UserName</th>
+              <th>UserRole</th>
               <th>Action</th>
-              <th>Request</th>
+              <th>EntityName</th>
+              <th>EntityId</th>
               <th>Details</th>
             </tr>
           </thead>
@@ -139,12 +140,7 @@
                 <td class="text-nowrap">
                   {{ log.timestamp | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }}
                 </td>
-                <td>
-                  <div>{{ log.userName }}</div>
-                  @if (log.userId !== null) {
-                    <small class="text-muted">User #{{ log.userId }}</small>
-                  }
-                </td>
+                <td>{{ log.userName }}</td>
                 <td>
                   <span
                     class="badge"
@@ -157,35 +153,15 @@
                       log.userRole !== 'Driver'
                     "
                   >
-                    {{ log.userRole || '—' }}
+                    {{ log.userRole || '-' }}
                   </span>
                 </td>
                 <td>
                   <code class="audit-action">{{ log.action }}</code>
                 </td>
-                <td>
-                  <span class="badge bg-secondary">{{ log.httpMethod }}</span>
-                  <div class="audit-path text-muted">{{ log.path }}</div>
-                </td>
-                <td>
-                  @if (log.details) {
-                    <div>{{ log.details }}</div>
-                  }
-                  @if (log.entityName) {
-                    <div class="text-muted">
-                      {{ log.entityName }}
-                      @if (log.entityId) {
-                        #{{ log.entityId }}
-                      }
-                    </div>
-                  }
-                  <small class="text-muted">
-                    Status {{ log.statusCode }}
-                    @if (log.ipAddress) {
-                      · {{ log.ipAddress }}
-                    }
-                  </small>
-                </td>
+                <td>{{ log.entityName || '-' }}</td>
+                <td>{{ log.entityId || '-' }}</td>
+                <td>{{ log.details || '-' }}</td>
               </tr>
             }
           </tbody>
