@@ -7,6 +7,7 @@ import { ZoneService } from '../../../core/services/zone.service';
 import { TripService } from '../../../core/services/trip.service';
 import { TruckService } from '../../../core/services/truck.service';
 import { UserService } from '../../../core/services/user.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 describe('CreateTrip', () => {
   let component: CreateTrip;
@@ -165,7 +166,7 @@ describe('CreateTrip', () => {
 
     expect(tripService.create).toHaveBeenCalled();
     expect(tripService.assign).not.toHaveBeenCalled();
-    expect(component.success()).toBe('Trip created successfully.');
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toBe('Trip created successfully.');
   });
 
   it('should reject a truck without a driver', () => {
@@ -200,7 +201,7 @@ describe('CreateTrip', () => {
     component.submit();
 
     expect(tripService.create).not.toHaveBeenCalled();
-    expect(component.error()).toBe(
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toBe(
       'Select both a truck and a driver, or leave both empty.'
     );
   });

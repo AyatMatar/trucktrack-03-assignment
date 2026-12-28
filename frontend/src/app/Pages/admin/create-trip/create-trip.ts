@@ -15,6 +15,7 @@ import { ZoneService } from '../../../core/services/zone.service';
 import { TripService } from '../../../core/services/trip.service';
 import { TruckService } from '../../../core/services/truck.service';
 import { UserService } from '../../../core/services/user.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -23,6 +24,7 @@ import { UserService } from '../../../core/services/user.service';
   templateUrl: './create-trip.html',
 })
 export class CreateTrip implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly customerService = inject(CustomerService);
   private readonly zoneService = inject(ZoneService);
@@ -58,8 +60,6 @@ export class CreateTrip implements OnInit {
   driversError = signal('');
 
   saving = signal(false);
-  error = signal('');
-  success = signal('');
 
   form = this.fb.group({
     reference: this.fb.nonNullable.control('', [
@@ -312,7 +312,6 @@ export class CreateTrip implements OnInit {
     );
 
     this.stopControl.reset();
-    this.error.set('');
   }
 
   addStop(): void {
@@ -328,7 +327,6 @@ export class CreateTrip implements OnInit {
 
     this.selectedStops.update(stops => [...stops, zone]);
     this.stopControl.reset();
-    this.error.set('');
   }
 
   removeStop(index: number): void {
@@ -373,8 +371,6 @@ export class CreateTrip implements OnInit {
       return;
     }
 
-    this.error.set('');
-    this.success.set('');
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -388,7 +384,7 @@ export class CreateTrip implements OnInit {
     );
 
     if (!customer) {
-      this.error.set('Please select an active customer.');
+      this.toast.error('Please select an active customer.');
       return;
     }
 
@@ -399,19 +395,19 @@ export class CreateTrip implements OnInit {
       Number.isNaN(plannedStart.getTime()) ||
       Number.isNaN(expectedArrival.getTime())
     ) {
-      this.error.set('Please enter valid dates.');
+      this.toast.error('Please enter valid dates.');
       return;
     }
 
     if (expectedArrival <= plannedStart) {
-      this.error.set(
+      this.toast.error(
         'Expected arrival must be after the planned start.'
       );
       return;
     }
 
     if (!this.hasDeliveryStop()) {
-      this.error.set('The trip needs at least one Delivery stop.');
+      this.toast.error('The trip needs at least one Delivery stop.');
       return;
     }
 
@@ -424,7 +420,7 @@ export class CreateTrip implements OnInit {
           stop.customerId !== customer.id)
       )
     ) {
-      this.error.set('The trip contains an invalid stop.');
+      this.toast.error('The trip contains an invalid stop.');
       return;
     }
 
@@ -432,7 +428,7 @@ export class CreateTrip implements OnInit {
     const hasDriver = values.driverId !== null;
 
     if (hasTruck !== hasDriver) {
-      this.error.set(
+      this.toast.error(
         'Select both a truck and a driver, or leave both empty.'
       );
       return;
@@ -480,7 +476,7 @@ export class CreateTrip implements OnInit {
       )
       .subscribe({
         next: () => {
-          this.success.set(
+          this.toast.success(
             shouldAssign
               ? 'Trip created and assigned successfully.'
               : 'Trip created successfully.',
@@ -495,15 +491,15 @@ export class CreateTrip implements OnInit {
 
         error: (err: HttpErrorResponse) => {
           if (this.createdTripId !== null) {
-            this.error.set(
+            this.toast.error(
               err.error?.message ||
               err.error?.detail ||
               'The trip was created, but it could not be assigned. Change the truck or driver and submit again.'
             );
           } else if (err.status === 409) {
-            this.error.set('This trip reference already exists.');
+            this.toast.error('This trip reference already exists.');
           } else {
-            this.error.set(
+            this.toast.error(
               err.error?.message ||
               err.error?.detail ||
               'Could not create the trip. Check the data and try again.'
@@ -520,13 +516,16 @@ export class CreateTrip implements OnInit {
       .update(id, body)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: trip => this.router.navigate(['/admin/trips', trip.id]),
+        next: trip => {
+          this.toast.success('Trip updated.');
+          this.router.navigate(['/admin/trips', trip.id]);
+        },
 
         error: (err: HttpErrorResponse) => {
           if (err.status === 409) {
-            this.error.set('This trip reference already exists.');
+            this.toast.error('This trip reference already exists.');
           } else {
-            this.error.set(
+            this.toast.error(
               err.error?.message ||
               err.error?.detail ||
               'Could not save the trip. Check the data and try again.'

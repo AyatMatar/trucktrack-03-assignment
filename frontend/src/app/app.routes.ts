@@ -26,11 +26,6 @@ export const routes: Routes = [
       import('./Pages/change-password/change-password').then((m) => m.ChangePassword),
   },
   {
-    path: 'profile',
-    canActivate: [authGuard],
-    loadComponent: () => import('./Pages/admin/profile/profile').then((m) => m.Profile),
-  },
-  {
     path: 'admin',
     canActivate: [roleGuard(['Admin', 'Dispatcher'])],
     loadChildren: () => import('./Pages/admin/admin.routes').then((m) => m.adminRoutes),
@@ -40,14 +35,31 @@ export const routes: Routes = [
     loadComponent: () => import('./Pages/track-trip/track-trip').then((m) => m.TrackTrip),
   },
   {
-    path: 'my-trips',
-    canActivate: [roleGuard(['Driver'])],
-    loadComponent: () => import('./Pages/my-trip/my-trip').then((m) => m.MyTrips),
-  },
-  {
-    path: 'my-trips/:id',
-    canActivate: [roleGuard(['Driver'])],
-    loadComponent: () =>
-      import('./Pages/my-trip-details/my-trip-details').then((m) => m.MyTripDetailsPage),
+    // driver pages share the driver navbar
+    path: '',
+    loadComponent: () => import('./Layout/driver-layout/driver-layout').then((m) => m.DriverLayout),
+    children: [
+      {
+        path: 'profile',
+        canActivate: [authGuard],
+        loadComponent: () => import('./Pages/admin/profile/profile').then((m) => m.Profile),
+      },
+      {
+        path: 'my-dashboard',
+        canActivate: [roleGuard(['Driver'])],
+        loadComponent: () => import('./Pages/my-trip/driver-dashboard/driver-dashboard').then((m) => m.DriverDashboardCards),
+      },
+      {
+        path: 'my-trips',
+        canActivate: [roleGuard(['Driver'])],
+        loadComponent: () => import('./Pages/my-trip/my-trip').then((m) => m.MyTrips),
+      },
+      {
+        path: 'my-trips/:id',
+        canActivate: [roleGuard(['Driver'])],
+        loadComponent: () =>
+          import('./Pages/my-trip-details/my-trip-details').then((m) => m.MyTripDetailsPage),
+      },
+    ],
   },
 ];

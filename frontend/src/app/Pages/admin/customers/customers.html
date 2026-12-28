@@ -62,11 +62,6 @@
           <label class="form-check-label" for="isActive">Active</label>
         </div>
 
-        @if (formError()) {
-          <div class="alert alert-danger">
-            {{ formError() }}
-          </div>
-        }
 
         <button
           type="submit"
@@ -87,11 +82,6 @@
   </div>
 
   <div class="card-body">
-    @if (actionError()) {
-  <div class="alert alert-danger">
-    {{ actionError() }}
-  </div>
-}
   <input
       class="form-control mb-3"
       placeholder="Search by name, email or phone..."

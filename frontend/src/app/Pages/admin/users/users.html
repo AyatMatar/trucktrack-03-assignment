@@ -11,9 +11,6 @@
   </div>
 
   <div class="card-body">
-    @if (actionError()) {
-      <div class="alert alert-danger">{{ actionError() }}</div>
-    }
 
     @if (loading()) {
       <p>Loading users...</p>

@@ -9,6 +9,8 @@ export const serverRoutes: ServerRoute[] = [
     path: 'track/:token',
     renderMode: RenderMode.Client,
   },
+  { path: 'my-dashboard',
+   renderMode: RenderMode.Client },
   { path: 'my-trips',
    renderMode: RenderMode.Client },
   {

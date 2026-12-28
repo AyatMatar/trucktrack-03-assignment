@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AlertItem, AlertsService, AlertStatus } from '../../core/services/alerts.service';
+import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   imports: [DatePipe, FormsModule],
@@ -10,6 +11,7 @@ import { AlertItem, AlertsService, AlertStatus } from '../../core/services/alert
   styleUrl: './alert.css',
 })
 export class Alerts implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly service = inject(AlertsService);
 
   readonly alerts = signal<AlertItem[]>([]);
@@ -70,11 +72,12 @@ export class Alerts implements OnInit {
     this.service.acknowledge(a.id).subscribe({
       next: () => {
         this.busyId.set(null);
+        this.toast.success('Alert acknowledged.');
         this.load();
       },
       error: (e) => {
         this.busyId.set(null);
-        this.error.set(e.error?.detail ?? e.error?.title ?? 'Could not acknowledge the alert.');
+        this.toast.error(e.error?.detail ?? e.error?.title ?? 'Could not acknowledge the alert.');
       },
     });
   }
@@ -114,11 +117,12 @@ export class Alerts implements OnInit {
       next: () => {
         this.busyId.set(null);
         this.cancelResolve();
+        this.toast.success('Alert resolved.');
         this.load();
       },
       error: (e) => {
         this.busyId.set(null);
-        this.resolveError.set(e.error?.detail ?? e.error?.title ?? 'Could not resolve the alert.');
+        this.toast.error(e.error?.detail ?? e.error?.title ?? 'Could not resolve the alert.');
       },
     });
   }

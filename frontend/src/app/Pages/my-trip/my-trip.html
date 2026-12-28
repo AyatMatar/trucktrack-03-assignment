@@ -1,233 +1,105 @@
 <div class="driver-page">
-  <header class="driver-header">
-    <div class="driver-header-inner">
-      <div class="driver-brand">
-        <span class="brand-icon" aria-hidden="true">
-          <i class="bi bi-truck"></i>
-        </span>
-        <span class="brand-title">
-          TruckTrack
-          <span class="driver-badge">Driver</span>
-        </span>
+  <main class="driver-main">
+    <section class="trips" aria-labelledby="trips-title">
+      <div class="trips-head">
+        <h1 id="trips-title" class="trips-title">Your trips</h1>
+
+        <div class="filters" role="group" aria-label="Filter trips">
+          @for (option of filters; track option.value) {
+            <button
+              type="button"
+              class="filter-btn"
+              [class.active]="filter() === option.value"
+              [attr.aria-pressed]="filter() === option.value"
+              (click)="setFilter(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
       </div>
 
+      @if (error()) {
+        <div class="alert alert-danger">{{ error() }}</div>
+      }
 
-      <div class="header-actions">
-        <!-- notifications -->
-        <div class="menu-wrap">
-          <button
-            type="button"
-            class="icon-btn"
-            [class.active]="openMenu() === 'bell'"
-            (click)="toggleMenu('bell')"
-            aria-label="Notifications"
-            [attr.aria-expanded]="openMenu() === 'bell'"
-          >
-            <i class="bi bi-bell" aria-hidden="true"></i>
-            @if (unreadCount() > 0) {
-              <span class="bell-badge">{{ unreadCount() }}</span>
-            }
-          </button>
-
-          @if (openMenu() === 'bell') {
-            <div class="menu notif-menu">
-              <div class="menu-head">
-                <span class="menu-title">Notifications</span>
-                <span class="menu-meta">{{ unreadCount() }} unread</span>
+      @if (loading()) {
+        <p class="muted">Loading...</p>
+      } @else if (trips().length === 0) {
+        <p class="empty">No trips assigned to you.</p>
+      } @else if (filteredTrips().length === 0) {
+        <p class="empty">No trips in this list.</p>
+      } @else {
+        <div class="trip-grid">
+          @for (trip of visibleTrips(); track trip.id) {
+            <article class="trip-card">
+              <div class="card-top">
+                <span class="card-icon" aria-hidden="true">
+                  <i class="bi {{ view(trip).icon }}"></i>
+                </span>
+                <div class="card-title">
+                  <h2 class="trip-customer">{{ trip.customerName }}</h2>
+                  <p class="trip-reference">{{ trip.reference }}</p>
+                </div>
+                <span class="status-badge tone-{{ view(trip).tone }}">{{ view(trip).label }}</span>
               </div>
 
-              <div class="menu-body">
-                @if (notificationsError()) {
-                  <div class="alert alert-danger">{{ notificationsError() }}</div>
-                }
+              <ul class="trip-facts">
+                <li>{{ dayLabel(trip.plannedStart) }}</li>
+                <li>
+                  {{ trip.plannedStart | date: 'shortTime' }} to
+                  {{ trip.expectedArrival | date: 'shortTime' }}
+                </li>
+                <li>Truck {{ trip.truckPlateNumber || '—' }}</li>
+              </ul>
 
-                @if (notificationsLoading()) {
-                  <p class="muted">Loading notifications...</p>
-                } @else if (notifications().length === 0) {
-                  <p class="muted">No notifications yet.</p>
-                } @else {
-                  <div class="notification-list">
-                    @for (notification of notifications(); track notification.id) {
-                      <article
-                        class="notification-item"
-                        [class.unread]="!notification.isRead"
-                      >
-                        <div class="notification-content">
-                          <p class="notification-title">
-                            {{ notification.title }}
-                          </p>
-                          <p class="notification-message">
-                            {{ notification.message }}
-                          </p>
-                        </div>
+              @if (trip.status === 'Dispatched') {
+                <button
+                  type="button"
+                  class="card-btn primary"
+                  (click)="start(trip)"
+                  [disabled]="startingId() === trip.id"
+                >
+                  {{ startingId() === trip.id ? 'Starting...' : 'Start trip' }}
+                </button>
+              }
 
-                        <div class="notification-actions">
-                          <span class="notification-date">
-                            {{ notification.createdAt | date: 'short' }}
-                          </span>
+              @if (trip.status === 'InTransit') {
+                <a class="card-btn primary" [routerLink]="['/my-trips', trip.id]">Continue trip</a>
+              }
 
-                          @if (!notification.isRead) {
-                            <button
-                              type="button"
-                              class="btn-read"
-                              (click)="markAsRead(notification)"
-                              [disabled]="markingId() === notification.id"
-                            >
-                              {{
-                                markingId() === notification.id
-                                  ? 'Marking...'
-                                  : 'Mark as read'
-                              }}
-                            </button>
-                          } @else {
-                            <span class="read-badge">Read</span>
-                          }
-                        </div>
-                      </article>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
+              @if (trip.status === 'Delivered' || trip.status === 'Completed') {
+                <a class="card-btn outline" [routerLink]="['/my-trips', trip.id]">Deliveries</a>
+              }
+            </article>
           }
         </div>
 
-        <!-- driver menu -->
-        <div class="menu-wrap">
-          <button
-            type="button"
-            class="user-btn"
-            [class.active]="openMenu() === 'user'"
-            (click)="toggleMenu('user')"
-            [attr.aria-expanded]="openMenu() === 'user'"
-          >
-            @if (photoUrl(); as photo) {
-              <img class="avatar" [src]="photo" alt="" (error)="photoUrl.set(null)" />
-            } @else {
-              <span class="avatar">{{ initials() }}</span>
-            }
-            <span class="user-name">{{ driverName() || 'Driver' }}</span>
-            <i class="bi bi-chevron-down user-chevron" aria-hidden="true"></i>
-          </button>
-
-          @if (openMenu() === 'user') {
-            <div class="menu user-menu">
-              <div class="menu-user">
-                <strong>{{ driverName() || 'Driver' }}</strong>
-                <span>Driver</span>
-              </div>
-              <a class="menu-item" routerLink="/profile" (click)="closeMenu()">
-                <i class="bi bi-person" aria-hidden="true"></i>
-                Profile
-              </a>
-              <button type="button" class="menu-item danger" (click)="logout()">
-                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                Log out
+        @if (totalPages() > 1) {
+          <nav class="pager" aria-label="Trip pages">
+            <span class="pager-info">{{ rangeLabel() }}</span>
+            <div class="pager-buttons">
+              <button type="button" class="page-btn" (click)="goTo(page() - 1)" [disabled]="page() === 1" aria-label="Previous page">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+              </button>
+              @for (p of pages(); track p) {
+                <button
+                  type="button"
+                  class="page-btn"
+                  [class.active]="p === page()"
+                  [attr.aria-current]="p === page() ? 'page' : null"
+                  (click)="goTo(p)"
+                >
+                  {{ p }}
+                </button>
+              }
+              <button type="button" class="page-btn" (click)="goTo(page() + 1)" [disabled]="page() === totalPages()" aria-label="Next page">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
               </button>
             </div>
-          }
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <main class="driver-main">
-    <div class="page-intro">
-      <h1 class="page-title">My trips</h1>
-      <p class="page-subtitle">
-        Your assigned trips and their deliveries.
-      </p>
-    </div>
-
-    <app-driver-dashboard />
-
-    <section class="panel">
-      <div class="panel-head">
-        <span class="panel-title">
-          <i class="bi bi-truck" aria-hidden="true"></i>
-          Assigned Trips
-        </span>
-        <span class="panel-meta">
-          {{ trips().length }}
-          {{ trips().length === 1 ? 'trip' : 'trips' }}
-        </span>
-      </div>
-
-      <div class="panel-body trips-body">
-        @if (error()) {
-          <div class="alert alert-danger">{{ error() }}</div>
+          </nav>
         }
-
-        @if (loading()) {
-          <p class="muted">Loading...</p>
-        } @else if (trips().length === 0) {
-          <p class="muted">No trips assigned to you.</p>
-        } @else {
-          <div class="trip-list">
-            @for (trip of trips(); track trip.id) {
-              <article class="trip-item">
-                <div class="trip-head">
-                  <div>
-                    <h2 class="trip-reference">{{ trip.reference }}</h2>
-                    <p class="trip-customer">{{ trip.customerName }}</p>
-                  </div>
-                  <span
-                    class="status-badge"
-                    [class.status-planned]="trip.status === 'Planned'"
-                    [class.status-dispatched]="trip.status === 'Dispatched'"
-                    [class.status-intransit]="trip.status === 'InTransit'"
-                    [class.status-delivered]="trip.status === 'Delivered'"
-                    [class.status-completed]="trip.status === 'Completed'"
-                    [class.status-cancelled]="trip.status === 'Cancelled'"
-                  >
-                    {{ trip.status }}
-                  </span>
-                </div>
-
-                <div class="trip-details">
-                  <div class="trip-detail">
-                    <span class="detail-label">Truck</span>
-                    <span class="detail-value">
-                      {{ trip.truckPlateNumber || '—' }}
-                    </span>
-                  </div>
-                  <div class="trip-detail">
-                    <span class="detail-label">Start</span>
-                    <span class="detail-value">
-                      {{ trip.plannedStart | date: 'short' }}
-                    </span>
-                  </div>
-                  <div class="trip-detail">
-                    <span class="detail-label">ETA</span>
-                    <span class="detail-value">
-                      {{ trip.expectedArrival | date: 'short' }}
-                    </span>
-                  </div>
-                </div>
-
-                @if (trip.status === 'Dispatched') {
-                  <button
-                    type="button"
-                    class="btn-start"
-                    (click)="start(trip)"
-                    [disabled]="startingId() === trip.id"
-                  >
-                    {{
-                      startingId() === trip.id ? 'Starting...' : 'Start trip'
-                    }}
-                  </button>
-                }
-
-                @if (trip.status === 'InTransit' || trip.status === 'Delivered') {
-                  <a class="details-btn" [routerLink]="['/my-trips', trip.id]">
-                    Deliveries
-                  </a>
-                }
-              </article>
-            }
-          </div>
-        }
-      </div>
+      }
     </section>
   </main>
 </div>

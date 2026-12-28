@@ -153,13 +153,7 @@
   </div>
 
   <div class="card-body">
-    @if (actionSuccess()) {
-      <div class="alert alert-success">{{ actionSuccess() }}</div>
-    }
 
-    @if (actionError()) {
-      <div class="alert alert-danger">{{ actionError() }}</div>
-    }
 
     @if (loading()) {
       <p>Loading trips...</p>

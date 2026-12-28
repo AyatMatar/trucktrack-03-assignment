@@ -5,6 +5,9 @@ import { finalize, switchMap } from 'rxjs';
 import { MyTripsService } from '../../core/services/my-trip.service';
 import { TripResponse, TripStopResponse } from '../../core/models/trip.models';
 import { environment } from '../../../environments/environment';
+import { MyTripStatus } from '../../core/services/my-trip.service';
+import { TRIP_STATUS_VIEW } from '../my-trip/trip-status';
+import { ToastService } from '../../core/services/toast.service';
 
 interface PodDraft {
   receiverName: string;
@@ -20,6 +23,7 @@ interface PodDraft {
   styleUrl: './my-trip-details.css',
 })
 export class MyTripDetailsPage implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly service = inject(MyTripsService);
   private readonly route = inject(ActivatedRoute);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -27,7 +31,6 @@ export class MyTripDetailsPage implements OnInit, OnDestroy {
   readonly trip = signal<TripResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly success = signal<string | null>(null);
   readonly savingZoneId = signal<number | null>(null);
   readonly drafts = signal<Record<number, PodDraft>>({});
 
@@ -95,8 +98,9 @@ export class MyTripDetailsPage implements OnInit, OnDestroy {
     this.brokenPhotos.update((set) => new Set(set).add(zoneId));
   }
 
-  statusLabel(status: string): string {
-    return status === 'InTransit' ? 'In transit' : status;
+  // same label and colour as the trip cards
+  statusView(status: string) {
+    return TRIP_STATUS_VIEW[status as MyTripStatus] ?? { label: status, icon: '', tone: 'upcoming' };
   }
 
   hasPod(stop: TripStopResponse): boolean {
@@ -126,7 +130,6 @@ export class MyTripDetailsPage implements OnInit, OnDestroy {
   confirm(stop: TripStopResponse): void {
     const draft = this.draft(stop.zoneId);
     const receiverName = draft.receiverName.trim();
-    this.success.set(null);
 
     if (!receiverName || !draft.file) {
       this.updateDraft(stop.zoneId, {
@@ -150,16 +153,14 @@ export class MyTripDetailsPage implements OnInit, OnDestroy {
           if (draft.preview) URL.revokeObjectURL(draft.preview);
           this.drafts.update(({ [stop.zoneId]: _, ...rest }) => rest);
           this.selectedZoneId.set(null);
-          this.success.set(
+          this.toast.success(
             trip.status === 'Delivered'
               ? 'All deliveries recorded. The trip is delivered.'
               : `Delivery to ${stop.zoneName} recorded.`,
           );
         },
         error: (e) => {
-          this.updateDraft(stop.zoneId, {
-            error: e.error?.detail ?? e.error?.title ?? 'Could not record the delivery.',
-          });
+          this.toast.error(e.error?.detail ?? e.error?.title ?? 'Could not record the delivery.');
         },
       });
   }

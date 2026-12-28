@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { UserRole } from '../../../core/models/auth.models';
 import { AccountService } from '../../../core/services/account.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -12,14 +13,13 @@ import { AccountService } from '../../../core/services/account.service';
   templateUrl: './create-account.html',
 })
 export class CreateAccount {
+  private readonly toast = inject(ToastService);
   private fb = inject(FormBuilder);
   private accountService = inject(AccountService);
 
   readonly roles: UserRole[] = ['Admin', 'Dispatcher', 'Driver'];
 
   loading = signal(false);
-  error = signal('');
-  success = signal('');
 
   form = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.maxLength(150)]],
@@ -36,20 +36,18 @@ export class CreateAccount {
     }
 
     this.loading.set(true);
-    this.error.set('');
-    this.success.set('');
 
     this.accountService
       .createAccount(this.form.getRawValue())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (account) => {
-          this.success.set(`Account created for ${account.fullName} (${account.email}).`);
+          this.toast.success(`Account created for ${account.fullName} (${account.email}).`);
           this.form.reset({ role: 'Dispatcher' });
         },
         error: (err) => {
           console.log(err);
-          this.error.set(
+          this.toast.error(
             err.status === 409
               ? 'This email is already registered.'
               : 'Could not create the account. Check the data and try again.',

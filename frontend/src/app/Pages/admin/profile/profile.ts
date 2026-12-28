@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ProfileResponse } from '../../../core/models/profile.models';
 import { ProfileService } from '../../../core/services/profile.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule, DatePipe],
@@ -12,6 +13,7 @@ import { ProfileService } from '../../../core/services/profile.service';
   templateUrl: './profile.html',
 })
 export class Profile implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private fb = inject(FormBuilder);
   private profileService = inject(ProfileService);
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -23,7 +25,6 @@ export class Profile implements OnInit, OnDestroy {
   saving = signal(false);
   uploading = signal(false);
   error = signal('');
-  success = signal('');
 
   form = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.maxLength(150)]],
@@ -82,7 +83,6 @@ export class Profile implements OnInit, OnDestroy {
     const profile = this.profile();
     if (profile) this.fillForm(profile);
     this.error.set('');
-    this.success.set('');
   }
 
   photoError = signal(false);
@@ -106,7 +106,6 @@ export class Profile implements OnInit, OnDestroy {
 
   save(): void {
     this.error.set('');
-    this.success.set('');
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -121,8 +120,8 @@ export class Profile implements OnInit, OnDestroy {
       .updateMyProfile({...value,licenceNumber: value.licenceNumber || null,licenceExpiry: value.licenceExpiry || null,})
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: (profile) => {this.fillForm(profile);this.success.set('Profile saved.');},
-        error: (err) => this.error.set(err.error?.detail ?? 'Could not save your profile.'),
+        next: (profile) => {this.fillForm(profile);this.toast.success('Profile saved.');},
+        error: (err) => this.toast.error(err.error?.detail ?? 'Could not save your profile.'),
       });
   }
 
@@ -132,7 +131,6 @@ export class Profile implements OnInit, OnDestroy {
 
     this.uploading.set(true);
     this.error.set('');
-    this.success.set('');
 
     this.profileService
       .uploadPhoto(file)
@@ -141,9 +139,9 @@ export class Profile implements OnInit, OnDestroy {
         next: (res) => {
           this.photoError.set(false);
           this.profile.update((p) => (p ? { ...p, photoUrl: res.photoUrl } : p));
-          this.success.set('Photo updated.');
+          this.toast.success('Photo updated.');
         },
-        error: (err) => this.error.set(err.error?.detail ?? 'Could not upload the photo.'),
+        error: (err) => this.toast.error(err.error?.detail ?? 'Could not upload the photo.'),
       });
   }
 

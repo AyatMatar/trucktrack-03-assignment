@@ -6,6 +6,7 @@ import { Subscription, interval } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { NotificationResponse } from '../../core/models/notification.models';
+import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-navbar',
@@ -18,6 +19,7 @@ import { NotificationResponse } from '../../core/models/notification.models';
   styleUrl: './navbar.css',
 })
 export class Navbar {
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
@@ -110,7 +112,7 @@ export class Navbar {
         },
         error: () => {
           this.markingId.set(null);
-          this.notificationsError.set('Could not mark the notification as read.');
+          this.toast.error('Could not mark the notification as read.');
         },
       });
   }

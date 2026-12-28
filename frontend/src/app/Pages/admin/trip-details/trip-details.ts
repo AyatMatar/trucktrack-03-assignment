@@ -25,6 +25,7 @@ import { DriverResponse } from '../../../core/models/user.models';
 import { TripService } from '../../../core/services/trip.service';
 import { TruckService } from '../../../core/services/truck.service';
 import { UserService } from '../../../core/services/user.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [DatePipe, RouterLink, ReactiveFormsModule],
@@ -33,6 +34,7 @@ import { UserService } from '../../../core/services/user.service';
   styleUrl: './trip-details.css',
 })
 export class TripDetails implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly tripService = inject(TripService);
   private readonly truckService = inject(TruckService);
   private readonly userService = inject(UserService);
@@ -50,8 +52,6 @@ export class TripDetails implements OnInit, OnDestroy {
   readonly drivers = signal<DriverResponse[]>([]);
   readonly optionsError = signal('');
   readonly actionBusy = signal(false);
-  readonly actionError = signal('');
-  readonly actionSuccess = signal('');
 
   readonly assignForm = this.fb.group({
     truckId: this.fb.control<number | null>(null, Validators.required),
@@ -121,7 +121,6 @@ export class TripDetails implements OnInit, OnDestroy {
           this.trip.set(null);
           this.error.set('');
           this.loading.set(true);
-          this.clearActionMessages();
 
           if (!Number.isInteger(id) || id <= 0) {
             this.error.set('Invalid trip ID.');
@@ -156,11 +155,10 @@ export class TripDetails implements OnInit, OnDestroy {
   assign(): void {
     if (this.actionBusy()) return;
 
-    this.clearActionMessages();
 
     if (this.assignForm.invalid) {
       this.assignForm.markAllAsTouched();
-      this.actionError.set('Select both a truck and a driver.');
+      this.toast.error('Select both a truck and a driver.');
       return;
     }
 
@@ -180,13 +178,12 @@ export class TripDetails implements OnInit, OnDestroy {
           this.reloadTrip('Truck and driver assigned.');
         },
         error: (err: HttpErrorResponse) =>
-          this.actionError.set(this.errorMessage(err, 'Could not assign the truck and driver.')),
+          this.toast.error(this.errorMessage(err, 'Could not assign the truck and driver.')),
       });
   }
   dispatch(): void {
     if (this.actionBusy()) return;
 
-    this.clearActionMessages();
 
     this.actionBusy.set(true);
 
@@ -199,18 +196,17 @@ export class TripDetails implements OnInit, OnDestroy {
       .subscribe({
         next: () => this.reloadTrip('Trip dispatched. The driver has been notified.'),
         error: (err: HttpErrorResponse) =>
-          this.actionError.set(this.errorMessage(err, 'Could not dispatch the trip.')),
+          this.toast.error(this.errorMessage(err, 'Could not dispatch the trip.')),
       });
   }
 
   cancelTrip(): void {
     if (this.actionBusy()) return;
 
-    this.clearActionMessages();
 
     if (this.cancelForm.invalid) {
       this.cancelForm.markAllAsTouched();
-      this.actionError.set('A reason is required to cancel the trip.');
+      this.toast.error('A reason is required to cancel the trip.');
       return;
     }
 
@@ -230,14 +226,13 @@ export class TripDetails implements OnInit, OnDestroy {
           this.reloadTrip('Trip cancelled. The driver has been notified.');
         },
         error: (err: HttpErrorResponse) =>
-          this.actionError.set(this.errorMessage(err, 'Could not cancel the trip.')),
+          this.toast.error(this.errorMessage(err, 'Could not cancel the trip.')),
       });
   }
 
   complete(): void {
     if (this.actionBusy()) return;
 
-    this.clearActionMessages();
 
     if (!confirm('Mark this trip as Completed? This cannot be undone.')) {
       return;
@@ -254,7 +249,7 @@ export class TripDetails implements OnInit, OnDestroy {
       .subscribe({
         next: () => this.reloadTrip('Trip completed. The truck is available again.'),
         error: (err: HttpErrorResponse) =>
-          this.actionError.set(this.errorMessage(err, 'Could not complete the trip.')),
+          this.toast.error(this.errorMessage(err, 'Could not complete the trip.')),
       });
   }
 
@@ -265,10 +260,10 @@ export class TripDetails implements OnInit, OnDestroy {
       .subscribe({
         next: (trip) => {
           this.trip.set(trip);
-          this.actionSuccess.set(successMessage);
+          this.toast.success(successMessage);
         },
         error: () =>
-          this.actionError.set(
+          this.toast.error(
             'The action succeeded, but the page could not refresh. Please reload the page.',
           ),
       });
@@ -308,11 +303,6 @@ export class TripDetails implements OnInit, OnDestroy {
         next: (drivers) => this.drivers.set(drivers.filter((driver) => driver.isActive)),
         error: () => this.optionsError.set('Could not load active drivers.'),
       });
-  }
-
-  private clearActionMessages(): void {
-    this.actionError.set('');
-    this.actionSuccess.set('');
   }
 
   private errorMessage(err: HttpErrorResponse, fallback: string): string {

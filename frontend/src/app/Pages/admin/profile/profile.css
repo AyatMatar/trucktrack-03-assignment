@@ -10,6 +10,17 @@
   margin-inline: auto; /* centre the page in the space next to the sidebar */
 }
 
+/* driver profile: same width, title and card corners as the other driver pages */
+:host-context(app-driver-layout) .profile-page { box-sizing: border-box; max-width: 76rem; padding: 2rem 1.5rem 3rem; }
+:host-context(app-driver-layout) .page-head .icon-tile-lg { background: #0b1730; color: #8fb6ff; font-size: 1.5rem; }
+:host-context(app-driver-layout) .page-title { font: 800 2.5rem 'Poppins', 'Inter', sans-serif; letter-spacing: -0.02em; color: #0b1730; }
+:host-context(app-driver-layout) .panel { border-color: #e2e8f4; border-radius: 22px; }
+@media (max-width: 639.98px) {
+  :host-context(app-driver-layout) .profile-page { padding: 1.25rem 0.875rem 2rem; }
+  :host-context(app-driver-layout) .page-title { font-size: 1.9rem; }
+  :host-context(app-driver-layout) .page-head .icon-tile-lg { width: 46px; height: 46px; border-radius: 12px; font-size: 1.25rem; }
+}
+
 /* icon in a soft blue square (page title + card title) */
 .icon-tile {
   display: inline-flex;
