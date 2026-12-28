@@ -15,6 +15,7 @@ import { LiveMap } from '../live-map/live-map';
 import { Alerts } from '../alert/alert';
 import { TripDetails } from './trip-details/trip-details';
 import { Reports } from './reports/reports';
+import { AuditLog } from './audit-log/audit-log';
 
 export const adminRoutes: Routes = [
   {
@@ -41,6 +42,7 @@ export const adminRoutes: Routes = [
        { path: 'live-map',component: LiveMap, canActivate: [roleGuard(['Admin', 'Dispatcher'])]},
        { path: 'alerts', component: Alerts, canActivate: [roleGuard(['Admin', 'Dispatcher'])] },
       { path: 'reports', component: Reports, canActivate: [roleGuard(['Admin', 'Dispatcher'])] },
+      { path: 'audit-log', component: AuditLog, canActivate: [roleGuard(['Admin'])] },
     ],
   },
 ];

@@ -1,0 +1,13 @@
+.audit-log-table td {
+  vertical-align: top;
+}
+
+.audit-action {
+  color: #212529;
+  white-space: nowrap;
+}
+
+.audit-path {
+  font-size: 0.8rem;
+  word-break: break-all;
+}

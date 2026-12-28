@@ -25,6 +25,7 @@ namespace TruckTrack.Infra.Service
                 throw new UnauthorizedException("Invalid email or password.");
 
             var (token, expiresAt) = tokens.CreateToken(user);
+
             return new LoginResponseDto(token, expiresAt, user.Role.Name, user.MustChangePassword);
         }
 
