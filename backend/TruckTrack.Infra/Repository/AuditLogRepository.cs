@@ -38,13 +38,13 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
         if (from.HasValue)
         {
             var fromUtc = from.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            query = query.Where(a => a.CreatedAt >= fromUtc);
+            query = query.Where(a => a.Timestamp >= fromUtc);
         }
 
         if (to.HasValue)
         {
             var toExclusive = to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            query = query.Where(a => a.CreatedAt < toExclusive);
+            query = query.Where(a => a.Timestamp < toExclusive);
         }
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -62,7 +62,7 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
         var count = await query.CountAsync(cancellationToken);
 
         var items = await query
-            .OrderByDescending(a => a.CreatedAt)
+            .OrderByDescending(a => a.Timestamp)
             .ThenByDescending(a => a.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -78,7 +78,7 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
                 a.EntityId,
                 a.StatusCode,
                 a.IpAddress,
-                a.CreatedAt))
+                a.Timestamp))
             .ToListAsync(cancellationToken);
 
         return new PageResult<AuditLogResponseDto>(items, page, pageSize, count);

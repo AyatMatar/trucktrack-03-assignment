@@ -21,7 +21,7 @@ public class AuditLogService(IAuditLogRepository auditLogRepository) : IAuditLog
             EntityId = TruncateNullable(dto.EntityId, 100),
             StatusCode = dto.StatusCode,
             IpAddress = TruncateNullable(dto.IpAddress, 64),
-            CreatedAt = DateTime.UtcNow
+            Timestamp = DateTime.UtcNow
         };
 
         await auditLogRepository.AddAsync(log, cancellationToken);

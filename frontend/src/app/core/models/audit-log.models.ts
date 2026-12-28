@@ -10,7 +10,7 @@ export interface AuditLogItem {
   entityId: string | null;
   statusCode: number;
   ipAddress: string | null;
-  createdAt: string;
+  timestamp: string;
 }
 
 export interface AuditLogQuery {

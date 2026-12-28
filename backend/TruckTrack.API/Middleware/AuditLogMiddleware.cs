@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using TruckTrack.Core.DTOs;
 using TruckTrack.Core.Service;
@@ -15,8 +16,20 @@ public class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware
         HttpMethods.Delete
     };
 
+    private static readonly HashSet<string> AuditedActions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Trips.Create", "Trips.Assign", "Trips.Cancel",
+        "Alerts.Resolve",
+        "Users.ChangeRole", "Users.Deactivate",
+        "Customers.Create", "Customers.Update", "Customers.Delete",
+        "Zones.Create", "Zones.Update", "Zones.Delete"
+    };
+
     public async Task InvokeAsync(HttpContext context, IAuditLogService auditLogService)
     {
+        if (IsUserStatusRequest(context))
+            context.Request.EnableBuffering();
+
         await next(context);
 
         if (!ShouldAudit(context))
@@ -25,9 +38,13 @@ public class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware
         try
         {
             var descriptor = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
-            var controllerName = descriptor?.ControllerName ?? "Api";
-            var actionName = descriptor?.ActionName ?? context.Request.Method;
-            var action = $"{controllerName}.{actionName}";
+            if (descriptor is null)
+                return;
+
+            var action = await ResolveAuditActionAsync(context, descriptor);
+
+            if (action is null || !AuditedActions.Contains(action))
+                return;
 
             var userIdClaim = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             var userId = int.TryParse(userIdClaim, out var parsedUserId) ? parsedUserId : (int?)null;
@@ -46,7 +63,7 @@ public class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware
                 action,
                 context.Request.Method.ToUpperInvariant(),
                 context.Request.Path.Value ?? string.Empty,
-                controllerName,
+                descriptor.ControllerName,
                 entityId,
                 context.Response.StatusCode,
                 context.Connection.RemoteIpAddress?.ToString()));
@@ -56,6 +73,54 @@ public class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware
             logger.LogWarning(ex, "Failed to write audit log for {Method} {Path}.",
                 context.Request.Method, context.Request.Path);
         }
+    }
+
+    private static async Task<string?> ResolveAuditActionAsync(
+        HttpContext context,
+        ControllerActionDescriptor descriptor)
+    {
+        var actionKey = $"{descriptor.ControllerName}.{descriptor.ActionName}";
+
+        var mappedAction = actionKey switch
+        {
+            "Trips.AssignTrip" => "Trips.Assign",
+            "Trips.CancelTrip" => "Trips.Cancel",
+            "Users.ChangeUserRole" => "Users.ChangeRole",
+            "Users.ChangeUserStatus" => "Users.ChangeUserStatus",
+            _ => actionKey
+        };
+
+        if (mappedAction == "Users.ChangeUserStatus")
+        {
+            var isActive = await ReadIsActiveAsync(context);
+            return isActive == false ? "Users.Deactivate" : null;
+        }
+
+        return mappedAction;
+    }
+
+    private static bool IsUserStatusRequest(HttpContext context)
+        => HttpMethods.IsPut(context.Request.Method)
+           && context.Request.Path.StartsWithSegments("/api/Users")
+           && context.Request.Path.Value?.EndsWith("/status", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static async Task<bool?> ReadIsActiveAsync(HttpContext context)
+    {
+        if (!context.Request.Body.CanSeek)
+            return null;
+
+        context.Request.Body.Position = 0;
+
+        using var reader = new StreamReader(
+            context.Request.Body,
+            Encoding.UTF8,
+            detectEncodingFromByteOrderMarks: false,
+            leaveOpen: true);
+
+        var body = await reader.ReadToEndAsync();
+        context.Request.Body.Position = 0;
+
+        return bool.TryParse(body.Trim(), out var isActive) ? isActive : null;
     }
 
     private static bool ShouldAudit(HttpContext context)

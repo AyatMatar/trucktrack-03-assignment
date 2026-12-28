@@ -115,7 +115,7 @@ public static class DatabaseSeeder
                 EntityId = entityId,
                 StatusCode = statusCode,
                 IpAddress = "127.0.0.1",
-                CreatedAt = now.AddMinutes(-12 * ++sequence)
+                Timestamp = now.AddMinutes(-12 * ++sequence)
             });
         }
 
@@ -141,7 +141,7 @@ public static class DatabaseSeeder
 
             AddLog(
                 i % 2 == 0 ? dispatcher : secondDispatcher,
-                "Trips.AssignTrip",
+                "Trips.Assign",
                 "PATCH",
                 $"/api/Trips/{trip.Id}/assign",
                 "Trips",
@@ -166,7 +166,7 @@ public static class DatabaseSeeder
 
             AddLog(
                 i % 2 == 0 ? dispatcher : secondDispatcher,
-                "Trips.CancelTrip",
+                "Trips.Cancel",
                 "POST",
                 $"/api/Trips/{trip.Id}/cancel",
                 "Trips",
@@ -225,7 +225,7 @@ public static class DatabaseSeeder
 
             AddLog(
                 admin,
-                "Users.ChangeUserRole",
+                "Users.ChangeRole",
                 "PUT",
                 $"/api/Users/{driver.Id}/role",
                 "Users",
@@ -240,7 +240,7 @@ public static class DatabaseSeeder
 
             AddLog(
                 admin,
-                "Users.ChangeUserStatus",
+                "Users.Deactivate",
                 "PUT",
                 $"/api/Users/{driver.Id}/status",
                 "Users",

@@ -25,5 +25,5 @@ public record AuditLogResponseDto(
     string? EntityId,
     int StatusCode,
     string? IpAddress,
-    DateTime CreatedAt
+    DateTime Timestamp
 );

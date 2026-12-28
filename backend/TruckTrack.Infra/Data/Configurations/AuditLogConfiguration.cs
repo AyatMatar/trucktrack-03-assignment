@@ -19,9 +19,9 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(a => a.EntityId).HasMaxLength(100);
         builder.Property(a => a.IpAddress).HasMaxLength(64);
         builder.Property(a => a.StatusCode).IsRequired();
-        builder.Property(a => a.CreatedAt).IsRequired();
+        builder.Property(a => a.Timestamp).IsRequired();
 
-        builder.HasIndex(a => a.CreatedAt);
+        builder.HasIndex(a => a.Timestamp);
         builder.HasIndex(a => a.UserId);
         builder.HasIndex(a => a.Action);
 

@@ -137,7 +137,7 @@
             @for (log of logs(); track log.id) {
               <tr>
                 <td class="text-nowrap">
-                  {{ log.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }}
+                  {{ log.timestamp | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }}
                 </td>
                 <td>
                   <div>{{ log.userName }}</div>

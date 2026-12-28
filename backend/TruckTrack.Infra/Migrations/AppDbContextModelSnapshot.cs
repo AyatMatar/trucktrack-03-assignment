@@ -86,9 +86,6 @@ namespace TruckTrack.Infra.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<string>("EntityId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -114,6 +111,9 @@ namespace TruckTrack.Infra.Migrations
                     b.Property<int>("StatusCode")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("UserId")
                         .HasColumnType("integer");
 
@@ -131,7 +131,7 @@ namespace TruckTrack.Infra.Migrations
 
                     b.HasIndex("Action");
 
-                    b.HasIndex("CreatedAt");
+                    b.HasIndex("Timestamp");
 
                     b.HasIndex("UserId");
 
