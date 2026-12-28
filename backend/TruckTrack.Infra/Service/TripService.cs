@@ -238,9 +238,40 @@ public class TripService(
         if (await tripRepository.DriverHasActiveTripAsync(dto.DriverId))
             throw new ConflictException("This driver is already on a dispatched or in-transit trip.");
 
+        var previousDriverId = trip.DriverId;
         trip.TruckId = dto.TruckId;
         trip.DriverId = dto.DriverId;
-        await tripRepository.UpdateTripAsync(trip);
+
+        // tell the drivers when the trip changes hands. Keeping the same driver sends nothing.
+        var notifications = new List<Notification>();
+        if (previousDriverId != dto.DriverId)
+        {
+            notifications.Add(new Notification
+            {
+                UserId = dto.DriverId,
+                Title = "Trip assigned",
+                Message = $"Trip {trip.Reference} has been assigned to you.",
+                Link = $"/trips/{trip.Id}",
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            // the driver who had the trip before is told it is no longer theirs
+            if (previousDriverId.HasValue)
+            {
+                notifications.Add(new Notification
+                {
+                    UserId = previousDriverId.Value,
+                    Title = "Trip unassigned",
+                    Message = $"Trip {trip.Reference} is no longer assigned to you.",
+                    Link = null,
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        await tripRepository.SaveAssignAsync(trip, notifications);
     }
 
     public async Task<TripDetailsResponseDto> GetDetailsByIdAsync(int id)

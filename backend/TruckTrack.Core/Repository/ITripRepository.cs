@@ -25,8 +25,8 @@ public interface ITripRepository
     Task SaveDispatchAsync(Notification notification);
     Task<bool> TruckHasActiveTripAsync(int truckId);
     Task<bool> DriverHasActiveTripAsync(int driverId);
-    // to save the updated trip after assigning a truck and driver to it..
-    Task UpdateTripAsync(Trip trip);
+    // to save the updated trip after assigning a truck and driver to it, with the drivers' notifications in the same save
+    Task SaveAssignAsync(Trip trip, IReadOnlyList<Notification> notifications);
     Task<List<Alert>> GetAlertsByTripIdAsync(int Id);
     Task<List<LocationPing>> GetLocationPingsByTripIdAsync(int Id);
     Task<LocationPing> AddLocationPingAsync(LocationPing ping, CancellationToken cancellationToken);

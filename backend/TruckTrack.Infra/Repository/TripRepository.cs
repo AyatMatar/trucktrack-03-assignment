@@ -204,9 +204,14 @@ public class TripRepository(AppDbContext db) : ITripRepository
 
 
 
-    public async Task UpdateTripAsync(Trip trip)
+    public async Task SaveAssignAsync(Trip trip, IReadOnlyList<Notification> notifications)
     {
         db.Trips.Update(trip);
+
+        if (notifications.Count > 0)
+            await db.Notifications.AddRangeAsync(notifications);
+
+        // one save: the trip and its notifications are stored together or not at all
         await db.SaveChangesAsync();
     }
 
