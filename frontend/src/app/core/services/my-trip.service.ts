@@ -24,6 +24,13 @@ export interface MyTripsPage {
   totalPages: number;
 }
 
+// the body the GPS simulator sends
+export interface LocationPingRequest {
+  latitude: number;
+  longitude: number;
+  speedKmh: number;
+}
+
 @Service()
 export class MyTripsService {
   private readonly http = inject(HttpClient);
@@ -49,5 +56,10 @@ export class MyTripsService {
 
   recordPod(tripId: number, zoneId: number, dto: RecordProofOfDeliveryRequest) {
     return this.http.post<TripResponse>(`${this.baseUrl}/${tripId}/stops/${zoneId}/pod`, dto);
+  }
+
+  // live location from the phone extra feature ==> same endpoint the simulator uses
+  sendPing(tripId: number, body: LocationPingRequest) {
+    return this.http.post(`${environment.apiUrl}/trips/${tripId}/pings`, body);
   }
 }
