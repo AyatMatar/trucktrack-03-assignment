@@ -286,6 +286,31 @@ public class TripService(
         return trip.ToDetailsDto(stops, alerts, routePings);
     }
 
+    public async Task<List<RoutePointDto>> GetReplayAsync(int id)
+{
+    var trip = await tripRepository.GetByIdAsync(id)
+        ?? throw new NotFoundException($"Trip with id {id} was not found.");
+
+    if (trip.Status != TripStatus.Completed)
+        throw new BusinessRuleException(
+            "Trip replay is only available for completed trips.");
+
+    var pings = await tripRepository.GetLocationPingsByTripIdAsync(id);
+
+    var replayPoints = new List<RoutePointDto>();
+
+    foreach (var ping in pings.OrderBy(p => p.RecordedAt).ThenBy(p => p.Id))
+    {
+        if (replayPoints.Count == 0 ||
+            (ping.RecordedAt - replayPoints[^1].RecordedAt).TotalSeconds >= 10)
+        {
+            replayPoints.Add(ping.ToDto());
+        }
+    }
+
+    return replayPoints;
+}
+
     public async Task<PageResult<TripListResponseDto>> GetMyTripsAsync(int driverId, int page, int pageSize, TripStatus? status, CancellationToken cancellationToken)
     {
         return await tripRepository.GetAllAsync(

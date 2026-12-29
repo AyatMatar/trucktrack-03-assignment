@@ -10,6 +10,7 @@ import {
   TripListResponse,
   TripListQuery,
   TripDetailsResponse,
+  RoutePoint,
 } from '../models/trip.models';
 import { PageResult } from '../models/page-result.models';
 
@@ -65,6 +66,10 @@ export class TripService {
   getDetails(id: number): Observable<TripDetailsResponse> {
     return this.http.get<TripDetailsResponse>(`${this.apiUrl}/${id}/details`);
   }
+
+  getReplay(id: number): Observable<RoutePoint[]> {
+  return this.http.get<RoutePoint[]>(`${this.apiUrl}/${id}/replay`);
+}
 
   getById(id: number): Observable<TripResponse> {
     return this.http.get<TripResponse>(`${this.apiUrl}/${id}`);
