@@ -77,6 +77,12 @@ namespace TruckTrack.API.Controllers
             var details = await tripService.GetDetailsByIdAsync(id);
             return Ok(details);
         }
+        [HttpGet("{id:int}/replay")]
+        public async Task<ActionResult<List<RoutePointDto>>> GetReplay(int id)
+        {
+            var points = await tripService.GetReplayAsync(id);
+            return Ok(points);
+        }
         [HttpPost]
         [Route("{id:int}/close")]
         public async Task<ActionResult> CloseTrip(int id)

@@ -299,6 +299,94 @@
       <p class="text-muted">No GPS positions recorded for this trip yet.</p>
     }
 
+    @if (trip()?.status === 'Completed') {
+  <div class="replay-panel mb-3">
+    <h5 class="mb-3">Trip Replay</h5>
+
+    @if (replayLoading()) {
+      <p class="text-muted">Loading replay...</p>
+    } @else if (replayError()) {
+      <div class="alert alert-danger">
+        {{ replayError() }}
+      </div>
+    } @else if (replayPoints().length === 0) {
+      <p class="text-muted mb-0">
+        No GPS positions available for replay.
+      </p>
+    } @else {
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="toggleReplay()"
+          [disabled]="replayPoints().length < 2 ||
+                      replayEnd() <= replayStart() ||
+                      !!mapError()"
+        >
+          {{ replayPlaying() ? 'Pause' : 'Play' }}
+        </button>
+
+        <span>
+          <strong>Speed:</strong>
+          {{ replayPosition()?.speedKmh ?? 0 }} km/h
+        </span>
+
+        <span>
+          <strong>Time (UTC):</strong>
+          {{ replayTime() | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }}
+        </span>
+      </div>
+
+      <label for="replayTime" class="form-label">
+        Replay Timeline
+      </label>
+
+      <input
+        id="replayTime"
+        type="range"
+        class="form-range replay-slider"
+        [min]="replayStart()"
+        [max]="replayEnd()"
+        [value]="replayTime()"
+        [disabled]="replayEnd() <= replayStart()"
+        step="1"
+        (input)="seekReplay(+$any($event.target).value)"
+      />
+
+      <div class="replay-alert-track">
+        @for (alert of trip()?.alerts ?? []; track alert.id) {
+          <button
+            type="button"
+            class="replay-alert-marker"
+            [style.left.%]="alertPosition(alert.createdAt)"
+            [title]="alert.type + ' - ' +
+              (alert.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC')"
+            [attr.aria-label]="alert.type + ' alert at ' + alert.createdAt"
+            (click)="seekReplay(+newDateValue(alert.createdAt))"
+          >
+          </button>
+        }
+      </div>
+
+      <div class="d-flex justify-content-between small text-muted">
+        <span>
+          {{ replayStart() | date: 'HH:mm:ss' : 'UTC' }}
+        </span>
+        <span>
+          {{ replayEnd() | date: 'HH:mm:ss' : 'UTC' }}
+        </span>
+      </div>
+
+      @if (trip()?.alerts?.length) {
+        <div class="small text-muted mt-2">
+          <span class="replay-alert-legend"></span>
+          Alert occurrence
+        </div>
+      }
+    }
+  </div>
+}
+
     <div #map class="route-map"></div>
   </div>
 </div>

@@ -3,3 +3,41 @@
   height: 400px;
   border-radius: 4px;
 }
+.replay-panel {
+  padding: 16px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+}
+
+.replay-slider {
+  margin-bottom: 0;
+}
+
+.replay-alert-track {
+  position: relative;
+  height: 16px;
+  margin: 0 8px;
+}
+
+.replay-alert-marker {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #dc3545;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.replay-alert-legend {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #dc3545;
+}

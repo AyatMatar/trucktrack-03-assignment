@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   OnInit,
@@ -19,7 +20,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, switchMap, of, catchError } from 'rxjs';
 import type * as L from 'leaflet';
 
-import { TripDetailsResponse } from '../../../core/models/trip.models';
+import { TripDetailsResponse, RoutePoint } from '../../../core/models/trip.models';
+import { Subscription } from 'rxjs';
 import { TruckResponse } from '../../../core/models/truck.models';
 import { DriverResponse } from '../../../core/models/user.models';
 import { TripService } from '../../../core/services/trip.service';
@@ -46,6 +48,60 @@ export class TripDetails implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly mapError = signal('');
+
+    // Trip replay
+  readonly replayPoints = signal<RoutePoint[]>([]);
+  readonly replayLoading = signal(false);
+  readonly replayError = signal('');
+  readonly replayPlaying = signal(false);
+  readonly replayTime = signal(0);
+
+  private replayTimer?: ReturnType<typeof setInterval>;
+  private replayRequest?: Subscription;
+  private replayMarker?: L.Marker;
+
+  readonly replayStart = computed(() => {
+    const points = this.replayPoints();
+    return points.length ? Date.parse(points[0].recordedAt) : 0;
+  });
+
+  readonly replayEnd = computed(() => {
+    const points = this.replayPoints();
+    return points.length
+      ? Date.parse(points[points.length - 1].recordedAt)
+      : 0;
+  });
+
+  readonly replayPosition = computed(() => {
+    const points = this.replayPoints();
+
+    if (!points.length) return null;
+
+    const time = this.replayTime();
+
+    const index = points.findIndex(
+      point => Date.parse(point.recordedAt) > time
+    );
+
+    if (index === -1) return points[points.length - 1];
+    if (index === 0) return points[0];
+
+    const previous = points[index - 1];
+    const next = points[index];
+
+    const start = Date.parse(previous.recordedAt);
+    const end = Date.parse(next.recordedAt);
+    const ratio = (time - start) / (end - start);
+
+    return {
+      latitude: previous.latitude +
+        (next.latitude - previous.latitude) * ratio,
+      longitude: previous.longitude +
+        (next.longitude - previous.longitude) * ratio,
+      speedKmh: previous.speedKmh,
+      recordedAt: new Date(time).toISOString(),
+    };
+  });
 
   // trip actions (assign, cancel, complete)
   readonly trucks = signal<TruckResponse[]>([]);
@@ -118,6 +174,7 @@ export class TripDetails implements OnInit, OnDestroy {
         switchMap((params) => {
           const id = Number(params.get('id'));
 
+          this.resetReplay();
           this.trip.set(null);
           this.error.set('');
           this.loading.set(true);
@@ -145,6 +202,10 @@ export class TripDetails implements OnInit, OnDestroy {
       )
       .subscribe((response) => {
         this.trip.set(response);
+
+        if (response?.status === 'Completed') {
+          this.loadReplay(response.id);
+        }
 
         if (response?.status === 'Planned') {
           this.loadAssignOptions();
@@ -260,6 +321,9 @@ export class TripDetails implements OnInit, OnDestroy {
       .subscribe({
         next: (trip) => {
           this.trip.set(trip);
+          if (trip.status === 'Completed') {
+            this.loadReplay(trip.id);
+          }
           this.toast.success(successMessage);
         },
         error: () =>
@@ -309,6 +373,154 @@ export class TripDetails implements OnInit, OnDestroy {
     return err.error?.message || err.error?.detail || fallback;
   }
 
+    private loadReplay(id: number): void {
+    this.resetReplay();
+    this.replayLoading.set(true);
+
+    this.replayRequest = this.tripService
+      .getReplay(id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.replayLoading.set(false)),
+      )
+      .subscribe({
+        next: (points) => {
+          this.replayPoints.set(points);
+          this.replayTime.set(this.replayStart());
+          this.updateReplayMarker();
+        },
+        error: () => {
+          this.replayError.set('Failed to load trip replay.');
+        },
+      });
+  }
+
+  toggleReplay(): void {
+    if (this.replayPlaying()) {
+      this.pauseReplay();
+      return;
+    }
+
+    if (this.replayPoints().length < 2) return;
+
+    const start = this.replayStart();
+    const end = this.replayEnd();
+
+    if (end <= start) return;
+
+    if (this.replayTime() >= end) {
+      this.replayTime.set(start);
+      this.updateReplayMarker();
+    }
+
+    this.replayPlaying.set(true);
+
+    const playbackDuration = 20000;
+    const speed = (end - start) / playbackDuration;
+    let previousTick = Date.now();
+
+    this.replayTimer = setInterval(() => {
+      const now = Date.now();
+      const elapsed = now - previousTick;
+      previousTick = now;
+
+      const nextTime = Math.min(
+        this.replayTime() + elapsed * speed,
+        end,
+      );
+
+      this.replayTime.set(nextTime);
+      this.updateReplayMarker();
+
+      if (nextTime >= end) {
+        this.pauseReplay();
+      }
+    }, 100);
+  }
+
+  pauseReplay(): void {
+    if (this.replayTimer !== undefined) {
+      clearInterval(this.replayTimer);
+      this.replayTimer = undefined;
+    }
+
+    this.replayPlaying.set(false);
+  }
+
+  seekReplay(value: number): void {
+    this.pauseReplay();
+
+    this.replayTime.set(
+      Math.max(
+        this.replayStart(),
+        Math.min(value, this.replayEnd()),
+      ),
+    );
+
+    this.updateReplayMarker();
+  }
+
+  newDateValue(value: string): number {
+  return Date.parse(value);
+}
+
+  alertPosition(createdAt: string): number {
+    const duration = this.replayEnd() - this.replayStart();
+
+    if (duration <= 0) return 0;
+
+    return Math.max(
+      0,
+      Math.min(
+        100,
+        ((Date.parse(createdAt) - this.replayStart()) /
+          duration) * 100,
+      ),
+    );
+  }
+
+  private updateReplayMarker(): void {
+    const point = this.replayPosition();
+
+    if (!point || !this.map || !this.leaflet) return;
+
+    const position: L.LatLngTuple = [
+      point.latitude,
+      point.longitude,
+    ];
+
+    if (!this.replayMarker) {
+      const icon = this.leaflet.divIcon({
+        className: 'replay-truck-marker',
+        html: '<span style="font-size:28px">🚚</span>',
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+      });
+
+      this.replayMarker = this.leaflet
+        .marker(position, {
+          icon,
+          zIndexOffset: 1000,
+        })
+        .addTo(this.map);
+    } else {
+      this.replayMarker.setLatLng(position);
+    }
+  }
+
+  private resetReplay(): void {
+    this.replayRequest?.unsubscribe();
+    this.pauseReplay();
+
+    this.replayMarker?.remove();
+    this.replayMarker = undefined;
+
+    this.replayPoints.set([]);
+    this.replayTime.set(0);
+    this.replayError.set('');
+    this.replayLoading.set(false);
+  }
+
   private drawRoute(): void {
     if (!this.map || !this.leaflet || !this.routeLayer) {
       return;
@@ -316,6 +528,7 @@ export class TripDetails implements OnInit, OnDestroy {
 
     this.routeLayer.clearLayers();
     this.map.invalidateSize();
+    this.updateReplayMarker();
 
     const trip = this.trip();
 
@@ -397,6 +610,7 @@ export class TripDetails implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.resetReplay();
     this.map?.remove();
   }
 }
