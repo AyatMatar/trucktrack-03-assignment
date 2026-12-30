@@ -1,0 +1,4 @@
+/* the export form, shown in the popup on the trips page */
+:host { display: block; color: #0b1730; font-family: 'Inter', system-ui, sans-serif; }
+:host *, :host *::before, :host *::after { box-sizing: border-box; }
+.sheet-actions .bi { margin-right: 0.35rem; }
