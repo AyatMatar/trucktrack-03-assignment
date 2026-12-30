@@ -66,6 +66,68 @@ export class TrackTrip implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly tracking = signal<PublicTripTracking | null>(null);
 
+  readonly steps = ['Planned', 'Dispatched', 'In transit', 'Delivered'];
+
+  // index of the current step; Delivered and Completed count as all steps done
+  stepIndex(status: TripTrackingStatus): number {
+    const order: Record<TripTrackingStatus, number> = {
+      Planned: 0, Dispatched: 1, InTransit: 2, Delivered: 4, Completed: 4, Cancelled: -1,
+    };
+    return order[status];
+  }
+
+  statusLabel(status: TripTrackingStatus): string {
+    return status === 'InTransit' ? 'In transit' : status;
+  }
+
+  headline(status: TripTrackingStatus): string {
+    const text: Record<TripTrackingStatus, string> = {
+      Planned: 'Scheduled', Dispatched: 'Getting ready', InTransit: 'On the way',
+      Delivered: 'Delivered', Completed: 'Delivered', Cancelled: 'Cancelled',
+    };
+    return text[status];
+  }
+
+  message(status: TripTrackingStatus): string {
+    const text: Record<TripTrackingStatus, string> = {
+      Planned: 'Your delivery is planned and will leave soon.',
+      Dispatched: 'A truck and a driver are assigned to your delivery.',
+      InTransit: 'Your delivery is on the road. Follow the truck on the map.',
+      Delivered: 'Your delivery has arrived.',
+      Completed: 'Your delivery has arrived and the trip is complete.',
+      Cancelled: 'This delivery was cancelled. Please contact the sender for more details.',
+    };
+    return text[status];
+  }
+
+  tone(status: TripTrackingStatus): string {
+    if (status === 'Cancelled') return 'red';
+    return status === 'Delivered' || status === 'Completed' ? 'green' : 'blue';
+  }
+
+  arrivedCount(data: PublicTripTracking): number {
+    return data.stops.filter((stop) => !!stop.arrivedAt).length;
+  }
+
+  ago(value: string): string {
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60000));
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return minutes + ' min ago';
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
+    const days = Math.round(hours / 24);
+    return days + (days === 1 ? ' day ago' : ' days ago');
+  }
+
+  // popup content built from text nodes, so names are never read as HTML
+  private popup(title: string, line: string): HTMLElement {
+    const box = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    box.append(strong, document.createElement('br'), line);
+    return box;
+  }
+
   constructor() {
     effect(() => {
       const data = this.tracking();
@@ -124,6 +186,7 @@ export class TrackTrip implements OnInit {
       this.map = L.map(containerEl, {
         center: [31.9539, 35.9106],
         zoom: 7,
+        scrollWheelZoom: false,
       });
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -141,24 +204,6 @@ export class TrackTrip implements OnInit {
     this.markersLayer.clearLayers();
     const bounds: Leaflet.LatLngTuple[] = [];
 
-    if (data.lastPosition) {
-      const truckPoint: Leaflet.LatLngTuple = [
-        data.lastPosition.latitude,
-        data.lastPosition.longitude,
-      ];
-      bounds.push(truckPoint);
-
-      L.circleMarker(truckPoint, {
-        radius: 9,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#3b82f6',
-        fillOpacity: 1,
-      })
-        .bindPopup('Truck Last Position')
-        .addTo(this.markersLayer);
-    }
-
     for (const stop of data.stops) {
       if (stop.latitude == null || stop.longitude == null) {
         continue;
@@ -167,21 +212,42 @@ export class TrackTrip implements OnInit {
       const stopPoint: Leaflet.LatLngTuple = [stop.latitude, stop.longitude];
       bounds.push(stopPoint);
 
-      L.circleMarker(stopPoint, {
-        radius: 7,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#22c55e',
-        fillOpacity: 0.95,
-      })
-        .bindPopup(`#${stop.sequence} ${stop.name}`)
+      const icon = L.divIcon({
+        className: '',
+        html: `<span class="stop-pin${stop.arrivedAt ? ' done' : ''}">${stop.sequence}</span>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+
+      L.marker(stopPoint, { icon })
+        .bindPopup(this.popup(stop.name, stop.arrivedAt ? 'Arrived' : 'Stop ' + stop.sequence))
+        .addTo(this.markersLayer);
+    }
+
+    if (data.lastPosition) {
+      const truckPoint: Leaflet.LatLngTuple = [
+        data.lastPosition.latitude,
+        data.lastPosition.longitude,
+      ];
+      bounds.push(truckPoint);
+
+      const icon = L.divIcon({
+        className: '',
+        html: '<span class="truck-pin"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2z"></path><path d="M14 9.5h4l3.5 3.5v3H14"></path><circle cx="6" cy="17.5" r="2"></circle><circle cx="17.5" cy="17.5" r="2"></circle></svg></span>',
+        iconSize: [38, 46],
+        iconAnchor: [19, 46],
+        popupAnchor: [0, -42],
+      });
+
+      L.marker(truckPoint, { icon, zIndexOffset: 1000 })
+        .bindPopup(this.popup('Truck', 'Updated ' + this.ago(data.lastPosition.recordedAt)))
         .addTo(this.markersLayer);
     }
 
     if (bounds.length === 1) {
       this.map.setView(bounds[0], 13);
     } else if (bounds.length > 1) {
-      this.map.fitBounds(bounds, { padding: [32, 32] });
+      this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
     }
 
     setTimeout(() => {
