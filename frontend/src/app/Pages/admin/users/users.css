@@ -1,4 +1,33 @@
-.users-search { position: relative; width: 100%; max-width: 280px; }
-.users-search i { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: #6c757d; pointer-events: none; }
-.users-search input { padding-left: 36px; }
-.role-select { min-width: 130px; }
+/* users page: only what the shared admin styles do not cover */
+@media (min-width: 768px) {
+  .data-table td { padding-block: 0.55rem; }
+  .search input { width: 16.5rem; }
+}
+.who { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.avatar {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 38px; height: 38px;
+  border-radius: 50%; background: #eef3ff; color: #2166f3; font-size: 0.8rem; font-weight: 700;
+}
+.who-text { min-width: 0; }
+.who-text strong { display: block; font-weight: 600; }
+.who-text span { color: #4a5568; font-size: 0.82rem; overflow-wrap: anywhere; }
+.phone { color: #4a5568; white-space: nowrap; }
+.role-select {
+  min-width: 8.5rem; height: 36px; padding: 0 0.6rem; border: 1px solid #e2e8f4; border-radius: 10px;
+  background-color: #fff; color: #0b1730; font-size: 0.82rem; font-weight: 600;
+}
+.role-select:focus { border-color: #2166f3; outline: none; box-shadow: 0 0 0 3px rgba(33, 102, 243, 0.15); }
+.role-select:disabled { opacity: 0.6; }
+.act.ok { border-color: #a8dcc2; color: #13795b; }
+.act.ok:hover:not(:disabled) { background: #13795b; border-color: #13795b; color: #fff; }
+@media (max-width: 767.98px) {
+  .data-table tr { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.6rem 0.75rem; }
+  .data-table td:first-child, .phone { grid-column: 1 / -1; }
+  .data-table td:last-child { grid-column: auto; }
+  .phone { padding-left: calc(38px + 0.75rem) !important; font-size: 0.82rem; }
+  .role-select { width: 100%; min-width: 0; }
+  .row-actions > *, .data-table td:last-child .act { min-height: 36px; }
+}
+
+/* own account: no deactivate button on your own row */
+.you-tag { display: inline-flex; align-items: center; min-height: 36px; padding: 0 1rem; border-radius: 999px; background: #eef3ff; color: #2166f3; font-size: 0.82rem; font-weight: 700; }
