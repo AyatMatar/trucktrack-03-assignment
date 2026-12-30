@@ -1,147 +1,162 @@
-<h1 class="h3 mb-3">Alerts</h1>
-
-<div class="alert-filters mb-3">
-  @for (f of filters; track f.label) {
-    <button
-      type="button"
-      class="btn btn-sm"
-      [class.btn-primary]="filter() === f.value"
-      [class.btn-outline-secondary]="filter() !== f.value"
-      (click)="setFilter(f.value)"
-    >
-      {{ f.label }}
-    </button>
-  }
-</div>
-
-@if (error()) {
-  <div class="alert alert-danger">{{ error() }}</div>
-}
-
-@if (loading()) {
-  <p class="text-muted">Loading alerts...</p>
-} @else {
-  <div class="alert-list">
-    @for (a of alerts(); track a.id) {
-      <div
-        class="card alert-item"
-        [class.alert-item-speeding]="a.type === 'Speeding'"
-        [class.alert-item-restricted]="a.type === 'RestrictedZone'"
-      >
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start gap-3">
-            <div class="d-flex gap-3">
-              <span class="alert-icon" aria-hidden="true">
-                <i
-                  class="bi"
-                  [class.bi-speedometer2]="a.type === 'Speeding'"
-                  [class.bi-sign-stop]="a.type === 'RestrictedZone'"
-                ></i>
-              </span>
-
-              <div>
-                <h2 class="alert-title">
-                  {{ a.type === 'RestrictedZone' ? 'Restricted zone' : 'Speeding' }}
-                </h2>
-                <p class="alert-message">{{ a.message }}</p>
-                <div class="alert-meta">
-                  {{ a.tripReference }} · {{ a.truckPlate || '—' }} ·
-                  {{ a.createdAt | date: 'short' }}
-                  @if (a.handledByName) {
-                    · Handled by {{ a.handledByName }}
-                  }
-                </div>
-              </div>
-            </div>
-
-            <span
-              class="status-pill"
-              [class.status-open]="a.status === 'Open'"
-              [class.status-acknowledged]="a.status === 'Acknowledged'"
-              [class.status-resolved]="a.status === 'Resolved'"
-            >
-              {{ a.status }}
-            </span>
-          </div>
-
-          @if (a.resolutionNote) {
-            <div class="alert-note"><strong>Resolution note:</strong> {{ a.resolutionNote }}</div>
-          }
-
-          @if (a.status === 'Open') {
-            <div class="alert-actions">
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-primary"
-                (click)="acknowledge(a)"
-                [disabled]="busyId() === a.id"
-              >
-                {{ busyId() === a.id ? 'Acknowledging...' : 'Acknowledge' }}
-              </button>
-            </div>
-          }
-
-          @if (a.status === 'Acknowledged') {
-            @if (resolvingId() === a.id) {
-              <div class="resolve-form">
-                <label class="form-label" [attr.for]="'note-' + a.id">
-                  Resolution note (required)
-                </label>
-                <textarea
-                  class="form-control"
-                  [id]="'note-' + a.id"
-                  [(ngModel)]="note"
-                  maxlength="500"
-                  rows="3"
-                  placeholder="For example: called driver, slowed down"
-                >
-                </textarea>
-                <div class="d-flex justify-content-between align-items-center mt-2">
-                  <small class="text-muted">{{ note.length }}/500</small>
-                </div>
-
-                @if (resolveError()) {
-                  <div class="text-danger small mt-1">{{ resolveError() }}</div>
-                }
-
-                <div class="alert-actions">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-success"
-                    (click)="confirmResolve(a)"
-                    [disabled]="busyId() === a.id"
-                  >
-                    {{ busyId() === a.id ? 'Resolving...' : 'Resolve alert' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    (click)="cancelResolve()"
-                    [disabled]="busyId() === a.id"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            } @else {
-              <div class="alert-actions">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-success"
-                  (click)="openResolve(a)"
-                  [disabled]="busyId() === a.id"
-                >
-                  Resolve
-                </button>
-              </div>
-            }
-          }
-        </div>
+<div class="admin-page">
+  <header class="page-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+      <div>
+        <h1 class="page-title">Alerts</h1>
+        <p class="page-sub">Speeding and restricted zone alerts. Acknowledge them, then resolve with a note.</p>
       </div>
-    } @empty {
-      <div class="card">
-        <div class="card-body empty-state">No alerts here.</div>
+    </div>
+  </header>
+
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-bar">
+      <h2 id="list-title" class="panel-title">{{ filter() ? filter() + ' alerts' : 'All alerts' }}</h2>
+      <div class="filter-group" role="group" aria-label="Filter by status">
+        @for (f of filters; track f.label) {
+          <button type="button" class="filter-btn" [class.on]="filter() === f.value"
+                  [attr.aria-pressed]="filter() === f.value" (click)="setFilter(f.value)">
+            {{ f.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (loading() && alerts().length === 0) {
+      <p class="state-text">Loading alerts...</p>
+    } @else if (error()) {
+      <div class="state-error" role="alert">
+        <span>{{ error() }}</span>
+        <button type="button" class="retry-btn" (click)="load()">Retry</button>
+      </div>
+    } @else if (alerts().length === 0) {
+      <div class="empty">
+        <span class="empty-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+        <p>{{ filter() === 'Open' ? 'No open alerts. All trucks are within the rules.' : 'No alerts here.' }}</p>
+      </div>
+    } @else {
+      <div class="table-box" [class.busy]="loading()" [attr.aria-busy]="loading()">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col" class="th-text">Alert</th>
+              <th scope="col" class="th-text">Trip</th>
+              <th scope="col" class="th-text">Time</th>
+              <th scope="col" class="th-text">Status</th>
+              <th scope="col" class="th-text">Handled by</th>
+              <th scope="col" class="end th-text">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of alerts(); track a.id) {
+              <tr>
+                <td>
+                  <div class="alert-cell">
+                    <span class="type-icon" [class.speeding]="a.type === 'Speeding'" aria-hidden="true">
+                      <i class="bi" [class.bi-speedometer2]="a.type === 'Speeding'" [class.bi-sign-stop]="a.type === 'RestrictedZone'"></i>
+                    </span>
+                    <div class="alert-text">
+                      <strong>{{ a.type === 'RestrictedZone' ? 'Restricted zone' : 'Speeding' }}</strong>
+                      <span class="sub">{{ a.message }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <a class="ref" [routerLink]="['/admin/trips', a.tripId]">{{ a.tripReference }}</a>
+                  <span class="sub">{{ a.truckPlate || '—' }}</span>
+                </td>
+                <td class="when">
+                  {{ a.createdAt | date: 'dd MMM yyyy' }}
+                  <span class="sub">{{ a.createdAt | date: 'HH:mm' }}</span>
+                </td>
+                <td><span class="status" [class]="'status ' + statusColor(a.status)">{{ a.status }}</span></td>
+                <td class="handled">
+                  @if (a.handledByName) {
+                    <span class="strong">{{ a.handledByName }}</span>
+                    @if (a.resolutionNote) {
+                      <span class="sub note">“{{ a.resolutionNote }}”</span>
+                    }
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+                <td class="end">
+                  @if (a.status === 'Open') {
+                    <button type="button" class="act" (click)="acknowledge(a)" [disabled]="busyId() !== null">
+                      {{ busyId() === a.id ? 'Acknowledging...' : 'Acknowledge' }}
+                    </button>
+                  } @else if (a.status === 'Acknowledged') {
+                    <button type="button" class="act main" (click)="openResolve(a)" [disabled]="busyId() !== null">Resolve</button>
+                  } @else {
+                    <span class="done"><i class="bi bi-check2" aria-hidden="true"></i>Done</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-foot">
+        <p class="count">Showing {{ from() }}–{{ to() }} of {{ totalCount() }} alerts</p>
+        @if (totalPages() > 1) {
+          <nav class="pager" aria-label="Pages">
+            <button type="button" class="page-btn" aria-label="Previous page"
+                    [disabled]="currentPage() <= 1 || loading()" (click)="goTo(currentPage() - 1)">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (p of pages(); track $index) {
+              @if (p === 0) {
+                <span class="gap" aria-hidden="true">…</span>
+              } @else {
+                <button type="button" class="page-btn" [class.on]="p === currentPage()"
+                        [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+              }
+            }
+            <button type="button" class="page-btn" aria-label="Next page"
+                    [disabled]="currentPage() >= totalPages() || loading()" (click)="goTo(currentPage() + 1)">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        }
       </div>
     }
-  </div>
-}
+  </section>
+</div>
+
+<dialog #resolveDialog class="sheet-dialog" aria-labelledby="resolve-title" (close)="cancelResolve()" (click)="onDialogClick($event)">
+  @if (resolving(); as a) {
+    <div class="sheet-head">
+      <span class="sheet-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+      <div class="sheet-heading">
+        <h2 id="resolve-title" class="sheet-title">Resolve alert</h2>
+        <p class="sheet-sub">
+          {{ a.type === 'RestrictedZone' ? 'Restricted zone' : 'Speeding' }} on {{ a.tripReference }}. Resolved is final.
+        </p>
+      </div>
+      <button type="button" class="close-btn" aria-label="Close" (click)="cancelResolve()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <form class="sheet-form" (ngSubmit)="confirmResolve(a)" novalidate>
+      <div class="field wide">
+        <label for="resolve-note">Resolution note</label>
+        <textarea id="resolve-note" name="note" [(ngModel)]="note" (input)="resolveError.set(null)" maxlength="500" rows="4"
+                  placeholder="For example: called driver, slowed down"></textarea>
+        <span class="hint">Required. {{ note.length }}/500</span>
+      </div>
+
+      @if (resolveError()) {
+        <p class="form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ resolveError() }}</p>
+      }
+
+      <div class="sheet-actions">
+        <button type="button" class="btn-ghost" (click)="cancelResolve()" [disabled]="busyId() !== null">Cancel</button>
+        <button type="submit" class="btn-main" [disabled]="busyId() !== null">
+          {{ busyId() === a.id ? 'Resolving...' : 'Resolve alert' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>
