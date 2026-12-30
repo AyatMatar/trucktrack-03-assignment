@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, map, of, switchMap, tap } from 'rxjs';
@@ -114,6 +115,21 @@ export class CreateTrip implements OnInit {
     );
   });
 
+  // edit mode: the form as it was loaded, to know if anything changed
+  private readonly initialValues = signal<string | null>(null);
+  private readonly formValue = toSignal(this.form.valueChanges);
+
+  private currentValues(): string {
+    this.formValue();
+    const { truckId, driverId, ...values } = this.form.getRawValue();
+    return JSON.stringify({ ...values, stops: this.selectedStops().map(stop => stop.id) });
+  }
+
+  // create mode always has something to save
+  hasChanges = computed(() =>
+    this.tripId === null || this.initialValues() !== this.currentValues()
+  );
+
   hasDeliveryStop = computed(() =>
     this.selectedStops().some(stop => stop.type === 'Delivery')
   );
@@ -185,6 +201,7 @@ export class CreateTrip implements OnInit {
       .filter((zone): zone is ZoneResponse => !!zone);
 
     this.selectedStops.set(stops);
+    this.initialValues.set(this.currentValues());
     this.editTrip = null;
   }
 
@@ -366,7 +383,8 @@ export class CreateTrip implements OnInit {
       this.customersError() ||
       this.zonesError() ||
       this.trucksError() ||
-      this.driversError()
+      this.driversError() ||
+      !this.hasChanges()
     ) {
       return;
     }

@@ -20,7 +20,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, switchMap, of, catchError } from 'rxjs';
 import type * as L from 'leaflet';
 
-import { TripDetailsResponse, RoutePoint } from '../../../core/models/trip.models';
+import { TripDetailsResponse, TripStatus, TripStopDetail, RoutePoint } from '../../../core/models/trip.models';
 import { Subscription } from 'rxjs';
 import { TruckResponse } from '../../../core/models/truck.models';
 import { DriverResponse } from '../../../core/models/user.models';
@@ -28,15 +28,31 @@ import { TripService } from '../../../core/services/trip.service';
 import { TruckService } from '../../../core/services/truck.service';
 import { UserService } from '../../../core/services/user.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
+import { environment } from '../../../../environments/environment';
+
+const STEPS: { status: TripStatus; label: string }[] = [
+  { status: 'Planned', label: 'Planned' },
+  { status: 'Dispatched', label: 'Dispatched' },
+  { status: 'InTransit', label: 'In transit' },
+  { status: 'Delivered', label: 'Delivered' },
+  { status: 'Completed', label: 'Completed' },
+];
 
 @Component({
   imports: [DatePipe, RouterLink, ReactiveFormsModule],
   selector: 'app-trip-details',
   templateUrl: './trip-details.html',
-  styleUrl: './trip-details.css',
+  styleUrls: [
+    '../../../shared/styles/admin-page.css',
+    '../../../shared/styles/admin-dialog.css',
+    './trip-details.css',
+    './trip-replay.css',
+  ],
 })
 export class TripDetails implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
+  private readonly confirmService = inject(ConfirmService);
   private readonly tripService = inject(TripService);
   private readonly truckService = inject(TruckService);
   private readonly userService = inject(UserService);
@@ -104,8 +120,11 @@ export class TripDetails implements OnInit, OnDestroy {
   });
 
   // trip actions (assign, cancel, complete)
-  readonly trucks = signal<TruckResponse[]>([]);
-  readonly drivers = signal<DriverResponse[]>([]);
+  private readonly allTrucks = signal<TruckResponse[]>([]);
+  private readonly allDrivers = signal<DriverResponse[]>([]);
+  readonly trucks = computed(() => this.allTrucks().filter((truck) => truck.status === 'Available'));
+  readonly drivers = computed(() => this.allDrivers().filter((driver) => driver.isActive));
+  readonly cancelError = signal('');
   readonly optionsError = signal('');
   readonly actionBusy = signal(false);
 
@@ -122,6 +141,7 @@ export class TripDetails implements OnInit, OnDestroy {
   private optionsLoaded = false;
 
   private readonly mapEl = viewChild.required<ElementRef<HTMLDivElement>>('map');
+  private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
 
   private leaflet?: typeof L;
   private map?: L.Map;
@@ -207,10 +227,93 @@ export class TripDetails implements OnInit, OnDestroy {
           this.loadReplay(response.id);
         }
 
-        if (response?.status === 'Planned') {
+        // truck and driver names for the details, and the lists for assigning
+        if (response) {
           this.loadAssignOptions();
         }
       });
+  }
+
+  // the progress line: what is done, where the trip is now, and when each step happened
+  steps(t: TripDetailsResponse) {
+    const now = STEPS.findIndex((s) => s.status === t.status);
+    const at: Partial<Record<TripStatus, string | null>> = {
+      Planned: t.plannedStart,
+      InTransit: t.startedAt,
+      Delivered: t.deliveredAt,
+      Completed: t.completedAt,
+    };
+    return STEPS.map((s, i) => ({
+      label: s.label,
+      done: i <= now,
+      current: i === now,
+      at: i <= now ? (at[s.status] ?? null) : null,
+    }));
+  }
+
+  statusLabel(status: TripStatus): string {
+    return status === 'InTransit' ? 'In transit' : status;
+  }
+
+  statusColor(status: TripStatus): string {
+    const colors: Partial<Record<TripStatus, string>> = {
+      Dispatched: 'sky',
+      InTransit: 'blue',
+      Delivered: 'orange',
+      Completed: 'green',
+      Cancelled: 'red',
+    };
+    return colors[status] ?? '';
+  }
+
+  sortedStops(t: TripDetailsResponse): TripStopDetail[] {
+    return [...t.stops].sort((a, b) => a.sequence - b.sequence);
+  }
+
+  truckLabel(id: number | null): string {
+    if (id == null) return 'Not assigned';
+    const truck = this.allTrucks().find((x) => x.id === id);
+    return truck ? `${truck.plateNumber} (${truck.model})` : `Truck #${id}`;
+  }
+
+  driverName(id: number | null): string {
+    if (id == null) return 'Not assigned';
+    return this.allDrivers().find((x) => x.id === id)?.fullName ?? `Driver #${id}`;
+  }
+
+  photoSrc(url: string | null): string | null {
+    return url ? environment.apiUrl.replace(/\/api$/, '') + url : null;
+  }
+
+  // the public page the customer opens without logging in (FR-24)
+  trackingLink(t: TripDetailsResponse): string {
+    const origin = typeof location === 'undefined' ? '' : location.origin;
+    return `${origin}/track/${t.trackingToken}`;
+  }
+
+  copyLink(t: TripDetailsResponse): void {
+    navigator.clipboard
+      ?.writeText(this.trackingLink(t))
+      .then(() => this.toast.success('Tracking link copied.'))
+      .catch(() => this.toast.error('Could not copy the link. Select it and copy it by hand.'));
+  }
+
+  openCancel(): void {
+    this.cancelForm.reset();
+    this.cancelError.set('');
+    this.cancelDialog()?.nativeElement.showModal();
+  }
+
+  closeCancel(): void {
+    const dialog = this.cancelDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+  }
+
+  // a click on the dark backdrop closes the popup
+  onDialogClick(event: MouseEvent): void {
+    if (event.target === this.cancelDialog()?.nativeElement && !this.actionBusy()) {
+      this.closeCancel();
+    }
   }
 
   assign(): void {
@@ -267,7 +370,7 @@ export class TripDetails implements OnInit, OnDestroy {
 
     if (this.cancelForm.invalid) {
       this.cancelForm.markAllAsTouched();
-      this.toast.error('A reason is required to cancel the trip.');
+      this.cancelError.set('A reason is required to cancel the trip.');
       return;
     }
 
@@ -284,20 +387,26 @@ export class TripDetails implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.cancelForm.reset();
+          this.closeCancel();
           this.reloadTrip('Trip cancelled. The driver has been notified.');
         },
+        // the popup is open, so the message is shown inside it
         error: (err: HttpErrorResponse) =>
-          this.toast.error(this.errorMessage(err, 'Could not cancel the trip.')),
+          this.cancelError.set(this.errorMessage(err, 'Could not cancel the trip.')),
       });
   }
 
-  complete(): void {
+  async complete(): Promise<void> {
     if (this.actionBusy()) return;
 
 
-    if (!confirm('Mark this trip as Completed? This cannot be undone.')) {
-      return;
-    }
+    const sure = await this.confirmService.ask({
+      title: 'Complete trip',
+      message: `Mark ${this.trip()?.reference ?? 'this trip'} as Completed? This cannot be undone.`,
+      confirmText: 'Complete trip',
+      tone: 'primary',
+    });
+    if (!sure || this.actionBusy()) return;
 
     this.actionBusy.set(true);
 
@@ -352,7 +461,7 @@ export class TripDetails implements OnInit, OnDestroy {
           if (page < result.totalPages) {
             this.loadTrucks(page + 1, trucks);
           } else {
-            this.trucks.set(trucks.filter((truck) => truck.status === 'Available'));
+            this.allTrucks.set(trucks);
           }
         },
         error: () => this.optionsError.set('Could not load available trucks.'),
@@ -364,7 +473,7 @@ export class TripDetails implements OnInit, OnDestroy {
       .getDrivers()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (drivers) => this.drivers.set(drivers.filter((driver) => driver.isActive)),
+        next: (drivers) => this.allDrivers.set(drivers),
         error: () => this.optionsError.set('Could not load active drivers.'),
       });
   }
@@ -373,7 +482,7 @@ export class TripDetails implements OnInit, OnDestroy {
     return err.error?.message || err.error?.detail || fallback;
   }
 
-    private loadReplay(id: number): void {
+  private loadReplay(id: number): void {
     this.resetReplay();
     this.replayLoading.set(true);
 
@@ -461,8 +570,8 @@ export class TripDetails implements OnInit, OnDestroy {
   }
 
   newDateValue(value: string): number {
-  return Date.parse(value);
-}
+    return Date.parse(value);
+  }
 
   alertPosition(createdAt: string): number {
     const duration = this.replayEnd() - this.replayStart();
@@ -491,10 +600,10 @@ export class TripDetails implements OnInit, OnDestroy {
 
     if (!this.replayMarker) {
       const icon = this.leaflet.divIcon({
-        className: 'replay-truck-marker',
-        html: '<span style="font-size:28px">🚚</span>',
-        iconSize: [36, 36],
-        iconAnchor: [18, 18],
+        className: '',
+        html: '<span class="truck-pin"><i class="bi bi-truck"></i></span>',
+        iconSize: [34, 42],
+        iconAnchor: [17, 42],
       });
 
       this.replayMarker = this.leaflet
@@ -521,6 +630,15 @@ export class TripDetails implements OnInit, OnDestroy {
     this.replayLoading.set(false);
   }
 
+  // popup text built from text nodes, so names from the database are never read as HTML
+  private popup(title: string, line: string): HTMLElement {
+    const box = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    box.append(strong, document.createElement('br'), line);
+    return box;
+  }
+
   private drawRoute(): void {
     if (!this.map || !this.leaflet || !this.routeLayer) {
       return;
@@ -541,30 +659,29 @@ export class TripDetails implements OnInit, OnDestroy {
 
     if (positions.length > 1) {
       this.leaflet
-        .polyline(positions, {
-          color: '#1a56db',
-          weight: 4,
-        })
+        .polyline(positions, { color: '#2166f3', weight: 5, opacity: 0.85, lineJoin: 'round' })
         .addTo(this.routeLayer);
     }
 
     if (positions.length > 0) {
       this.leaflet
-        .circleMarker(positions[0], {
-          radius: 7,
-          color: 'green',
-          fillOpacity: 1,
-        })
+        .circleMarker(positions[0], { radius: 7, color: '#fff', weight: 3, fillColor: '#13795b', fillOpacity: 1 })
         .bindPopup('Start of recorded route')
         .addTo(this.routeLayer);
 
+      const last = points[points.length - 1];
       this.leaflet
-        .circleMarker(positions[positions.length - 1], {
-          radius: 8,
-          color: '#1a56db',
-          fillOpacity: 1,
+        .marker(positions[positions.length - 1], {
+          icon: this.leaflet.divIcon({
+            className: '',
+            html: '<span class="truck-pin"><i class="bi bi-truck"></i></span>',
+            iconSize: [34, 42],
+            iconAnchor: [17, 42],
+            popupAnchor: [0, -38],
+          }),
+          zIndexOffset: 1000,
         })
-        .bindPopup('Last recorded position')
+        .bindPopup(this.popup('Last recorded position', `${Math.round(last.speedKmh)} km/h · ${new Date(last.recordedAt).toLocaleString()}`))
         .addTo(this.routeLayer);
     }
 
@@ -576,21 +693,21 @@ export class TripDetails implements OnInit, OnDestroy {
       const pos: L.LatLngTuple = [stop.latitude, stop.longitude];
       stopPositions.push(pos);
 
-      const color = stop.zoneType === 'Delivery' ? '#198754' : '#6c757d';
+      const kind = stop.zoneType === 'Delivery' ? 'delivery' : 'warehouse';
       const arrival = stop.arrivedAt
         ? `Arrived ${new Date(stop.arrivedAt).toLocaleString()}`
         : 'Not arrived';
 
       this.leaflet
-        .circleMarker(pos, {
-          radius: 10,
-          color,
-          fillColor: color,
-          fillOpacity: 0.85,
-          weight: 2,
+        .marker(pos, {
+          icon: this.leaflet.divIcon({
+            className: '',
+            html: `<span class="stop-pin ${kind}${stop.arrivedAt ? ' done' : ''}">${stop.sequence}</span>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          }),
         })
-        .bindTooltip(String(stop.sequence), { permanent: true, direction: 'top' })
-        .bindPopup(`${stop.sequence}. ${stop.zoneName} (${stop.zoneType}) | ${arrival}`)
+        .bindPopup(this.popup(`${stop.sequence}. ${stop.zoneName}`, `${stop.zoneType} · ${arrival}`))
         .addTo(this.routeLayer);
     }
 
@@ -604,7 +721,7 @@ export class TripDetails implements OnInit, OnDestroy {
 
     this.map.fitBounds(this.leaflet.latLngBounds(allPositions), {
       padding: [50, 50],
-      maxZoom: 16,
+      maxZoom: 15,
     });
   }
 

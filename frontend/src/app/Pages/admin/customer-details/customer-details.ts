@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal, viewChild, computed } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
@@ -11,19 +13,26 @@ import { ZoneRequest, ZoneResponse } from '../../../core/models/zone.models';
 
 import { ZoneMap } from '../../../shared/zone-map/zone-map';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
-  imports: [RouterLink, ReactiveFormsModule, ZoneMap],
+  imports: [RouterLink, ReactiveFormsModule, ZoneMap, DecimalPipe],
   selector: 'app-customer-details',
-  styleUrl: './customer-details.css',
+  styleUrls: [
+    '../../../shared/styles/admin-page.css',
+    '../../../shared/styles/admin-dialog.css',
+    './customer-details.css',
+  ],
   templateUrl: './customer-details.html',
 })
 export class CustomerDetails implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly confirmService = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly customerService = inject(CustomerService);
   private readonly zoneService = inject(ZoneService);
   private readonly fb = inject(FormBuilder);
+  private readonly formDialog = viewChild<ElementRef<HTMLDialogElement>>('formDialog');
 
   customerId = 0;
 
@@ -38,6 +47,8 @@ export class CustomerDetails implements OnInit {
   zonesError = signal('');
 
   showForm = signal(false);
+  // errors inside the popup are shown there, toasts would sit behind it
+  formError = signal('');
   editingZoneId = signal<number | null>(null);
 
   readonly form = this.fb.group({
@@ -59,6 +70,15 @@ export class CustomerDetails implements OnInit {
     radiusMeters: this.fb.control<number | null>(null, [
       Validators.required,
     ]),
+  });
+
+  // edit popup: the zone as it was opened, so Save is off until something changes
+  private readonly initialZone = signal<string | null>(null);
+  private readonly formValue = toSignal(this.form.valueChanges);
+
+  hasChanges = computed(() => {
+    this.formValue();
+    return this.editingZoneId() === null || JSON.stringify(this.form.getRawValue()) !== this.initialZone();
   });
 
   ngOnInit(): void {
@@ -123,13 +143,23 @@ export class CustomerDetails implements OnInit {
   openCreateForm(): void {
     this.editingZoneId.set(null);
     this.form.reset();
+    this.formError.set('');
     this.showForm.set(true);
+    this.formDialog()?.nativeElement.showModal();
   }
 
   cancelForm(): void {
     this.showForm.set(false);
     this.editingZoneId.set(null);
+    this.formError.set('');
     this.form.reset();
+    const dialog = this.formDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+  }
+
+  // A click on the dark backdrop closes the popup.
+  onDialogClick(event: MouseEvent): void {
+    if (event.target === this.formDialog()?.nativeElement) this.cancelForm();
   }
 
   editZone(zone: ZoneResponse): void {
@@ -141,8 +171,11 @@ export class CustomerDetails implements OnInit {
       longitude: zone.longitude,
       radiusMeters: zone.radiusMeters,
     });
+    this.initialZone.set(JSON.stringify(this.form.getRawValue()));
 
+    this.formError.set('');
     this.showForm.set(true);
+    this.formDialog()?.nativeElement.showModal();
   }
 
   onCenterPicked(center: {
@@ -159,6 +192,8 @@ export class CustomerDetails implements OnInit {
   }
 
   saveZone(): void {
+    if (!this.hasChanges()) return;
+
     if (this.form.invalid || this.saving() || !this.customer()) {
       this.form.markAllAsTouched();
       return;
@@ -172,9 +207,7 @@ export class CustomerDetails implements OnInit {
       values.radiusMeters === null ||
       values.radiusMeters <= 0
     ) {
-      this.toast.error(
-        'Select a location and enter a positive radius.'
-      );
+      this.formError.set('Select a location and enter a positive radius.');
       return;
     }
 
@@ -190,6 +223,7 @@ export class CustomerDetails implements OnInit {
     const id = this.editingZoneId();
 
     this.saving.set(true);
+    this.formError.set('');
 
     const request: Observable<ZoneResponse | void> =
       id === null
@@ -205,7 +239,7 @@ export class CustomerDetails implements OnInit {
           this.loadZones();
         },
         error: () => {
-          this.toast.error(
+          this.formError.set(
             id === null
               ? 'Failed to create delivery zone.'
               : 'Failed to update delivery zone.'
@@ -214,10 +248,10 @@ export class CustomerDetails implements OnInit {
       });
   }
 
-  deleteZone(zone: ZoneResponse): void {
+  async deleteZone(zone: ZoneResponse): Promise<void> {
     if (this.saving()) return;
 
-    if (!confirm(`Delete ${zone.name}?`)) return;
+    if (!(await this.confirmService.ask({ title: 'Delete zone', message: `Delete ${zone.name}? This cannot be undone.`, confirmText: 'Delete' }))) return;
 
     this.saving.set(true);
 

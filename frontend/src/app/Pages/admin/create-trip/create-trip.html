@@ -362,6 +362,9 @@
       </section>
 
       <div class="form-actions">
+        @if (tripId && !hasChanges() && !tripLoading()) {
+          <span class="no-changes"><i class="bi bi-info-circle"></i> No changes to save</span>
+        }
         @if (!tripId) {
           <a routerLink="/admin/trips" class="btn btn-outline-secondary btn-lg btn-cancel">Cancel</a>
         }
@@ -374,7 +377,8 @@
             zonesLoading() ||
             tripLoading() ||
             !!customersError() ||
-            !!zonesError()
+            !!zonesError() ||
+            !hasChanges()
           "
         >
           @if (tripId) {

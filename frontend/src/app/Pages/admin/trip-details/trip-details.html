@@ -1,392 +1,313 @@
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Trip Details</h1>
-
-  <div class="d-flex gap-2">
-    @if (trip(); as t) {
-      @if (t.status === 'Planned' || t.status === 'Dispatched') {
-        <a [routerLink]="['/admin/trips', t.id, 'edit']" class="btn btn-primary"> Edit trip </a>
-      }
-    }
-    <a routerLink="/admin/trips" class="btn btn-secondary"> Back to Trips </a>
-  </div>
-</div>
-
-@if (loading()) {
-  <p>Loading trip details...</p>
-} @else if (error()) {
-  <div class="alert alert-danger">
-    {{ error() }}
-  </div>
-} @else if (trip(); as t) {
-  <div class="card">
-    <div class="card-header">
-      <h5 class="card-title mb-0">Trip {{ t.reference }}</h5>
-    </div>
-
-    <div class="card-body">
-      <div class="row">
-        <div class="col-md-6">
-          <p><strong>Reference:</strong> {{ t.reference }}</p>
-
-          <p>
-            <strong>Status: </strong>
-            <span
-              class="badge"
-              [class.bg-secondary]="t.status === 'Planned'"
-              [class.bg-info]="t.status === 'Dispatched'"
-              [class.bg-primary]="t.status === 'InTransit'"
-              [class.bg-warning]="t.status === 'Delivered'"
-              [class.bg-success]="t.status === 'Completed'"
-              [class.bg-danger]="t.status === 'Cancelled'"
-            >
-              {{ t.status }}
-            </span>
-          </p>
-
-          <p><strong>Customer:</strong> {{ t.customerName }}</p>
-          <p><strong>Phone:</strong> {{ t.customerPhone }}</p>
-          <p><strong>Email:</strong> {{ t.customerEmail }}</p>
-
-          <p>
-            <strong>Truck ID:</strong>
-            {{ t.truckId ?? 'Unassigned' }}
-          </p>
-
-          <p>
-            <strong>Driver ID:</strong>
-            {{ t.driverId ?? 'Unassigned' }}
-          </p>
-        </div>
-
-        <div class="col-md-6">
-          <p>
-            <strong>Planned Start (UTC):</strong>
-            {{ t.plannedStart | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
-          </p>
-
-          <p>
-            <strong>Expected Arrival (UTC):</strong>
-            {{ t.expectedArrival | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
-          </p>
-
-          <p>
-            <strong>Started At (UTC):</strong>
-            {{ (t.startedAt | date: 'dd/MM/yyyy HH:mm' : 'UTC') || 'Not started' }}
-          </p>
-
-          <p>
-            <strong>Delivered At (UTC):</strong>
-            {{ (t.deliveredAt | date: 'dd/MM/yyyy HH:mm' : 'UTC') || 'Not delivered' }}
-          </p>
-
-          <p>
-            <strong>Completed At (UTC):</strong>
-            {{ (t.completedAt | date: 'dd/MM/yyyy HH:mm' : 'UTC') || 'Not completed' }}
-          </p>
-
-          @if (t.cancelReason) {
-            <p>
-              <strong>Cancellation Reason:</strong>
-              {{ t.cancelReason }}
-            </p>
+<div class="admin-page trip-page">
+  <header class="page-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-signpost-split"></i></span>
+      <div>
+        <div class="title-line">
+          <h1 class="page-title">{{ trip()?.reference || 'Trip details' }}</h1>
+          @if (trip(); as t) {
+            <span class="status" [class]="'status ' + statusColor(t.status)">{{ statusLabel(t.status) }}</span>
           }
         </div>
-      </div>
-    </div>
-  </div>
-
-
-  @if (t.status === 'Planned' || t.status === 'Dispatched' || t.status === 'Delivered') {
-    <div class="card">
-      <div class="card-header">
-        <h5 class="card-title mb-0">Trip Actions</h5>
-      </div>
-
-      <div class="card-body">
-        @if (t.status === 'Planned') {
-          <h6>{{ t.truckId ? 'Change truck and driver' : 'Assign truck and driver' }}</h6>
-
-          @if (optionsError()) {
-            <div class="alert alert-warning">{{ optionsError() }}</div>
-          }
-
-          <form [formGroup]="assignForm" (ngSubmit)="assign()" class="row g-2 align-items-end mb-4">
-            <div class="col-md-5">
-              <label for="truckId" class="form-label">Truck</label>
-              <select id="truckId" class="form-select" formControlName="truckId">
-                <option [ngValue]="null">Select an available truck</option>
-                @for (truck of trucks(); track truck.id) {
-                  <option [ngValue]="truck.id">{{ truck.plateNumber }} ({{ truck.model }})</option>
-                }
-              </select>
-            </div>
-
-            <div class="col-md-5">
-              <label for="driverId" class="form-label">Driver</label>
-              <select id="driverId" class="form-select" formControlName="driverId">
-                <option [ngValue]="null">Select an active driver</option>
-                @for (driver of drivers(); track driver.id) {
-                  <option [ngValue]="driver.id">{{ driver.fullName }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="col-md-2">
-              <button type="submit" class="btn btn-primary w-100" [disabled]="actionBusy()">
-                Assign
-              </button>
-            </div>
-          </form>
-
-          @if (t.truckId && t.driverId) {
-            <h6>Dispatch trip</h6>
-            <p class="text-muted mb-2">
-              The truck and driver are assigned. Dispatching notifies the driver.
-            </p>
-            <button
-              type="button"
-              class="btn btn-primary mb-4"
-              (click)="dispatch()"
-              [disabled]="actionBusy()"
-            >
-              Dispatch trip
-            </button>
-          }
+        @if (trip(); as t) {
+          <p class="page-sub">{{ t.customerName }} · Planned {{ t.plannedStart | date: 'dd MMM yyyy, HH:mm' : 'UTC' }} UTC</p>
         }
-
+      </div>
+    </div>
+    <div class="head-actions">
+      <a routerLink="/admin/trips" class="new-btn light"><i class="bi bi-arrow-left" aria-hidden="true"></i>All trips</a>
+      @if (trip(); as t) {
         @if (t.status === 'Planned' || t.status === 'Dispatched') {
-          <h6>Cancel trip</h6>
-
-          <form [formGroup]="cancelForm" (ngSubmit)="cancelTrip()">
-            <label for="reason" class="form-label">Reason (required)</label>
-            <textarea
-              id="reason"
-              class="form-control mb-2"
-              rows="2"
-              formControlName="reason"
-            ></textarea>
-
-            <button type="submit" class="btn btn-outline-danger" [disabled]="actionBusy()">
-              Cancel trip
-            </button>
-          </form>
+          <a [routerLink]="['/admin/trips', t.id, 'edit']" class="new-btn"><i class="bi bi-pencil" aria-hidden="true"></i>Edit trip</a>
         }
-
-        @if (t.status === 'Delivered') {
-          <p class="mb-2">
-            Every delivery stop has a proof of delivery. Complete the trip to close it and make the
-            truck available again.
-          </p>
-
-          <button
-            type="button"
-            class="btn btn-success"
-            (click)="complete()"
-            [disabled]="actionBusy()"
-          >
-            Complete trip
-          </button>
-        }
-      </div>
+      }
     </div>
+  </header>
+
+  @if (loading()) {
+    <p class="state-text">Loading trip details...</p>
+  } @else if (error()) {
+    <p class="state-text state-error" role="alert">{{ error() }}</p>
   }
-  <div class="card">
-    <div class="card-header">
-      <h5 class="card-title mb-0">Trip Stops</h5>
-    </div>
 
-    <div class="card-body">
-      @if (t.stops.length === 0) {
-        <p>No stops found.</p>
-      } @else {
-        <div class="table-responsive">
-          <table class="table table-hover align-middle">
-            <thead>
-              <tr>
-                <th>Sequence</th>
-                <th>Zone</th>
-                <th>Type</th>
-                <th>Arrival Time (UTC)</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              @for (stop of t.stops; track stop.sequence) {
-                <tr>
-                  <td>{{ stop.sequence }}</td>
-                  <td>{{ stop.zoneName }}</td>
-                  <td>{{ stop.zoneType }}</td>
-
-                  <td>
-                    @if (stop.arrivedAt) {
-                      {{ stop.arrivedAt | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
-                    } @else {
-                      <span class="text-muted">Not arrived</span>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h5 class="card-title mb-0">Trip Alerts</h5>
-    </div>
-
-    <div class="card-body">
-      @if (t.alerts.length === 0) {
-        <p>No alerts for this trip.</p>
-      } @else {
-        <div class="table-responsive">
-          <table class="table table-hover align-middle">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>Message</th>
-                <th>Status</th>
-                <th>Created At (UTC)</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              @for (alert of t.alerts; track alert.id) {
-                <tr>
-                  <td>{{ alert.type }}</td>
-                  <td>{{ alert.message }}</td>
-
-                  <td>
-                    <span
-                      class="badge"
-                      [class.bg-danger]="alert.status === 'Open'"
-                      [class.bg-warning]="alert.status === 'Acknowledged'"
-                      [class.bg-success]="alert.status === 'Resolved'"
-                    >
-                      {{ alert.status }}
-                    </span>
-                  </td>
-
-                  <td>
-                    {{ alert.createdAt | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </div>
-  </div>
-}
-
-<div class="card" [hidden]="loading() || !!error()">
-  <div class="card-header">
-    <h5 class="card-title mb-0">Route Travelled</h5>
-  </div>
-
-  <div class="card-body">
-    @if (mapError()) {
-      <div class="alert alert-danger">
-        {{ mapError() }}
-      </div>
-    }
-
-    @if (trip()?.routeTravelled?.length === 0) {
-      <p class="text-muted">No GPS positions recorded for this trip yet.</p>
-    }
-
-    @if (trip()?.status === 'Completed') {
-  <div class="replay-panel mb-3">
-    <h5 class="mb-3">Trip Replay</h5>
-
-    @if (replayLoading()) {
-      <p class="text-muted">Loading replay...</p>
-    } @else if (replayError()) {
-      <div class="alert alert-danger">
-        {{ replayError() }}
-      </div>
-    } @else if (replayPoints().length === 0) {
-      <p class="text-muted mb-0">
-        No GPS positions available for replay.
+  @if (trip(); as t) {
+    @if (t.status === 'Cancelled') {
+      <p class="cancelled" role="status">
+        <i class="bi bi-x-octagon" aria-hidden="true"></i>
+        <span><strong>This trip was cancelled.</strong> {{ t.cancelReason }}</span>
       </p>
     } @else {
-      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <button
-          type="button"
-          class="btn btn-primary"
-          (click)="toggleReplay()"
-          [disabled]="replayPoints().length < 2 ||
-                      replayEnd() <= replayStart() ||
-                      !!mapError()"
-        >
-          {{ replayPlaying() ? 'Pause' : 'Play' }}
-        </button>
-
-        <span>
-          <strong>Speed:</strong>
-          {{ replayPosition()?.speedKmh ?? 0 }} km/h
-        </span>
-
-        <span>
-          <strong>Time (UTC):</strong>
-          {{ replayTime() | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }}
-        </span>
-      </div>
-
-      <label for="replayTime" class="form-label">
-        Replay Timeline
-      </label>
-
-      <input
-        id="replayTime"
-        type="range"
-        class="form-range replay-slider"
-        [min]="replayStart()"
-        [max]="replayEnd()"
-        [value]="replayTime()"
-        [disabled]="replayEnd() <= replayStart()"
-        step="1"
-        (input)="seekReplay(+$any($event.target).value)"
-      />
-
-      <div class="replay-alert-track">
-        @for (alert of trip()?.alerts ?? []; track alert.id) {
-          <button
-            type="button"
-            class="replay-alert-marker"
-            [style.left.%]="alertPosition(alert.createdAt)"
-            [title]="alert.type + ' - ' +
-              (alert.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC')"
-            [attr.aria-label]="alert.type + ' alert at ' + alert.createdAt"
-            (click)="seekReplay(+newDateValue(alert.createdAt))"
-          >
-          </button>
+      <ol class="panel steps" aria-label="Trip progress">
+        @for (s of steps(t); track s.label; let i = $index) {
+          <li [class.done]="s.done" [class.current]="s.current" [attr.aria-current]="s.current ? 'step' : null">
+            <span class="step-dot" aria-hidden="true">
+              @if (s.done && !s.current) { <i class="bi bi-check-lg"></i> } @else { {{ i + 1 }} }
+            </span>
+            <span class="step-text">
+              <strong>{{ s.label }}</strong>
+              <small>{{ s.at ? (s.at | date: 'dd MMM, HH:mm' : 'UTC') : s.done ? 'Done' : 'Pending' }}</small>
+            </span>
+          </li>
         }
-      </div>
+      </ol>
+    }
+  }
 
-      <div class="d-flex justify-content-between small text-muted">
-        <span>
-          {{ replayStart() | date: 'HH:mm:ss' : 'UTC' }}
-        </span>
-        <span>
-          {{ replayEnd() | date: 'HH:mm:ss' : 'UTC' }}
-        </span>
+  <div class="trip-grid" [hidden]="loading() || !!error() || !trip()">
+    <section class="panel map-panel" aria-labelledby="map-title">
+      <div class="panel-bar">
+        <h2 id="map-title" class="panel-title">Route travelled</h2>
+        <span class="muted">{{ trip()?.routeTravelled?.length ?? 0 }} GPS positions</span>
       </div>
+      @if (mapError()) {
+        <p class="state-text state-error" role="alert">{{ mapError() }}</p>
+      }
+      @if (trip()?.routeTravelled?.length === 0) {
+        <p class="map-note">No GPS positions recorded for this trip yet.</p>
+      }
+      <div #map class="route-map"></div>
+      <ul class="map-legend" aria-label="Map legend">
+        <li><span class="sw route" aria-hidden="true"></span>Route</li>
+        <li><span class="sw start" aria-hidden="true"></span>Start</li>
+        <li><span class="sw truck" aria-hidden="true"></span>Last position</li>
+        <li><span class="sw delivery" aria-hidden="true"></span>Delivery stop</li>
+        <li><span class="sw warehouse" aria-hidden="true"></span>Warehouse</li>
+      </ul>
 
-      @if (trip()?.alerts?.length) {
-        <div class="small text-muted mt-2">
-          <span class="replay-alert-legend"></span>
-          Alert occurrence
+      <!-- trip replay: plays the recorded positions of a completed trip again on the map -->
+      @if (trip()?.status === 'Completed') {
+        <div class="replay" role="group" aria-labelledby="replay-title">
+          <div class="replay-head">
+            <h3 id="replay-title" class="replay-title"><i class="bi bi-play-circle" aria-hidden="true"></i>Trip replay</h3>
+            @if (replayPoints().length > 0) {
+              <span class="muted">{{ replayTime() | date: 'dd MMM yyyy, HH:mm:ss' : 'UTC' }} UTC</span>
+            }
+          </div>
+
+          @if (replayLoading()) {
+            <p class="map-note">Loading replay...</p>
+          } @else if (replayError()) {
+            <p class="state-text state-error" role="alert">{{ replayError() }}</p>
+          } @else if (replayPoints().length === 0) {
+            <p class="map-note">No GPS positions available for replay.</p>
+          } @else {
+            <div class="replay-row">
+              <button
+                type="button"
+                class="play-btn"
+                (click)="toggleReplay()"
+                [disabled]="replayPoints().length < 2 || replayEnd() <= replayStart() || !!mapError()"
+                [attr.aria-label]="replayPlaying() ? 'Pause replay' : 'Play replay'"
+              >
+                <i class="bi" [class.bi-pause-fill]="replayPlaying()" [class.bi-play-fill]="!replayPlaying()" aria-hidden="true"></i>
+              </button>
+
+              <div class="replay-line">
+                <input
+                  id="replayTime"
+                  type="range"
+                  class="replay-slider"
+                  aria-label="Replay timeline"
+                  [min]="replayStart()"
+                  [max]="replayEnd()"
+                  [value]="replayTime()"
+                  [disabled]="replayEnd() <= replayStart()"
+                  step="1"
+                  (input)="seekReplay(+$any($event.target).value)"
+                />
+                <div class="replay-alert-track">
+                  @for (alert of trip()?.alerts ?? []; track alert.id) {
+                    <button
+                      type="button"
+                      class="replay-alert-marker"
+                      [style.left.%]="alertPosition(alert.createdAt)"
+                      [title]="alert.type + ' - ' + (alert.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC')"
+                      [attr.aria-label]="alert.type + ' alert at ' + alert.createdAt"
+                      (click)="seekReplay(+newDateValue(alert.createdAt))"
+                    ></button>
+                  }
+                </div>
+                <div class="replay-times">
+                  <span>{{ replayStart() | date: 'HH:mm:ss' : 'UTC' }}</span>
+                  <span>{{ replayEnd() | date: 'HH:mm:ss' : 'UTC' }}</span>
+                </div>
+              </div>
+
+              <div class="replay-speed">
+                <strong>{{ replayPosition()?.speedKmh ?? 0 }}</strong>
+                <span>km/h</span>
+              </div>
+            </div>
+
+            @if (trip()?.alerts?.length) {
+              <p class="replay-note"><span class="replay-alert-legend" aria-hidden="true"></span>Alert on the timeline: click it to jump there</p>
+            }
+          }
         </div>
       }
+    </section>
+
+    @if (trip(); as t) {
+      <aside class="side">
+        <section class="panel box" aria-labelledby="info-title">
+          <h2 id="info-title" class="box-title">Details</h2>
+          <dl class="info">
+            <div>
+              <dt>Customer</dt>
+              <dd>
+                <a [routerLink]="['/admin/customers', t.customerId]" class="link">{{ t.customerName }}</a>
+                <span class="sub">{{ t.customerPhone }} · {{ t.customerEmail }}</span>
+              </dd>
+            </div>
+            <div><dt>Truck</dt><dd>{{ truckLabel(t.truckId) }}</dd></div>
+            <div><dt>Driver</dt><dd>{{ driverName(t.driverId) }}</dd></div>
+            <div><dt>Planned start</dt><dd>{{ t.plannedStart | date: 'dd MMM yyyy, HH:mm' : 'UTC' }} UTC</dd></div>
+            <div><dt>Expected arrival</dt><dd>{{ t.expectedArrival | date: 'dd MMM yyyy, HH:mm' : 'UTC' }} UTC</dd></div>
+          </dl>
+          <div class="track">
+            <label for="track-link">Customer tracking link</label>
+            <div class="track-row">
+              <input id="track-link" type="text" readonly [value]="trackingLink(t)" (focus)="$any($event.target).select()" />
+              <button type="button" class="act" (click)="copyLink(t)"><i class="bi bi-copy" aria-hidden="true"></i>Copy</button>
+            </div>
+          </div>
+        </section>
+
+        @if (t.status === 'Planned' || t.status === 'Dispatched' || t.status === 'Delivered') {
+          <section class="panel box" aria-labelledby="actions-title">
+            <h2 id="actions-title" class="box-title">Next step</h2>
+
+            @if (t.status === 'Planned') {
+              <form [formGroup]="assignForm" (ngSubmit)="assign()" class="assign" novalidate>
+                <p class="hint-text">{{ t.truckId ? 'Change the truck or driver.' : 'Assign a truck and a driver to dispatch this trip.' }}</p>
+                @if (optionsError()) {
+                  <p class="form-error" role="alert">{{ optionsError() }}</p>
+                }
+                <label for="truckId">Truck</label>
+                <select id="truckId" formControlName="truckId">
+                  <option [ngValue]="null">Select an available truck</option>
+                  @for (truck of trucks(); track truck.id) {
+                    <option [ngValue]="truck.id">{{ truck.plateNumber }} ({{ truck.model }})</option>
+                  }
+                </select>
+                <label for="driverId">Driver</label>
+                <select id="driverId" formControlName="driverId">
+                  <option [ngValue]="null">Select an active driver</option>
+                  @for (driver of drivers(); track driver.id) {
+                    <option [ngValue]="driver.id">{{ driver.fullName }}</option>
+                  }
+                </select>
+                <button type="submit" class="act" [disabled]="actionBusy()">Assign</button>
+              </form>
+
+              @if (t.truckId && t.driverId) {
+                <button type="button" class="new-btn wide" (click)="dispatch()" [disabled]="actionBusy()">
+                  <i class="bi bi-send" aria-hidden="true"></i>Dispatch trip
+                </button>
+                <p class="hint-text center">Dispatching notifies the driver.</p>
+              }
+            }
+
+            @if (t.status === 'Dispatched') {
+              <p class="hint-text">The driver was notified and will start the trip from the app.</p>
+            }
+
+            @if (t.status === 'Delivered') {
+              <p class="hint-text">Every delivery stop has a proof of delivery. Complete the trip to close it and free the truck.</p>
+              <button type="button" class="new-btn wide green" (click)="complete()" [disabled]="actionBusy()">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>Complete trip
+              </button>
+            }
+
+            @if (t.status === 'Planned' || t.status === 'Dispatched') {
+              <button type="button" class="act danger wide" (click)="openCancel()" [disabled]="actionBusy()">Cancel trip</button>
+            }
+          </section>
+        }
+      </aside>
     }
   </div>
-}
 
-    <div #map class="route-map"></div>
-  </div>
+  @if (trip(); as t) {
+    <div class="lists">
+      <section class="panel box" aria-labelledby="stops-title">
+        <h2 id="stops-title" class="box-title">Stops <span class="count-pill">{{ t.stops.length }}</span></h2>
+        <ol class="stops">
+          @for (s of sortedStops(t); track s.sequence) {
+            <li [class.done]="s.arrivedAt">
+              <span class="stop-num" aria-hidden="true">{{ s.sequence }}</span>
+              <div class="stop-text">
+                <div class="stop-line">
+                  <strong>{{ s.zoneName }}</strong>
+                  <span class="status" [class.green]="s.zoneType === 'Delivery'" [class.sky]="s.zoneType !== 'Delivery'">{{ s.zoneType }}</span>
+                </div>
+                <span class="sub">
+                  {{ s.arrivedAt ? 'Arrived ' + (s.arrivedAt | date: 'dd MMM yyyy, HH:mm' : 'UTC') + ' UTC' : 'Not arrived yet' }}
+                </span>
+                @if (s.receiverName) {
+                  <span class="pod">
+                    <i class="bi bi-person-check" aria-hidden="true"></i>Received by {{ s.receiverName }}
+                    @if (photoSrc(s.podPhotoUrl); as src) {
+                      · <a [href]="src" target="_blank" rel="noopener" class="link">Proof photo</a>
+                    }
+                  </span>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">No stops found.</li>
+          }
+        </ol>
+      </section>
+
+      <section class="panel box" aria-labelledby="alerts-title">
+        <h2 id="alerts-title" class="box-title">Alerts <span class="count-pill">{{ t.alerts.length }}</span></h2>
+        <ul class="alerts">
+          @for (a of t.alerts; track a.id) {
+            <li>
+              <span class="a-icon" [class.red]="a.type === 'RestrictedZone'" aria-hidden="true">
+                <i class="bi" [class.bi-speedometer2]="a.type !== 'RestrictedZone'" [class.bi-sign-stop]="a.type === 'RestrictedZone'"></i>
+              </span>
+              <div class="stop-text">
+                <strong>{{ a.type === 'RestrictedZone' ? 'Restricted zone' : 'Speeding' }}</strong>
+                <span class="sub">{{ a.message }}</span>
+                <span class="sub">{{ a.createdAt | date: 'dd MMM yyyy, HH:mm' : 'UTC' }} UTC</span>
+              </div>
+              <span class="status" [class.red]="a.status === 'Open'" [class.orange]="a.status === 'Acknowledged'" [class.green]="a.status === 'Resolved'">{{ a.status }}</span>
+            </li>
+          } @empty {
+            <li class="empty"><i class="bi bi-check-circle" aria-hidden="true"></i>No alerts for this trip.</li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
 </div>
+
+<dialog #cancelDialog class="sheet-dialog" aria-labelledby="cancel-title" (close)="closeCancel()" (click)="onDialogClick($event)">
+  <div class="sheet-head">
+    <span class="sheet-icon" aria-hidden="true"><i class="bi bi-x-octagon"></i></span>
+    <div class="sheet-heading">
+      <h2 id="cancel-title" class="sheet-title">Cancel trip</h2>
+      <p class="sheet-sub">{{ trip()?.reference }} will be cancelled and the driver notified. This cannot be undone.</p>
+    </div>
+    <button type="button" class="close-btn" aria-label="Close" (click)="closeCancel()">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </div>
+  <form [formGroup]="cancelForm" (ngSubmit)="cancelTrip()" class="sheet-form" novalidate>
+    <div class="field wide">
+      <label for="reason">Reason</label>
+      <textarea id="reason" formControlName="reason" rows="4" maxlength="500" (input)="cancelError.set('')"
+                placeholder="For example: the customer postponed the order"></textarea>
+      <span class="hint">Required.</span>
+    </div>
+    @if (cancelError()) {
+      <p class="form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ cancelError() }}</p>
+    }
+    <div class="sheet-actions">
+      <button type="button" class="btn-ghost" (click)="closeCancel()" [disabled]="actionBusy()">Keep trip</button>
+      <button type="submit" class="btn-main danger" [disabled]="actionBusy()">{{ actionBusy() ? 'Cancelling...' : 'Cancel trip' }}</button>
+    </div>
+  </form>
+</dialog>
