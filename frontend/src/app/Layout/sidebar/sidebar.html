@@ -1,4 +1,4 @@
-<nav id="sidebar" class="sidebar offcanvas-lg offcanvas-start" (click)="closeOnMobile()">
+<nav id="sidebar" class="sidebar offcanvas-lg offcanvas-start" aria-label="Main" (click)="closeOnMobile()">
   <div class="sidebar-content">
     <!-- close button for small screen closes with closeOnMobile -->
     <button
@@ -6,56 +6,23 @@
       class="btn-close btn-close-white d-lg-none align-self-end m-3"
       aria-label="Close menu"
     ></button>
-    <a class="sidebar-brand d-flex align-items-center" routerLink="/admin">
-      <i class="bi bi-truck fs-2 me-2 text-white"></i>
+    <a class="sidebar-brand" routerLink="/admin">
+      <i class="bi bi-truck" aria-hidden="true"></i>
       <span>TruckTrack</span>
     </a>
 
     <ul class="sidebar-nav">
-      <li
-        class="sidebar-item"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-      >
-        <a class="sidebar-link" routerLink="/admin">Dashboard</a>
-      </li>
-      <!-- show these only for admin.. -->
-      @if (isAdmin()) {
-        <li
-          class="sidebar-item"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >
-          <a class="sidebar-link" routerLink="/admin/users">Users</a>
-        </li>
-        <li class="sidebar-item" routerLinkActive="active">
-          <a class="sidebar-link" routerLink="/admin/users/new">New user</a>
-        </li>
-        <li class="sidebar-item" routerLinkActive="active">
-          <a class="sidebar-link" routerLink="/admin/audit-log">Audit Log</a>
-        </li>
+      @for (section of sections(); track section.title) {
+        <li class="sidebar-header">{{ section.title }}</li>
+        @for (item of section.items; track item.link) {
+          <li class="sidebar-item" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact }">
+            <a class="sidebar-link" [routerLink]="item.link">
+              <i class="bi" [class]="item.icon" aria-hidden="true"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
       }
-      <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/trucks">Trucks</a>
-      </li>
-      <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/customers">Customers</a>
-      </li>
-      <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/zones">Zones</a>
-      </li>
-      <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/trips">Trips</a>
-      </li>
-      <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/live-map">Live Map</a>
-      </li>
-      <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/alerts">Alerts</a>
-      </li>
-      <li class="sidebar-item" routerLinkActive="active">
-        <a class="sidebar-link" routerLink="/admin/reports">Reports</a>
-      </li>
     </ul>
   </div>
 </nav>

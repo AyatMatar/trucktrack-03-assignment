@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Navbar } from './navbar';
 import { ToastService } from '../../core/services/toast.service';
+import { ProfileService } from '../../core/services/profile.service';
 
 describe('Navbar', () => {
   let component: Navbar;
@@ -32,7 +33,11 @@ describe('Navbar', () => {
       imports: [Navbar],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: {} },
+        { provide: AuthService, useValue: { getRole: () => 'Admin' } },
+        {
+          provide: ProfileService,
+          useValue: { getMyProfile: () => of({ fullName: 'Admin User', photoUrl: null }), photoSrc: () => null },
+        },
         { provide: NotificationService, useValue: notificationService },
       ],
     }).compileComponents();

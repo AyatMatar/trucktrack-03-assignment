@@ -1,0 +1,7 @@
+/* small yes / no popup, built on the shared admin popup styles */
+.confirm { width: min(440px, calc(100vw - 2rem)); }
+.sheet-sub { line-height: 1.5; }
+.sheet-icon.danger { background: #fdecee; color: #b42332; }
+.confirm-actions { margin: 0; padding: 1rem 1.5rem 1.5rem; }
+.btn-main.danger { background: #b42332; }
+.btn-main.danger:hover { background: #8f1b28; }

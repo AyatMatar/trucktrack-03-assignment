@@ -29,6 +29,19 @@ export class AuthService {
     if (!this.isBrowser) return null;
     return localStorage.getItem('role') as UserRole | null;
   }
+  // id of the logged in user, read from the token (the "nameid" claim)
+  getUserId(): number | null {
+    const token = this.getToken();
+    if (!token) return null;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const id = payload.nameid ?? payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
+      return id ? Number(id) : null;
+    } catch {
+      return null;
+    }
+  }
+
   logout(): void {
     if (!this.isBrowser) return;
     localStorage.removeItem('token');
