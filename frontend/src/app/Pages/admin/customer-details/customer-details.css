@@ -1,0 +1,53 @@
+/* customer details: map and contact on top, delivery zones table below */
+.title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.35rem; color: #5b6b85; font-size: 0.875rem; }
+.crumbs a { color: #2166f3; font-weight: 600; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs .bi { font-size: 0.7rem; }
+.head-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.new-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.page-error { margin: 0; }
+
+.contact-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.contact-item { display: flex; align-items: center; gap: 0.85rem; min-width: 0; padding: 1.1rem 1.5rem; }
+.contact-item + .contact-item { border-left: 1px solid #eef2f8; }
+.contact-item > div { min-width: 0; }
+.c-icon {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: 12px; background: #eef3ff; color: #2166f3; font-size: 1.1rem;
+}
+.c-label { margin: 0 0 0.15rem; color: #5b6b85; font-size: 0.8rem; font-weight: 500; }
+.c-value { display: block; color: #0b1730; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+a.c-value { color: #2166f3; }
+a.c-value:hover { text-decoration: underline; }
+.map-box { padding: 1rem; }
+.map-box .state-text { padding: 6rem 1rem; }
+
+
+.coords { color: #4a5568; font-size: 0.82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+
+.empty { padding: 2.5rem 1.5rem; color: #5b6b85; text-align: center; }
+.empty .bi { font-size: 1.8rem; color: #8fb6ff; }
+.empty p { margin: 0.4rem 0 1rem; }
+
+/* popup */
+.no-changes { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: auto; color: #5b6b85; font-size: 0.85rem; }
+.btn-main:disabled { cursor: not-allowed; }
+.map-label { font-size: 0.875rem; font-weight: 600; }
+.coord-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+
+@media (max-width: 991.98px) {
+  .contact-strip { grid-template-columns: minmax(0, 1fr); }
+  .contact-item + .contact-item { border-left: 0; border-top: 1px solid #eef2f8; }
+}
+
+@media (max-width: 767.98px) {
+  .head-actions, .head-actions > * { width: 100%; }
+  .contact-item { padding-inline: 1rem; }
+  .map-box { padding: 0.75rem; }
+}
+
+@media (max-width: 575.98px) {
+  .coord-row { grid-template-columns: 1fr; }
+}

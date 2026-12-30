@@ -1,223 +1,96 @@
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Zones</h1>
-
-  <button
-    class="btn btn-primary"
-    (click)="showForm() ? cancelForm() : openCreateForm()"
-    [disabled]="saving()">
-    {{ showForm() ? 'Cancel' : 'Add Zone' }}
-  </button>
-</div>
-
-@if (showForm()) {
-  <div class="card">
-    <div class="card-header">
-      <h5 class="card-title mb-0">
-        {{ editingZoneId() === null ? 'Add Zone' : 'Edit Zone' }}
-      </h5>
+<div class="admin-page">
+  <header class="page-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+      <h1 class="page-title">Zones</h1>
     </div>
+    <button type="button" class="new-btn" (click)="openCreateForm()" [disabled]="saving()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>New zone
+    </button>
+  </header>
 
-    <div class="card-body">
-      <form [formGroup]="form" (ngSubmit)="saveZone()">
-        <div class="row">
-          <div class="col-md-6 mb-3">
-            <label class="form-label">Name</label>
-            <input
-              type="text"
-              class="form-control"
-              formControlName="name">
-
-            @if (form.controls.name.touched && form.controls.name.invalid) {
-              <small class="text-danger">Enter a valid zone name.</small>
-            }
-          </div>
-
-          <div class="col-md-6 mb-3">
-            <label class="form-label">Type</label>
-            <select class="form-select" formControlName="type">
-              <option value="Warehouse">Warehouse</option>
-              <option value="Restricted">Restricted</option>
-            </select>
-          </div>
-
-          <div class="col-md-4 mb-3">
-            <label class="form-label">Latitude</label>
-            <input
-              type="number"
-              step="any"
-              class="form-control"
-              formControlName="latitude"
-              readonly>
-
-            @if (form.controls.latitude.touched && form.controls.latitude.invalid) {
-              <small class="text-danger">Enter a valid latitude.</small>
-            }
-          </div>
-
-          <div class="col-md-4 mb-3">
-            <label class="form-label">Longitude</label>
-            <input
-              type="number"
-              step="any"
-              class="form-control"
-              formControlName="longitude"
-              readonly>
-
-            @if (form.controls.longitude.touched && form.controls.longitude.invalid) {
-              <small class="text-danger">Enter a valid longitude.</small>
-            }
-          </div>
-
-          <div class="col-md-4 mb-3">
-            <label class="form-label">Radius (meters)</label>
-            <input
-              type="number"
-              step="any"
-              class="form-control"
-              formControlName="radiusMeters">
-
-            @if (form.controls.radiusMeters.touched && form.controls.radiusMeters.invalid) {
-              <small class="text-danger">Enter a valid radius.</small>
-            }
-          </div>
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-bar">
+      <h2 id="list-title" class="panel-title">All zones</h2>
+      <div class="bar-tools">
+        <div class="filter-group" role="group" aria-label="Filter by type">
+          @for (tab of typeTabs; track tab.value) {
+            <button type="button" class="filter-btn" [class.on]="typeFilter() === tab.value"
+                    [attr.aria-pressed]="typeFilter() === tab.value" (click)="onTypeChange(tab.value)">
+              {{ tab.label }}
+            </button>
+          }
         </div>
-
-        <div class="mb-3">
-  <label class="form-label">Zone Location</label>
-
-  <app-zone-map
-    [editable]="true"
-    [latitude]="form.controls.latitude.value"
-    [longitude]="form.controls.longitude.value"
-    [radiusMeters]="form.controls.radiusMeters.value"
-    (centerPicked)="onCenterPicked($event)">
-  </app-zone-map>
-</div>
-
-
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [disabled]="saving()">
-          {{ saving() ? 'Saving...' : 'Save Zone' }}
-        </button>
-      </form>
-    </div>
-  </div>
-}
-
-<div class="card">
-  <div class="card-header">
-    <h5 class="card-title mb-0">Zones List</h5>
-  </div>
-
-  <div class="card-body">
-
-        <div class="row g-2 mb-3">
-      <div class="col-md-5">
-        <input
-          class="form-control"
-          placeholder="Search zones..."
-          [ngModel]="search()"
-          (ngModelChange)="onSearch($event)" />
-      </div>
-      <div class="col-md-3">
-        <select
-          class="form-select"
-          [ngModel]="typeFilter()"
-          (ngModelChange)="onTypeChange($event)">
-          <option value="">All types</option>
-          <option value="Delivery">Delivery</option>
-          <option value="Warehouse">Warehouse</option>
-          <option value="Restricted">Restricted</option>
-        </select>
-      </div>
-      <div class="col-md-4">
-        <select
-          class="form-select"
-          [ngModel]="customerFilter()"
-          (ngModelChange)="onCustomerChange($event)">
+        <select class="bar-select" aria-label="Filter by customer"
+                [ngModel]="customerFilter()" (ngModelChange)="onCustomerChange($event)">
           <option [ngValue]="null">All customers</option>
           @for (c of customers(); track c.id) {
             <option [ngValue]="c.id">{{ c.name }}</option>
           }
         </select>
+        <div class="search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" placeholder="Search zones" aria-label="Search zones"
+                 [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+        </div>
       </div>
     </div>
 
-    @if (loading()) {
-      <p>Loading zones...</p>
+    @if (loading() && zones().length === 0) {
+      <p class="state-text">Loading zones...</p>
     } @else if (error()) {
-      <div class="alert alert-danger">
-        {{ error() }}
+      <div class="state-error" role="alert">
+        <span>{{ error() }}</span>
+        <button type="button" class="retry-btn" (click)="loadZones()">Retry</button>
       </div>
     } @else if (zones().length === 0) {
-      <p>No zones found.</p>
+      <p class="state-text">No zones found.</p>
     } @else {
-      <div class="table-responsive">
-        <table class="table table-hover">
-                   <thead>
+      <div class="table-box" [class.busy]="loading()" [attr.aria-busy]="loading()">
+        <table class="data-table">
+          <thead>
             <tr>
-              <th role="button" (click)="sort('name')">
-                Name {{ sortBy() === 'name' ? (sortDescending() ? '▼' : '▲') : '' }}
+              <th scope="col" [attr.aria-sort]="sortBy() === 'name' ? (sortDescending() ? 'descending' : 'ascending') : null">
+                <button type="button" class="sort-btn" [class.on]="sortBy() === 'name'" (click)="sort('name')">
+                  Zone <i aria-hidden="true" [class]="sortIcon('name')"></i>
+                </button>
               </th>
-              <th role="button" (click)="sort('type')">
-                Type {{ sortBy() === 'type' ? (sortDescending() ? '▼' : '▲') : '' }}
+              <th scope="col" [attr.aria-sort]="sortBy() === 'type' ? (sortDescending() ? 'descending' : 'ascending') : null">
+                <button type="button" class="sort-btn" [class.on]="sortBy() === 'type'" (click)="sort('type')">
+                  Type <i aria-hidden="true" [class]="sortIcon('type')"></i>
+                </button>
               </th>
-              <th>Latitude</th>
-              <th>Longitude</th>
-             <th role="button" (click)="sort('radiusmeters')">
-                 Radius (m) {{ sortBy() === 'radiusmeters' ? (sortDescending() ? '▼' : '▲') : '' }}
+              <th scope="col" class="th-text">Location</th>
+              <th scope="col" [attr.aria-sort]="sortBy() === 'radiusmeters' ? (sortDescending() ? 'descending' : 'ascending') : null">
+                <button type="button" class="sort-btn" [class.on]="sortBy() === 'radiusmeters'" (click)="sort('radiusmeters')">
+                  Radius <i aria-hidden="true" [class]="sortIcon('radiusmeters')"></i>
+                </button>
               </th>
-              <th>Customer ID</th>
-              <th>Actions</th>
+              <th scope="col" class="th-text">Customer</th>
+              <th scope="col" class="end th-text">Actions</th>
             </tr>
           </thead>
-
           <tbody>
             @for (zone of zones(); track zone.id) {
               <tr>
-                <td>{{ zone.name }}</td>
-
+                <td class="strong">{{ zone.name }}</td>
+                <td><span class="status" [class]="'status ' + typeColor(zone.type)">{{ zone.type }}</span></td>
+                <td class="coords">{{ zone.latitude | number: '1.4-4' }}, {{ zone.longitude | number: '1.4-4' }}</td>
+                <td class="nowrap">{{ zone.radiusMeters | number }} m</td>
                 <td>
-                  @switch (zone.type) {
-                    @case ('Delivery') {
-                      <span class="badge bg-success">Delivery</span>
-                    }
-                    @case ('Warehouse') {
-                      <span class="badge bg-primary">Warehouse</span>
-                    }
-                    @case ('Restricted') {
-                      <span class="badge bg-danger">Restricted</span>
-                    }
+                  @if (zone.customerId !== null) {
+                    <a class="customer-link" [routerLink]="['/admin/customers', zone.customerId]">{{ customerName(zone.customerId) }}</a>
+                  } @else {
+                    <span class="muted">—</span>
                   }
                 </td>
-
-                <td>{{ zone.latitude }}</td>
-                <td>{{ zone.longitude }}</td>
-                <td>{{ zone.radiusMeters }}</td>
-                <td>{{ zone.customerId ?? '-' }}</td>
-
-                <td>
+                <td class="end">
                   @if (zone.type === 'Delivery') {
-                    <small class="text-muted">
-                      Manage from customer page
-                    </small>
+                    <span class="managed">Managed from the customer page</span>
                   } @else {
-                    <div class="d-flex flex-wrap gap-2">
-                      <button
-                        class="btn btn-sm btn-warning"
-                        (click)="editZone(zone)"
-                        [disabled]="saving()">
-                        Edit
-                      </button>
-
-                      <button
-                        class="btn btn-sm btn-danger"
-                        (click)="deleteZone(zone)"
-                        [disabled]="saving()">
-                        Delete
-                      </button>
+                    <div class="row-actions">
+                      <button type="button" class="act" (click)="editZone(zone)" [disabled]="saving()">Edit</button>
+                      <button type="button" class="act danger" (click)="deleteZone(zone)" [disabled]="saving()">Delete</button>
                     </div>
                   }
                 </td>
@@ -227,27 +100,112 @@
         </table>
       </div>
 
-      <div class="d-flex justify-content-between align-items-center mt-3">
-        <span>Total: {{ totalCount() }}</span>
-
-        <div class="d-flex align-items-center gap-2">
-          <button
-            class="btn btn-outline-primary btn-sm"
-            (click)="previousPage()"
-            [disabled]="currentPage() <= 1 || loading() || saving()">
-            Previous
-          </button>
-
-          <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
-
-          <button
-            class="btn btn-outline-primary btn-sm"
-            (click)="nextPage()"
-            [disabled]="currentPage() >= totalPages() || loading() || saving()">
-            Next
-          </button>
-        </div>
+      <div class="panel-foot">
+        <p class="count">Showing {{ from() }}–{{ to() }} of {{ totalCount() }} zones</p>
+        @if (totalPages() > 1) {
+          <nav class="pager" aria-label="Pages">
+            <button type="button" class="page-btn" aria-label="Previous page"
+                    [disabled]="currentPage() <= 1 || loading() || saving()" (click)="previousPage()">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (p of pages(); track $index) {
+              @if (p === 0) {
+                <span class="gap" aria-hidden="true">…</span>
+              } @else {
+                <button type="button" class="page-btn" [class.on]="p === currentPage()"
+                        [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+              }
+            }
+            <button type="button" class="page-btn" aria-label="Next page"
+                    [disabled]="currentPage() >= totalPages() || loading() || saving()" (click)="nextPage()">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        }
       </div>
     }
-  </div>
+  </section>
 </div>
+
+<dialog #formDialog class="sheet-dialog wide" aria-labelledby="zone-form-title" (close)="cancelForm()" (click)="onDialogClick($event)">
+  @if (showForm()) {
+    <div class="sheet-head">
+      <span class="sheet-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+      <div class="sheet-heading">
+        <h2 id="zone-form-title" class="sheet-title">{{ editingZoneId() === null ? 'New zone' : 'Edit zone' }}</h2>
+        <p class="sheet-sub">A warehouse or a restricted area on the map.</p>
+      </div>
+      <button type="button" class="close-btn" aria-label="Close" (click)="cancelForm()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <form class="sheet-form" [formGroup]="form" (ngSubmit)="saveZone()" novalidate>
+      <div class="field">
+        <label for="zoneName">Name</label>
+        <input id="zoneName" type="text" formControlName="name" placeholder="e.g. Main warehouse" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <span class="field-error">Enter a valid zone name.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="zoneType">Type</label>
+        <select id="zoneType" formControlName="type">
+          <option value="Warehouse">Warehouse</option>
+          <option value="Restricted">Restricted</option>
+        </select>
+      </div>
+
+      <div class="field wide">
+        <span class="map-label">Zone location</span>
+        <div>
+          <app-zone-map
+            [editable]="true"
+            [latitude]="form.controls.latitude.value"
+            [longitude]="form.controls.longitude.value"
+            [radiusMeters]="form.controls.radiusMeters.value"
+            (centerPicked)="onCenterPicked($event)" />
+        </div>
+      </div>
+
+      <div class="coord-row wide">
+        <div class="field">
+          <label for="latitude">Latitude</label>
+          <input id="latitude" type="number" step="any" formControlName="latitude" readonly placeholder="Pick on the map" />
+          @if (form.controls.latitude.touched && form.controls.latitude.invalid) {
+            <span class="field-error">Pick a location on the map.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="longitude">Longitude</label>
+          <input id="longitude" type="number" step="any" formControlName="longitude" readonly placeholder="Pick on the map" />
+          @if (form.controls.longitude.touched && form.controls.longitude.invalid) {
+            <span class="field-error">Pick a location on the map.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="radiusMeters">Radius (meters)</label>
+          <input id="radiusMeters" type="number" step="any" min="1" formControlName="radiusMeters" />
+          @if (form.controls.radiusMeters.touched && form.controls.radiusMeters.invalid) {
+            <span class="field-error">Enter a valid radius.</span>
+          }
+        </div>
+      </div>
+
+      @if (formError()) {
+        <p class="form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ formError() }}</p>
+      }
+
+      <div class="sheet-actions">
+        @if (!hasChanges()) {
+          <span class="no-changes"><i class="bi bi-info-circle" aria-hidden="true"></i> No changes to save</span>
+        }
+        <button type="button" class="btn-ghost" (click)="cancelForm()">Cancel</button>
+        <button type="submit" class="btn-main" [disabled]="saving() || !hasChanges()">
+          {{ saving() ? 'Saving...' : editingZoneId() === null ? 'Create zone' : 'Save changes' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

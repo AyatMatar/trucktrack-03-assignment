@@ -1,109 +1,118 @@
-<nav class="navbar navbar-expand navbar-light navbar-bg">
-  <button type="button" class="sidebar-toggle" (click)="toggleSidebar()">
-    <i class="hamburger align-self-center"></i>
+<nav class="top-bar">
+  <button type="button" class="icon-btn" aria-label="Toggle menu" (click)="toggleSidebar()">
+    <i class="bi bi-list" aria-hidden="true"></i>
   </button>
 
-  <div class="navbar-collapse collapse">
-    <ul class="navbar-nav navbar-align">
-      <li class="nav-item dropdown">
-        <button
-          type="button"
-          class="nav-link dropdown-toggle border-0 bg-transparent"
-          (click)="toggle('notifications')"
-          [attr.aria-expanded]="openMenu === 'notifications'"
-          [attr.aria-label]="'Notifications, ' + unreadCount() + ' unread'"
-        >
-          <i class="bi bi-bell fs-4" aria-hidden="true"></i>
-          <span class="d-none d-sm-inline"> Notifications</span>
-          @if (unreadCount() > 0) {
-            <span class="badge rounded-pill bg-danger">{{ unreadCount() }}</span>
-          }
-        </button>
-        <div
-          class="dropdown-menu dropdown-menu-end notification-menu p-0"
-          data-bs-popper="static"
-          [ngClass]="{ show: openMenu === 'notifications' }"
-        >
-          <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
-            <strong>Notifications</strong>
+  <div class="bar-actions">
+    <!-- notifications -->
+    <div class="menu-wrap">
+      <button
+        type="button"
+        class="icon-btn"
+        [class.active]="openMenu() === 'notifications'"
+        (click)="toggle('notifications')"
+        [attr.aria-expanded]="openMenu() === 'notifications'"
+        [attr.aria-label]="'Notifications, ' + unreadCount() + ' unread'"
+      >
+        <i class="bi bi-bell" aria-hidden="true"></i>
+        @if (unreadCount() > 0) {
+          <span class="badge">{{ unreadCount() }}</span>
+        }
+      </button>
+
+      @if (openMenu() === 'notifications') {
+        <div class="menu notif-menu">
+          <div class="menu-head">
+            <span class="menu-title">Notifications</span>
             <button
               type="button"
-              class="btn btn-link btn-sm"
+              class="menu-filter"
               [disabled]="notificationsLoading() || markingId() !== null"
               (click)="loadNotifications(!unreadOnly())"
             >
               {{ unreadOnly() ? 'Show all' : 'Unread only' }}
             </button>
           </div>
-          @if (notificationsError()) {
-            <div class="alert alert-danger m-2" role="alert">
-              {{ notificationsError() }}
-              @if (!notifications().length) {
-                <button type="button" class="btn btn-link btn-sm" (click)="loadNotifications()">
-                  Retry
-                </button>
-              }
-            </div>
-          }
-          @if (notificationsLoading()) {
-            <p class="p-3 mb-0 text-muted">Loading notifications...</p>
-          } @else if (notifications().length) {
-            <div class="notification-list">
-              @for (notification of notifications(); track notification.id) {
-                <article class="p-3 border-bottom" [class.unread]="!notification.isRead">
-                  <strong>{{ notification.title }}</strong>
-                  <p class="mb-1">{{ notification.message }}</p>
-                  <div class="d-flex justify-content-between align-items-center">
-                    <small class="text-muted">{{ notification.createdAt | date: 'short' }}</small>
-                    @if (!notification.isRead) {
-                      <button
-                        type="button"
-                        class="btn btn-link btn-sm p-0"
-                        [disabled]="markingId() !== null"
-                        (click)="markAsRead(notification)"
-                      >
-                        {{ markingId() === notification.id ? 'Marking...' : 'Mark as read' }}
-                      </button>
-                    } @else {
-                      <small class="text-muted">Read</small>
-                    }
-                  </div>
-                </article>
-              }
-            </div>
-          } @else if (!notificationsError()) {
-            <p class="p-3 mb-0 text-muted">
-              {{ unreadOnly() ? 'No unread notifications.' : 'No notifications yet.' }}
-            </p>
-          }
-        </div>
-      </li>
 
-      <li class="nav-item dropdown">
-        <button
-          type="button"
-          class="nav-link dropdown-toggle border-0 bg-transparent"
-          (click)="toggle('user')"
-        >
-          <img
-            src="dashboard/img/avatars/avatar.jpg"
-            class="avatar img-fluid rounded me-1"
-            width="40"
-            height="40"
-            alt="User"
-          />
-          <span class="text-dark">User</span>
-        </button>
-        <div
-          class="dropdown-menu dropdown-menu-end"
-          data-bs-popper="static"
-          [ngClass]="{ show: openMenu === 'user' }"
-        >
-          <a class="dropdown-item" routerLink="/admin/profile" (click)="openMenu = ''">Profile</a>
-          <div class="dropdown-divider"></div>
-          <button type="button" class="dropdown-item" (click)="logout()">Log out</button>
+          <div class="menu-body">
+            @if (notificationsError()) {
+              <div class="menu-error" role="alert">
+                {{ notificationsError() }}
+                @if (!notifications().length) {
+                  <button type="button" class="menu-filter" (click)="loadNotifications()">Retry</button>
+                }
+              </div>
+            }
+            @if (notificationsLoading()) {
+              <p class="muted">Loading notifications...</p>
+            } @else if (notifications().length) {
+              <div class="notification-list">
+                @for (notification of notifications(); track notification.id) {
+                  <article class="notification-item" [class.unread]="!notification.isRead">
+                    <div>
+                      <p class="notification-title">{{ notification.title }}</p>
+                      <p class="notification-message">{{ notification.message }}</p>
+                    </div>
+                    <div class="notification-actions">
+                      <span class="notification-date">{{ notification.createdAt | date: 'MMM d, h:mm a' }}</span>
+                      @if (!notification.isRead) {
+                        <button
+                          type="button"
+                          class="btn-read"
+                          [disabled]="markingId() !== null"
+                          (click)="markAsRead(notification)"
+                        >
+                          {{ markingId() === notification.id ? 'Marking...' : 'Mark as read' }}
+                        </button>
+                      } @else {
+                        <span class="read-badge"><i class="bi bi-check2" aria-hidden="true"></i> Read</span>
+                      }
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else if (!notificationsError()) {
+              <p class="muted">{{ unreadOnly() ? 'No unread notifications.' : 'No notifications yet.' }}</p>
+            }
+          </div>
         </div>
-      </li>
-    </ul>
+      }
+    </div>
+
+    <!-- user menu -->
+    <div class="menu-wrap">
+      <button
+        type="button"
+        class="user-btn"
+        [class.active]="openMenu() === 'user'"
+        (click)="toggle('user')"
+        [attr.aria-expanded]="openMenu() === 'user'"
+      >
+        @if (photoUrl(); as photo) {
+          <img class="avatar" [src]="photo" alt="" (error)="photoUrl.set(null)" />
+        } @else {
+          <span class="avatar">{{ initials() }}</span>
+        }
+        <span class="user-name">{{ userName() || role() || 'User' }}</span>
+        <i class="bi bi-chevron-down user-chevron" aria-hidden="true"></i>
+      </button>
+
+      @if (openMenu() === 'user') {
+        <div class="menu user-menu">
+          <div class="menu-user">
+            <strong>{{ userName() || 'User' }}</strong>
+            <span>{{ role() }}</span>
+          </div>
+          <a class="menu-item" routerLink="/admin/profile" (click)="openMenu.set('')">
+            <i class="bi bi-person" aria-hidden="true"></i>
+            Profile
+          </a>
+          <button type="button" class="menu-item danger" (click)="logout()">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            Log out
+          </button>
+        </div>
+      }
+    </div>
   </div>
 </nav>

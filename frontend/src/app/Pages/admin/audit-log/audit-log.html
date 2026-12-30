@@ -1,198 +1,156 @@
-<div class="d-flex justify-content-between align-items-center mb-1">
-  <h1 class="h3 mb-0">Audit Log</h1>
-</div>
-<p class="text-muted mb-3">
-  Record of who did what and when. All timestamps are shown in UTC.
-</p>
+<div class="admin-page">
+  <header class="page-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-journal-text"></i></span>
+      <div>
+        <h1 class="page-title">Audit log</h1>
+        <p class="page-sub">Who did what and when. All times are in UTC.</p>
+      </div>
+    </div>
+  </header>
 
-<div class="card mb-3">
-  <div class="card-header">
-    <h5 class="card-title mb-0">Search and Filters</h5>
-  </div>
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-bar">
+      <h2 id="list-title" class="panel-title">Audit events</h2>
+      <button type="button" class="act" (click)="refresh()" [disabled]="loading()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Refresh
+      </button>
+    </div>
 
-  <div class="card-body">
-    <form [formGroup]="form" (ngSubmit)="applyFilters()">
-      <fieldset [disabled]="loading()">
-        <div class="row">
-          <div class="col-md-6 mb-3">
-            <label class="form-label" for="search">Search</label>
-            <input
-              id="search"
-              type="text"
-              class="form-control"
-              formControlName="search"
-              placeholder="Search by user, action, path, entity or details"
-            />
-          </div>
+    <form class="filter-zone" [formGroup]="form" (ngSubmit)="applyFilters()">
+      <div class="toolbar">
+        <div class="search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" formControlName="search" placeholder="Search user, action, entity or details" aria-label="Search audit events" />
+        </div>
+        <div class="tool-actions">
+          @if (hasAnyFilter()) {
+            <button type="button" class="clear-btn" (click)="resetFilters()">Clear all</button>
+          }
+          <button type="button" class="filters-btn" [class.on]="filtersOpen()" aria-controls="more-filters"
+                  [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+            Filters
+            @if (chips().length) {
+              <span class="count-badge">{{ chips().length }}</span>
+            }
+            <i aria-hidden="true" [class]="filtersOpen() ? 'bi chev bi-chevron-up' : 'bi chev bi-chevron-down'"></i>
+          </button>
+        </div>
+      </div>
 
-          <div class="col-md-6 mb-3">
-            <label class="form-label" for="userId">User</label>
-            <select
-              id="userId"
-              class="form-select"
-              formControlName="userId"
-            >
+      @if (filtersOpen()) {
+        <div id="more-filters" class="more-filters four">
+          <div class="field">
+            <label for="userId">User</label>
+            <select id="userId" formControlName="userId">
               <option [ngValue]="null">All users</option>
               @for (user of users(); track user.id) {
-                <option [ngValue]="user.id">
-                  {{ user.fullName }} ({{ user.email }})
-                </option>
+                <option [ngValue]="user.id">{{ user.fullName }}</option>
               }
             </select>
-
             @if (usersError()) {
-              <small class="text-danger">{{ usersError() }}</small>
+              <small class="field-error">{{ usersError() }}</small>
             }
           </div>
 
-          <div class="col-md-4 mb-3">
-            <label class="form-label" for="action">Action</label>
-            <input
-              id="action"
-              type="text"
-              class="form-control"
-              formControlName="action"
-              placeholder="e.g. Trips.Dispatch"
-            />
+          <div class="field">
+            <label for="action">Action</label>
+            <input id="action" type="text" formControlName="action" placeholder="e.g. Trips.Dispatch" />
           </div>
 
-          <div class="col-md-4 mb-3">
-            <label class="form-label" for="from">From date (UTC)</label>
-            <input
-              id="from"
-              type="date"
-              class="form-control"
-              formControlName="from"
-            />
+          <div class="field">
+            <label for="from">From (UTC)</label>
+            <input id="from" type="date" formControlName="from" />
           </div>
 
-          <div class="col-md-4 mb-3">
-            <label class="form-label" for="to">To date (UTC)</label>
-            <input
-              id="to"
-              type="date"
-              class="form-control"
-              formControlName="to"
-            />
+          <div class="field">
+            <label for="to">To (UTC)</label>
+            <input id="to" type="date" formControlName="to" />
           </div>
         </div>
+      }
 
-        @if (filterError()) {
-          <div class="alert alert-danger">{{ filterError() }}</div>
-        }
+      @if (filterError()) {
+        <p class="filter-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ filterError() }}</p>
+      }
 
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-primary">
-            Apply Filters
-          </button>
-
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="resetFilters()"
-          >
-            Reset Filters
-          </button>
+      @if (chips().length) {
+        <div class="chips">
+          @for (chip of chips(); track chip.key) {
+            <button type="button" class="chip" (click)="removeChip(chip.key)" [attr.aria-label]="'Remove ' + chip.label">
+              {{ chip.label }}<i class="bi bi-x" aria-hidden="true"></i>
+            </button>
+          }
         </div>
-      </fieldset>
+      }
     </form>
-  </div>
-</div>
 
-<div class="card">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="card-title mb-0">Audit Events</h5>
-    <button
-      type="button"
-      class="btn btn-outline-secondary btn-sm"
-      (click)="refresh()"
-      [disabled]="loading()"
-    >
-      Refresh
-    </button>
-  </div>
-
-  <div class="card-body">
-    @if (loading()) {
-      <p>Loading audit logs...</p>
+    @if (loading() && logs().length === 0) {
+      <p class="state-text">Loading audit events...</p>
     } @else if (error()) {
-      <div class="alert alert-danger">{{ error() }}</div>
+      <div class="state-error" role="alert">
+        <span>{{ error() }}</span>
+        <button type="button" class="retry-btn" (click)="loadLogs()">Retry</button>
+      </div>
     } @else if (logs().length === 0) {
-      <p class="text-muted mb-0">No audit log entries found.</p>
+      <p class="state-text">No audit events found.</p>
     } @else {
-      <div class="table-responsive">
-        <table class="table table-hover align-middle audit-log-table">
+      <div class="table-box" [class.busy]="loading()" [attr.aria-busy]="loading()">
+        <table class="data-table">
           <thead>
             <tr>
-              <th>Timestamp</th>
-              <th>UserName</th>
-              <th>UserRole</th>
-              <th>Action</th>
-              <th>EntityName</th>
-              <th>EntityId</th>
-              <th>Details</th>
+              <th scope="col" class="th-text">Time (UTC)</th>
+              <th scope="col" class="th-text">User</th>
+              <th scope="col" class="th-text">Role</th>
+              <th scope="col" class="th-text">Action</th>
+              <th scope="col" class="th-text">Entity</th>
+              <th scope="col" class="th-text">Entity ID</th>
+              <th scope="col" class="th-text">Details</th>
             </tr>
           </thead>
-
           <tbody>
             @for (log of logs(); track log.id) {
               <tr>
-                <td class="text-nowrap">
-                  {{ log.timestamp | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }}
+                <td class="when" data-label="Time (UTC)">
+                  {{ log.timestamp | date: 'dd MMM yyyy' : 'UTC' }}
+                  <span class="sub">{{ log.timestamp | date: 'HH:mm:ss' : 'UTC' }}</span>
                 </td>
-                <td>{{ log.userName }}</td>
-                <td>
-                  <span
-                    class="badge"
-                    [class.bg-danger]="log.userRole === 'Admin'"
-                    [class.bg-primary]="log.userRole === 'Dispatcher'"
-                    [class.bg-info]="log.userRole === 'Driver'"
-                    [class.bg-secondary]="
-                      log.userRole !== 'Admin' &&
-                      log.userRole !== 'Dispatcher' &&
-                      log.userRole !== 'Driver'
-                    "
-                  >
-                    {{ log.userRole || '-' }}
-                  </span>
-                </td>
-                <td>
-                  <code class="audit-action">{{ log.action }}</code>
-                </td>
-                <td>{{ log.entityName || '-' }}</td>
-                <td>{{ log.entityId || '-' }}</td>
-                <td>{{ log.details || '-' }}</td>
+                <td class="strong">{{ log.userName || '—' }}</td>
+                <td><span class="status" [class]="'status ' + roleColor(log.userRole)">{{ log.userRole || '—' }}</span></td>
+                <td><code class="action">{{ log.action }}</code></td>
+                <td>{{ log.entityName || '—' }}</td>
+                <td class="muted">{{ log.entityId ? '#' + log.entityId : '—' }}</td>
+                <td class="details">{{ log.details || '—' }}</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
 
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-        <span>Total entries: {{ totalCount() }}</span>
-
-        <div class="d-flex align-items-center gap-2">
-          <button
-            type="button"
-            class="btn btn-outline-primary btn-sm"
-            (click)="previousPage()"
-            [disabled]="currentPage() <= 1 || loading()"
-          >
-            Previous
-          </button>
-
-          <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
-
-          <button
-            type="button"
-            class="btn btn-outline-primary btn-sm"
-            (click)="nextPage()"
-            [disabled]="currentPage() >= totalPages() || loading()"
-          >
-            Next
-          </button>
-        </div>
+      <div class="panel-foot">
+        <p class="count">Showing {{ from() }}–{{ to() }} of {{ totalCount() }} events</p>
+        @if (totalPages() > 1) {
+          <nav class="pager" aria-label="Pages">
+            <button type="button" class="page-btn" aria-label="Previous page"
+                    [disabled]="currentPage() <= 1 || loading()" (click)="previousPage()">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (p of pages(); track $index) {
+              @if (p === 0) {
+                <span class="gap" aria-hidden="true">…</span>
+              } @else {
+                <button type="button" class="page-btn" [class.on]="p === currentPage()"
+                        [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+              }
+            }
+            <button type="button" class="page-btn" aria-label="Next page"
+                    [disabled]="currentPage() >= totalPages() || loading()" (click)="nextPage()">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        }
       </div>
     }
-  </div>
+  </section>
 </div>

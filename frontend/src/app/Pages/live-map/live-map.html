@@ -1,33 +1,146 @@
-<section class="live">
-  <div #map class="map"></div>
-
-  <aside class="alerts">
-    <span class="live-badge" [class]="'live-badge st-' + live.status()">
+<div class="admin-page live-page">
+  <header class="page-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-map"></i></span>
+      <div>
+        <h1 class="page-title">Live map</h1>
+        <p class="page-sub">Pick a truck to see its route, stops, speed and alerts.</p>
+      </div>
+    </div>
+    <span class="conn" [class]="'conn ' + live.status()" role="status">
+      <span class="dot" aria-hidden="true"></span>
       @switch (live.status()) {
-        @case ('live') {
-          Live
-        }
-        @case ('reconnecting') {
-          Reconnecting...
-        }
-        @case ('connecting') {
-          Connecting...
-        }
-        @default {
-          Offline
-        }
+        @case ('live') { Live }
+        @case ('reconnecting') { Reconnecting... }
+        @case ('connecting') { Connecting... }
+        @default { Offline }
       }
     </span>
+  </header>
 
-    <h2>Open alerts ({{ live.alerts().length }})</h2>
-    @for (a of live.alerts(); track a.id) {
-      <div class="alert-card" [class]="'alert-card ' + a.type">
-        <strong>{{ a.type }}</strong>
-        <p>{{ a.message }}</p>
-        <small>{{ a.createdAt | date: 'short' }}</small>
-      </div>
-    } @empty {
-      <p>No open alerts.</p>
-    }
-  </aside>
-</section>
+  <div class="live-grid">
+    <section class="panel map-panel" aria-label="Map of trucks and zones">
+      <div #map class="map"></div>
+      <ul class="map-legend" aria-label="Map legend">
+        <li><span class="sw truck" aria-hidden="true"></span>Truck</li>
+        <li><span class="sw truck-alert" aria-hidden="true"></span>Truck with open alert</li>
+        <li><span class="sw route" aria-hidden="true"></span>Route</li>
+        <li><span class="sw zone delivery" aria-hidden="true"></span>Delivery</li>
+        <li><span class="sw zone warehouse" aria-hidden="true"></span>Warehouse</li>
+        <li><span class="sw zone restricted" aria-hidden="true"></span>Restricted zone</li>
+      </ul>
+    </section>
+
+    <aside class="side">
+      <section class="panel side-panel trucks-panel" aria-labelledby="trucks-title">
+        <div class="side-head">
+          <h2 id="trucks-title" class="side-title">On the road</h2>
+          <span class="side-count">{{ trucks().length }}</span>
+        </div>
+
+        <ul class="side-list">
+          @for (t of trucks(); track t.tripId) {
+            @let d = details().get(t.tripId);
+            @let open = selectedTripId() === t.tripId;
+            <li class="truck-row" [class.open]="open">
+              <button type="button" class="row-head" [attr.aria-expanded]="open" (click)="select(t)">
+                <span class="row-dot" [class.alert]="alertTrips().has(t.tripId)" aria-hidden="true"></span>
+                <span class="row-text">
+                  <strong>{{ t.driverName || 'No driver' }}</strong>
+                  <span class="sub">{{ t.truckPlate || '—' }}, {{ t.tripReference || d?.reference || '—' }}</span>
+                </span>
+                <span class="row-speed">{{ t.speedKmh ?? 0 | number: '1.0-0' }} km/h</span>
+              </button>
+
+              @if (open) {
+                <div class="row-body">
+                  @if (!d) {
+                    <p class="muted-text">Loading the trip...</p>
+                  } @else {
+                    <h3 class="body-title">Stops</h3>
+                    <ol class="stops">
+                      @for (s of sortedStops(d); track s.zoneId) {
+                        <li [class.done]="s.arrivedAt">
+                          <span class="stop-dot" aria-hidden="true">
+                            @if (s.arrivedAt) { <i class="bi bi-check"></i> }
+                          </span>
+                          <span class="stop-text">
+                            <strong>{{ s.zoneName }}</strong>
+                            <span class="sub">
+                              {{ s.zoneType }} · {{ s.arrivedAt ? 'Arrived ' + (s.arrivedAt | date: 'dd MMM, HH:mm') : 'Not reached yet' }}
+                            </span>
+                          </span>
+                        </li>
+                      }
+                    </ol>
+
+                    <h3 class="body-title">
+                      Speed
+                      <span class="sub-inline">{{ speedChart()?.count ?? 0 }} latest positions</span>
+                    </h3>
+                    @if (speedChart(); as c) {
+                      <svg class="speed" viewBox="0 0 300 96" role="img"
+                           [attr.aria-label]="'Speed over the latest positions, top speed ' + c.max + ' km/h'">
+                        <line x1="0" x2="300" [attr.y1]="c.limitY" [attr.y2]="c.limitY" class="limit" />
+                        <text x="298" [attr.y]="c.limitY - 4" text-anchor="end" class="limit-text">90 km/h</text>
+                        <path [attr.d]="c.area" class="speed-area" />
+                        <path [attr.d]="c.line" class="speed-line" />
+                        @for (p of c.overs; track $index) {
+                          <circle [attr.cx]="p.x" [attr.cy]="p.y" r="3.5" class="over" />
+                        }
+                      </svg>
+                      <div class="speed-axis"><span>{{ c.start | date: 'HH:mm' }}</span><span>{{ c.end | date: 'HH:mm' }}</span></div>
+                    } @else {
+                      <p class="muted-text">No positions recorded yet.</p>
+                    }
+
+                    <div class="row-foot">
+                      <span class="sub">Updated {{ t.lastUpdatedAt ? (t.lastUpdatedAt | date: 'HH:mm:ss') : '—' }}</span>
+                      <a class="act" [routerLink]="['/admin/trips', t.tripId]">Trip page</a>
+                    </div>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="side-empty">No trucks in transit right now.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="panel side-panel alerts-panel" aria-labelledby="alerts-title">
+        <div class="side-head">
+          <h2 id="alerts-title" class="side-title">Open alerts</h2>
+          <span class="side-count">{{ live.alerts().length }}</span>
+        </div>
+        <ul class="side-list">
+          @for (a of live.alerts(); track a.id) {
+            @let isRestricted = a.type === 'RestrictedZone';
+            <li>
+              <button type="button" class="alert-row"
+                      [class.focused]="focusedAlertId() === a.id"
+                      [class.mine]="selectedTripId() === a.tripId"
+                      [attr.aria-label]="'Show on map: ' + (isRestricted ? 'Restricted zone' : 'Speeding') + ', ' + a.truckPlate"
+                      (click)="focusAlert(a)">
+                <span class="a-icon" [class.red]="isRestricted" aria-hidden="true">
+                  <i class="bi" [class.bi-speedometer2]="!isRestricted" [class.bi-sign-stop]="isRestricted"></i>
+                </span>
+                <span class="row-text">
+                  <strong>{{ a.truckPlate }}</strong>
+                  <span class="sub" [title]="a.createdAt | date: 'MMM d, y, HH:mm'">{{ ago(a.createdAt) }}</span>
+                </span>
+                <span class="type" [class.red]="isRestricted">{{ isRestricted ? 'Restricted zone' : 'Speeding' }}</span>
+                <i class="bi bi-geo-alt-fill locate" aria-hidden="true"></i>
+              </button>
+            </li>
+          } @empty {
+            <li class="side-empty">No open alerts.</li>
+          }
+        </ul>
+        @if (live.alerts().length) {
+          <a class="view-all" routerLink="/admin/alerts">View all {{ live.alerts().length }} alerts</a>
+        }
+      </section>
+    </aside>
+  </div>
+</div>

@@ -1,0 +1,12 @@
+.coords { color: #4a5568; font-size: 0.82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.customer-link { color: #2166f3; font-weight: 600; text-decoration: none; }
+.customer-link:hover { text-decoration: underline; }
+.managed { color: #8a96ab; font-size: 0.78rem; }
+.no-changes { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: auto; color: #5b6b85; font-size: 0.85rem; }
+.btn-main:disabled { cursor: not-allowed; }
+.map-label { font-size: 0.875rem; font-weight: 600; }
+.coord-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 575.98px) {
+  .coord-row { grid-template-columns: 1fr; }
+}

@@ -1,206 +1,159 @@
-﻿<h1 class="h3 mb-3">Customers</h1>
-<button
-  type="button"
-  class="btn btn-primary mb-3"
-  (click)="showForm() ? cancelForm() : openCreateForm()"
-  [disabled]="saving()"
->
-  {{ showForm() ? 'Cancel' : 'Add Customer' }}
-</button>
+<div class="admin-page">
+  <header class="page-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+      <h1 class="page-title">Customers</h1>
+    </div>
+    <button type="button" class="new-btn" (click)="openCreateForm()" [disabled]="saving()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>New customer
+    </button>
+  </header>
 
-@if (showForm()) {
-  <div class="card">
-    <div class="card-header">
-     <h5 class="card-title mb-0">
-  {{ editingCustomerId() === null ? 'Add Customer' : 'Edit Customer' }}
-</h5>
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-bar">
+      <h2 id="list-title" class="panel-title">All customers</h2>
+      <div class="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" placeholder="Search name, email or phone" aria-label="Search customers"
+               [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+      </div>
     </div>
 
-    <div class="card-body">
-    <form [formGroup]="form" (ngSubmit)="saveCustomer()">
-
-        <div class="mb-3">
-          <label class="form-label">Name</label>
-          <input type="text" class="form-control" formControlName="name" />
-
-          @if (form.controls.name.touched && form.controls.name.invalid) {
-            <small class="text-danger">
-              Name is required (maximum 150 characters).
-            </small>
-          }
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label">Email</label>
-          <input type="email" class="form-control" formControlName="email" />
-
-          @if (form.controls.email.touched && form.controls.email.invalid) {
-            <small class="text-danger">
-              Enter a valid email (maximum 150 characters).
-            </small>
-          }
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label">Phone</label>
-          <input type="tel" class="form-control" formControlName="phone" />
-
-          @if (form.controls.phone.touched && form.controls.phone.invalid) {
-            <small class="text-danger">
-              Phone is required (maximum 25 characters).
-            </small>
-          }
-        </div>
-
-        <div class="form-check mb-3">
-          <input
-            type="checkbox"
-            class="form-check-input"
-            formControlName="isActive"
-            id="isActive"
-          />
-          <label class="form-check-label" for="isActive">Active</label>
-        </div>
-
-
-        <button
-          type="submit"
-          class="btn btn-success"
-          [disabled]="saving()"
-        >
-          {{ saving() ? 'Saving...' : 'Save Customer' }}
-        </button>
-
-      </form>
-    </div>
-  </div>
-}
-
-<div class="card">
-  <div class="card-header">
-    <h5 class="card-title mb-0">Customers List</h5>
-  </div>
-
-  <div class="card-body">
-  <input
-      class="form-control mb-3"
-      placeholder="Search by name, email or phone..."
-      [ngModel]="search()"
-      (ngModelChange)="onSearch($event)"
-    /> 
-    @if (loading()) {
-      <p>Loading customers...</p>
+    @if (loading() && customers().length === 0) {
+      <p class="state-text">Loading customers...</p>
     } @else if (error()) {
-      <div class="alert alert-danger">
-        {{ error() }}
+      <div class="state-error" role="alert">
+        <span>{{ error() }}</span>
+        <button type="button" class="retry-btn" (click)="loadCustomers()">Retry</button>
       </div>
     } @else if (customers().length === 0) {
-      <p>No customers found.</p>
+      <p class="state-text">No customers found.</p>
     } @else {
-      <div class="table-responsive">
-        <table class="table table-hover">
-                          <thead>
+      <div class="table-box" [class.busy]="loading()" [attr.aria-busy]="loading()">
+        <table class="data-table">
+          <thead>
             <tr>
-              <th role="button" (click)="sort('name')">
-                Name {{ sortBy() === 'name' ? (sortDescending() ? '▼' : '▲') : '' }}
-              </th>
-              <th role="button" (click)="sort('email')">
-                Email {{ sortBy() === 'email' ? (sortDescending() ? '▼' : '▲') : '' }}
-              </th>
-              <th role="button" (click)="sort('phone')">
-                Phone {{ sortBy() === 'phone' ? (sortDescending() ? '▼' : '▲') : '' }}
-              </th>
-              <th role="button" (click)="sort('isactive')">
-                Status {{ sortBy() === 'isactive' ? (sortDescending() ? '▼' : '▲') : '' }}
-              </th>
-              <th>Actions</th>
+              @for (col of columns; track col.key) {
+                <th scope="col" [attr.aria-sort]="sortBy() === col.key ? (sortDescending() ? 'descending' : 'ascending') : null">
+                  <button type="button" class="sort-btn" [class.on]="sortBy() === col.key" (click)="sort(col.key)">
+                    {{ col.label }}
+                    <i aria-hidden="true" [class]="sortBy() === col.key ? (sortDescending() ? 'bi bi-arrow-down' : 'bi bi-arrow-up') : 'bi bi-arrow-down-up'"></i>
+                  </button>
+                </th>
+              }
+              <th scope="col" class="end th-text">Actions</th>
             </tr>
           </thead>
           <tbody>
             @for (customer of customers(); track customer.id) {
               <tr>
-                <td>{{ customer.name }}</td>
-                <td>{{ customer.email }}</td>
-                <td>{{ customer.phone }}</td>
                 <td>
-                  @if (customer.isActive) {
-                    <span class="badge bg-success">Active</span>
-                  } @else {
-                    <span class="badge bg-secondary">Inactive</span>
-                  }
+                  <div class="who">
+                    <span class="initials" aria-hidden="true">{{ initials(customer.name) }}</span>
+                    <a class="name" [routerLink]="['/admin/customers', customer.id]">{{ customer.name }}</a>
+                  </div>
                 </td>
+                <td class="email">{{ customer.email }}</td>
+                <td class="phone">{{ customer.phone }}</td>
                 <td>
-  <div class="d-flex flex-wrap gap-2">
-    <a
-      class="btn btn-sm btn-info"
-      [routerLink]="['/admin/customers', customer.id]">
-      Details
-    </a>
-
-    <button
-      type="button"
-      class="btn btn-sm btn-primary"
-      (click)="editCustomer(customer)"
-      [disabled]="saving()"
-    >
-      Edit
-    </button>
-
-    @if (customer.isActive) {
-      <button
-        type="button"
-        class="btn btn-sm btn-warning"
-        (click)="deactivateCustomer(customer)"
-        [disabled]="saving()"
-      >
-        Deactivate
-      </button>
-    }
-
-    <button
-      type="button"
-      class="btn btn-sm btn-danger"
-      (click)="deleteCustomer(customer)"
-      [disabled]="saving()"
-    >
-      Delete
-    </button>
-  </div>
-</td>
+                  <span class="status" [class.green]="customer.isActive">{{ customer.isActive ? 'Active' : 'Inactive' }}</span>
+                </td>
+                <td class="end">
+                  <div class="row-actions">
+                    <a class="act" [routerLink]="['/admin/customers', customer.id]">Details</a>
+                    <button type="button" class="act" (click)="editCustomer(customer)" [disabled]="saving()">Edit</button>
+                    @if (customer.isActive) {
+                      <button type="button" class="act warn" (click)="deactivateCustomer(customer)" [disabled]="saving()">Deactivate</button>
+                    }
+                    <button type="button" class="act danger" (click)="deleteCustomer(customer)" [disabled]="saving()">Delete</button>
+                  </div>
+                </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <div class="d-flex justify-content-between align-items-center mt-3">
-  <span>
-    Total customers: {{ totalCount() }}
-  </span>
 
-  <div class="d-flex align-items-center gap-2">
-    <button
-      type="button"
-      class="btn btn-outline-primary btn-sm"
-      (click)="previousPage()"
-      [disabled]="currentPage() <= 1 || loading() || saving()"
-    >
-      Previous
-    </button>
-
-    <span>
-      Page {{ currentPage() }} of {{ totalPages() }}
-    </span>
-
-    <button
-      type="button"
-      class="btn btn-outline-primary btn-sm"
-      (click)="nextPage()"
-      [disabled]="currentPage() >= totalPages() || loading() || saving()"
-    >
-      Next
-    </button>
-  </div>
-</div>
+      <div class="panel-foot">
+        <p class="count">Showing {{ from() }}–{{ to() }} of {{ totalCount() }} customers</p>
+        @if (totalPages() > 1) {
+          <nav class="pager" aria-label="Pages">
+            <button type="button" class="page-btn" aria-label="Previous page"
+                    [disabled]="currentPage() <= 1 || loading() || saving()" (click)="previousPage()">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (p of pages(); track $index) {
+              @if (p === 0) {
+                <span class="gap" aria-hidden="true">…</span>
+              } @else {
+                <button type="button" class="page-btn" [class.on]="p === currentPage()"
+                        [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+              }
+            }
+            <button type="button" class="page-btn" aria-label="Next page"
+                    [disabled]="currentPage() >= totalPages() || loading() || saving()" (click)="nextPage()">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        }
+      </div>
     }
-  </div>
+  </section>
 </div>
+
+<dialog #formDialog class="sheet-dialog" aria-labelledby="customer-form-title" (close)="cancelForm()" (click)="onDialogClick($event)">
+  @if (showForm()) {
+    <div class="sheet-head">
+      <span class="sheet-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+      <div class="sheet-heading">
+        <h2 id="customer-form-title" class="sheet-title">{{ editingCustomerId() === null ? 'New customer' : 'Edit customer' }}</h2>
+        <p class="sheet-sub">Delivery locations are added from the customer's page.</p>
+      </div>
+      <button type="button" class="close-btn" aria-label="Close" (click)="cancelForm()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <form class="sheet-form" [formGroup]="form" (ngSubmit)="saveCustomer()" novalidate>
+      <div class="field wide">
+        <label for="customerName">Name</label>
+        <input id="customerName" type="text" formControlName="name" placeholder="e.g. Amman Fresh Foods" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <span class="field-error">Name is required (maximum 150 characters).</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="customerEmail">Email</label>
+        <input id="customerEmail" type="email" formControlName="email" placeholder="name@company.com" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="field-error">Enter a valid email (maximum 150 characters).</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="customerPhone">Phone</label>
+        <input id="customerPhone" type="tel" formControlName="phone" />
+        @if (form.controls.phone.touched && form.controls.phone.invalid) {
+          <span class="field-error">Phone is required (maximum 25 characters).</span>
+        }
+      </div>
+
+      <label class="check wide" for="isActive">
+        <input type="checkbox" id="isActive" formControlName="isActive" />
+        Active customer
+      </label>
+
+      @if (formError()) {
+        <p class="form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ formError() }}</p>
+      }
+
+      <div class="sheet-actions">
+        <button type="button" class="btn-ghost" (click)="cancelForm()">Cancel</button>
+        <button type="submit" class="btn-main" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : editingCustomerId() === null ? 'Create customer' : 'Save changes' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

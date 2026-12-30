@@ -1,3 +1,104 @@
+/* navy sidebar: same colors and blue accents as the driver navbar */
+
+.sidebar,
+.sidebar-content {
+  background: #0b1730;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.sidebar {
+  border-right: 1px solid rgba(170, 184, 208, 0.1);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.35rem 1.5rem 1rem;
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.sidebar-brand i {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.sidebar-brand:hover {
+  color: #fff;
+}
+
+.sidebar-nav {
+  padding: 0 0.85rem 1.5rem;
+}
+
+.sidebar-header {
+  padding: 1.1rem 0.65rem 0.45rem;
+  color: #6f83a8;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sidebar-item + .sidebar-item {
+  margin-top: 0.15rem;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: rgba(219, 230, 255, 0.72);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.sidebar-link i {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 0.55rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: #8fb6ff;
+  font-size: 0.95rem;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+/* the open page: blue tint, white text and a blue icon tile */
+.sidebar-item.active > .sidebar-link,
+.sidebar-item.active .sidebar-link:hover {
+  border-color: rgba(77, 141, 255, 0.45);
+  background: rgba(33, 102, 243, 0.18);
+  color: #fff;
+}
+
+.sidebar-item.active > .sidebar-link i {
+  background: #2166f3;
+  color: #fff;
+}
+
+.sidebar-link:focus-visible {
+  outline: 2px solid #4d8dff;
+  outline-offset: 2px;
+}
+
 /* desktop: the whole sidebar stays in view while the page scrolls */
 @media (min-width: 992px) {
   :host {

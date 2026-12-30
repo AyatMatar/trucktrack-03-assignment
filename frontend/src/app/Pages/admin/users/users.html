@@ -1,46 +1,74 @@
-<h1 class="h3 mb-3">Users</h1>
-
-<div class="card">
-  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <h5 class="card-title mb-0">Users List</h5>
-    <div class="users-search">
-      <i class="bi bi-search" aria-hidden="true"></i>
-      <input type="search" class="form-control" placeholder="Search..."
-             [formControl]="search" aria-label="Search users by name, email or phone" />
+<div class="admin-page">
+  <header class="page-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+      <h1 class="page-title">Users</h1>
     </div>
-  </div>
+    <button type="button" class="new-btn" (click)="openNewUser()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>New user
+    </button>
+  </header>
 
-  <div class="card-body">
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-bar">
+      <h2 id="list-title" class="panel-title">All users</h2>
+      <div class="bar-tools">
+        <div class="filter-group" role="group" aria-label="Filter by role">
+          @for (f of filters; track f) {
+            <button type="button" class="filter-btn" [class.on]="roleFilter() === f"
+                    [attr.aria-pressed]="roleFilter() === f" (click)="setFilter(f)">
+              {{ f }}
+            </button>
+          }
+        </div>
+        <label class="search">
+          <span class="visually-hidden">Search users by name, email or phone</span>
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" placeholder="Search name, email or phone" [formControl]="search" />
+        </label>
+      </div>
+    </div>
 
     @if (loading()) {
-      <p>Loading users...</p>
+      <p class="state-text">Loading users...</p>
     } @else if (error()) {
-      <div class="alert alert-danger">{{ error() }}</div>
-    } @else if (users().length === 0) {
-      <p>No users found.</p>
+      <div class="state-error" role="alert">
+        <span>{{ error() }}</span>
+        <button type="button" class="retry-btn" (click)="loadUsers()">Retry</button>
+      </div>
+    } @else if (rows().length === 0) {
+      <p class="state-text">No users found.</p>
     } @else {
-      <div class="table-responsive">
-        <table class="table table-hover align-middle">
+      <div class="table-box">
+        <table class="data-table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <th scope="col" class="th-text">User</th>
+              <th scope="col" class="th-text">Phone</th>
+              <th scope="col" class="th-text">Role</th>
+              <th scope="col" class="th-text">Status</th>
+              <th scope="col" class="end th-text">Actions</th>
             </tr>
           </thead>
           <tbody>
-            @for (user of users(); track user.id) {
+            @for (user of rows(); track user.id) {
               <tr>
-                <td>{{ user.fullName }}</td>
-                <td>{{ user.email }}</td>
-                <td>{{ user.phoneNumber }}</td>
                 <td>
-                  <select #roleSelect class="form-select form-select-sm role-select"
+                  <div class="who">
+                    <span class="avatar" aria-hidden="true">
+                      {{ initials(user.fullName) }}
+                    </span>
+                    <div class="who-text">
+                      <strong>{{ user.fullName }}</strong>
+                      <span>{{ user.email }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="phone">{{ user.phoneNumber }}</td>
+                <td>
+                  <select #roleSelect class="role-select"
                           [attr.aria-label]="'Role of ' + user.fullName"
-                          [disabled]="saving()"
+                          [disabled]="saving() || user.id === myId"
                           (change)="changeRole(user, roleSelect)">
                     @for (role of roles; track role) {
                       <option [value]="role" [selected]="role === user.role">{{ role }}</option>
@@ -48,26 +76,52 @@
                   </select>
                 </td>
                 <td>
-                  @if (user.isActive) {
-                    <span class="badge bg-success">Active</span>
-                  } @else {
-                    <span class="badge bg-secondary">Inactive</span>
-                  }
+                  <span class="status" [class.green]="user.isActive">
+                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                  </span>
                 </td>
-                <td>
-                  <button type="button" class="btn btn-sm"
-                          [class.btn-warning]="user.isActive" [class.btn-success]="!user.isActive"
-                          [disabled]="saving()"
-                          (click)="toggleStatus(user)">
-                    {{ user.isActive ? 'Deactivate' : 'Activate' }}
-                  </button>
+                <td class="end">
+                  @if (user.id === myId) {
+                    <span class="you-tag">You</span>
+                  } @else {
+                    <button type="button" class="act" [class.warn]="user.isActive" [class.ok]="!user.isActive"
+                            [disabled]="saving()" (click)="toggleStatus(user)">
+                      {{ user.isActive ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  }
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <span>Total users: {{ users().length }}</span>
+
+      <div class="panel-foot">
+        <p class="count">Showing {{ from() }}–{{ to() }} of {{ filtered().length }} users</p>
+        @if (pageCount() > 1) {
+          <nav class="pager" aria-label="Pages">
+            <button type="button" class="page-btn" aria-label="Previous page"
+                    [disabled]="currentPage() === 1" (click)="goTo(currentPage() - 1)">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            @for (p of pages(); track p) {
+              <button type="button" class="page-btn" [class.on]="p === currentPage()"
+                      [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goTo(p)">
+                {{ p }}
+              </button>
+            }
+            <button type="button" class="page-btn" aria-label="Next page"
+                    [disabled]="currentPage() === pageCount()" (click)="goTo(currentPage() + 1)">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </nav>
+        }
+      </div>
     }
-  </div>
+  </section>
 </div>
+
+<!-- new user popup: the browser keeps focus inside it and closes it on Escape -->
+<dialog #newUserDialog class="sheet-dialog" aria-labelledby="new-user-title" (click)="onDialogClick($event)">
+  <app-create-account (created)="onUserCreated()" (cancelled)="closeNewUser()" />
+</dialog>

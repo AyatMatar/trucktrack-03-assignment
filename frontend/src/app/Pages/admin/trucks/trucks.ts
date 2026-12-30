@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   OnInit,
+  computed,
   inject,
   signal,
   viewChild,
@@ -20,6 +21,8 @@ import {
 } from '../../../core/models/truck.models';
 import { TruckService } from '../../../core/services/truck.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
+import { pageList } from '../../../shared/paging';
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
@@ -27,15 +30,21 @@ const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 @Component({
   imports: [ReactiveFormsModule,FormsModule],
   selector: 'app-trucks',
-  styleUrl: './trucks.css',
+  styleUrls: [
+    '../../../shared/styles/admin-page.css',
+    '../../../shared/styles/admin-dialog.css',
+    './trucks.css',
+  ],
   templateUrl: './trucks.html',
 })
 export class Trucks implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly confirmService = inject(ConfirmService);
   private readonly truckService = inject(TruckService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
+  private readonly formDialog = viewChild<ElementRef<HTMLDialogElement>>('formDialog');
 
   readonly showForm = signal(false);
   readonly editingTruckId = signal<number | null>(null);
@@ -50,11 +59,33 @@ export class Trucks implements OnInit {
   readonly saving = signal(false);
   readonly error = signal('');
   readonly imageError = signal('');
-    readonly search = signal('');
+  readonly formError = signal('');
+  readonly brokenPhotos = signal(new Set<number>());
+  readonly search = signal('');
   readonly statusFilter = signal('');
   readonly sortBy = signal('plateNumber');
   readonly sortDescending = signal(false);
   private readonly search$ = new Subject<void>();
+
+  readonly statusTabs: { value: '' | TruckStatus; label: string }[] = [
+    { value: '', label: 'All' },
+    { value: 'Available', label: 'Available' },
+    { value: 'OnTrip', label: 'On trip' },
+    { value: 'Maintenance', label: 'Maintenance' },
+  ];
+
+  readonly columns = [
+    { key: 'plateNumber', label: 'Truck' },
+    { key: 'model', label: 'Model' },
+    { key: 'capacitytons', label: 'Capacity' },
+    { key: 'status', label: 'Status' },
+  ];
+
+  readonly pages = computed(() => pageList(this.currentPage(), this.totalPages()));
+  readonly from = computed(() =>
+    this.totalCount() === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1,
+  );
+  readonly to = computed(() => Math.min(this.currentPage() * this.pageSize(), this.totalCount()));
 
   readonly form = this.fb.nonNullable.group({
     plateNumber: ['', [Validators.required, Validators.maxLength(20), Validators.pattern(/\S/)]],
@@ -103,7 +134,9 @@ export class Trucks implements OnInit {
       capacityTons: 0,
       status: 'Available',
     });
+    this.formError.set('');
     this.showForm.set(true);
+    this.formDialog()?.nativeElement.showModal();
   }
 
   cancelForm(): void {
@@ -112,10 +145,18 @@ export class Trucks implements OnInit {
     this.editingPhotoUrl.set('');
     this.selectedImage.set(null);
     this.imageError.set('');
+    this.formError.set('');
     this.form.reset();
     if (this.imageInput()) {
       this.imageInput()!.nativeElement.value = '';
     }
+    const dialog = this.formDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+  }
+
+  // A click on the dark backdrop closes the popup.
+  onDialogClick(event: MouseEvent): void {
+    if (event.target === this.formDialog()?.nativeElement) this.cancelForm();
   }
 
   editTruck(truck: TruckResponse): void {
@@ -129,7 +170,9 @@ export class Trucks implements OnInit {
       capacityTons: truck.capacityTons,
       status: truck.status,
     });
+    this.formError.set('');
     this.showForm.set(true);
+    this.formDialog()?.nativeElement.showModal();
   }
 
   onImageSelected(event: Event): void {
@@ -193,7 +236,8 @@ export class Trucks implements OnInit {
         this.loadTrucks();
       },
       error: (error: HttpErrorResponse) => {
-        this.toast.error(
+        // Shown inside the popup, a toast would sit behind it.
+        this.formError.set(
           error.status === 409
             ? 'A truck with this plate number already exists.'
             : error.status === 400
@@ -204,8 +248,9 @@ export class Trucks implements OnInit {
     });
   }
 
-  deleteTruck(truck: TruckResponse): void {
-    if (this.saving() || !confirm(`Delete truck ${truck.plateNumber}?`)) return;
+  async deleteTruck(truck: TruckResponse): Promise<void> {
+    if (this.saving()) return;
+    if (!(await this.confirmService.ask({ title: 'Delete truck', message: `Delete truck ${truck.plateNumber}? This cannot be undone.`, confirmText: 'Delete' }))) return;
 
     this.saving.set(true);
     this.truckService
@@ -235,6 +280,25 @@ export class Trucks implements OnInit {
       this.currentPage.update((page) => page - 1);
       this.loadTrucks();
     }
+  }
+
+  goTo(page: number): void {
+    if (page !== this.currentPage() && !this.loading() && !this.saving()) {
+      this.currentPage.set(page);
+      this.loadTrucks();
+    }
+  }
+
+  statusLabel(status: TruckStatus): string {
+    return status === 'OnTrip' ? 'On trip' : status;
+  }
+
+  statusColor(status: TruckStatus): string {
+    return status === 'Available' ? 'green' : status === 'OnTrip' ? 'blue' : 'orange';
+  }
+
+  markBroken(id: number): void {
+    this.brokenPhotos.update((set) => new Set(set).add(id));
   }
 
   nextPage(): void {

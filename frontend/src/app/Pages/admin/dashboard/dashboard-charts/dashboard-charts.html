@@ -1,65 +1,129 @@
-@if (loading()) {
-  <p class="text-muted">Loading charts...</p>
-} @else if (error()) {
-  <div class="alert alert-danger d-flex justify-content-between align-items-center">
-    <span>{{ error() }}</span>
-    <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
-  </div>
-} @else if (kpis()) {
-  <div class="row g-3">
-    <div class="col-xl-6">
-      <div class="card chart-card h-100">
-        <div class="card-body">
-          <div class="chart-header">
-            <h2 class="chart-title">Trips completed per day</h2>
-            <span class="chart-period">Last 14 days</span>
-          </div>
+<div class="chart-grid">
+  <section class="panel" aria-labelledby="ontime-title">
+    <h2 id="ontime-title" class="panel-title">On-time rate</h2>
+    <p class="panel-sub">Last 30 days</p>
 
-          @if (hasTripPoints()) {
-            <div class="chart-wrap">
-              <canvas
-                baseChart
-                class="chart-canvas"
-                [type]="lineChartType"
-                [data]="lineChartData()"
-                [options]="lineChartOptions"
-                role="img"
-                aria-label="Line chart of trips completed per day over the last 14 days"
-              ></canvas>
-            </div>
-          } @else {
-            <p class="chart-empty">No trip data available.</p>
-          }
-        </div>
+    <div class="donut chart-box">
+      <svg viewBox="0 0 300 300" role="img" [attr.aria-label]="'On-time rate ' + donut().rate + ' percent'">
+        @for (tick of donut().ticks; track $index) {
+          <line [attr.x1]="tick.x1" [attr.y1]="tick.y1" [attr.x2]="tick.x2" [attr.y2]="tick.y2" class="tick" />
+        }
+        @if (donut().rate > 0) {
+          <circle cx="150" cy="150" [attr.r]="donut().radius" class="arc" tabindex="0"
+                  [attr.stroke-dasharray]="donut().dash" transform="rotate(-90 150 150)"
+                  [attr.aria-label]="'On time: ' + donut().rate + ' percent'"
+                  (mousemove)="showTip($event, 'donut', 'On time', donut().rate + '% of delivered trips')"
+                  (focus)="showTip($event, 'donut', 'On time', donut().rate + '% of delivered trips')"
+                  (mouseleave)="hideTip()" (blur)="hideTip()" />
+        }
+        @if (donut().late > 0) {
+          <circle cx="150" cy="150" [attr.r]="donut().radius" class="arc-rest" tabindex="0"
+                  [attr.stroke-dasharray]="donut().restDash" [attr.stroke-dashoffset]="donut().restOffset"
+                  transform="rotate(-90 150 150)"
+                  [attr.aria-label]="'Late: ' + donut().late + ' percent'"
+                  (mousemove)="showTip($event, 'donut', 'Late', donut().late + '% of delivered trips')"
+                  (focus)="showTip($event, 'donut', 'Late', donut().late + '% of delivered trips')"
+                  (mouseleave)="hideTip()" (blur)="hideTip()" />
+        }
+      </svg>
+      <div class="donut-center">
+        <strong>{{ donut().rate }}%</strong>
+        <span>on time</span>
       </div>
-    </div>
-
-    <div class="col-xl-6">
-      <div class="card chart-card h-100">
-        <div class="card-body">
-          <div class="chart-header">
-            <h2 class="chart-title">Alerts by type</h2>
-            <span class="chart-period">Last 30 days</span>
+      @if (tip(); as t) {
+        @if (t.chart === 'donut') {
+          <div class="tip" role="status" [style.left.px]="t.x" [style.top.px]="t.y">
+            <strong>{{ t.title }}</strong>{{ t.text }}
           </div>
-
-          @if (hasAlertPoints()) {
-            <div class="chart-wrap">
-              <canvas
-                baseChart
-                class="chart-canvas"
-                [type]="barChartType"
-                [data]="barChartData()"
-                [options]="barChartOptions"
-                [plugins]="barChartPlugins"
-                role="img"
-                aria-label="Bar chart of alerts by type over the last 30 days"
-              ></canvas>
-            </div>
-          } @else {
-            <p class="chart-empty">No alert data available.</p>
-          }
-        </div>
-      </div>
+        }
+      }
     </div>
-  </div>
-}
+    <ul class="legend">
+      <li><span class="swatch" aria-hidden="true"></span>On time {{ donut().rate }}%</li>
+      <li><span class="swatch late" aria-hidden="true"></span>Late {{ donut().late }}%</li>
+    </ul>
+  </section>
+
+  <section class="panel trips" aria-labelledby="trips-title">
+    <h2 id="trips-title" class="panel-title">Trips completed per day</h2>
+    <p class="panel-sub">Last 14 days · {{ tripsTotal() }} {{ tripsTotal() === 1 ? 'trip' : 'trips' }} completed</p>
+
+    @if (chart().points.length) {
+      <div class="chart-box">
+        <svg #lineChart class="line-chart" [attr.viewBox]="'0 0 ' + chart().width + ' 250'" role="img"
+             aria-labelledby="trips-title trips-desc">
+          <desc id="trips-desc">
+            @for (p of chart().points; track $index) {
+              {{ p.label }}: {{ p.tip }}.
+            }
+          </desc>
+          <defs>
+            <linearGradient id="trips-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2166f3" stop-opacity="0.28" />
+              <stop offset="1" stop-color="#2166f3" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          @for (g of chart().grid; track g.value) {
+            <line [attr.x1]="chart().left" [attr.x2]="chart().right" [attr.y1]="g.y" [attr.y2]="g.y" class="grid-line" />
+            <text x="40" [attr.y]="g.y + 4" class="axis-text" text-anchor="end">{{ g.value }}</text>
+          }
+          <path [attr.d]="chart().area" fill="url(#trips-fill)" />
+          <path #linePath [attr.d]="chart().line" class="line" />
+          @for (p of chart().points; track $index) {
+            <circle [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="hoveredDay() === $index ? 7 : 4.5" class="dot" />
+            @if (p.showLabel) {
+              <text [attr.x]="p.x" y="240" class="axis-text" text-anchor="middle">{{ p.label }}</text>
+            }
+            <rect class="hit" tabindex="0"
+                  [attr.x]="p.x - chart().step / 2" [attr.y]="chart().top" [attr.width]="chart().step"
+                  [attr.height]="chart().bottom - chart().top + 8"
+                  [attr.aria-label]="p.label + ': ' + p.tip"
+                  (mousemove)="showTip($event, 'days', p.label, p.tip, $index)"
+                  (focus)="showTip($event, 'days', p.label, p.tip, $index)"
+                  (mouseleave)="hideTip()" (blur)="hideTip()" />
+          }
+        </svg>
+        <!-- the truck drives along the line to today (animated by the component) -->
+        <div #truck class="truck" aria-hidden="true">
+          <svg viewBox="0 0 34 30" width="34" height="30">
+            <rect x="0" y="4" width="22" height="16" rx="3" class="truck-body" />
+            <path d="M22 9h7l5 6v5H22z" class="truck-cab" />
+            <circle cx="7" cy="22" r="3.2" class="truck-wheel" />
+            <circle cx="28" cy="22" r="3.2" class="truck-wheel" />
+          </svg>
+        </div>
+        @if (tip(); as t) {
+          @if (t.chart === 'days') {
+            <div class="tip" role="status" [style.left.px]="t.x" [style.top.px]="t.y">
+              <strong>{{ t.title }}</strong>{{ t.text }}
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <p class="chart-empty">No trip data available.</p>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="alerts-title">
+    <h2 id="alerts-title" class="panel-title">Alerts by type</h2>
+    <p class="panel-sub">Last 30 days · {{ alertsTotal() }} {{ alertsTotal() === 1 ? 'alert' : 'alerts' }}</p>
+
+    @if (alerts().length) {
+      <div class="vbars chart-box">
+        @for (a of alerts(); track a.label) {
+          <div class="vbar" role="img" [attr.aria-label]="a.label + ': ' + a.value + (a.value === 1 ? ' alert' : ' alerts')">
+            <!-- the value sits on top of its bar, so 0 stays on the baseline -->
+            <div class="vbar-track">
+              <strong class="vbar-value">{{ a.value }}</strong>
+              <div class="vbar-fill" [style.height]="'calc((100% - 2.75rem) * ' + a.width / 100 + ')'" [style.background]="a.bar"></div>
+            </div>
+            <span class="vbar-label">{{ a.label }}</span>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="chart-empty">No alert data available.</p>
+    }
+  </section>
+</div>

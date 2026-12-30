@@ -1,0 +1,26 @@
+<dialog #dialog class="sheet-dialog confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message"
+        (close)="onClose()" (click)="onBackdrop($event)">
+  @if (confirm.request(); as q) {
+    <div class="sheet-head">
+      <span class="sheet-icon" [class.danger]="q.tone !== 'primary'" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          @if (q.tone === 'primary') {
+            <circle cx="12" cy="12" r="9" /><path d="M8.5 12.5l2.5 2.5 4.5-5" />
+          } @else {
+            <path d="M12 3.5L2.5 20h19z" /><path d="M12 10v4.5" /><path d="M12 17.3v.2" />
+          }
+        </svg>
+      </span>
+      <div class="sheet-heading">
+        <h2 id="confirm-title" class="sheet-title">{{ q.title }}</h2>
+        <p id="confirm-message" class="sheet-sub">{{ q.message }}</p>
+      </div>
+    </div>
+    <div class="sheet-actions confirm-actions">
+      <button type="button" class="btn-ghost" (click)="confirm.answer(false)">{{ q.cancelText ?? 'Cancel' }}</button>
+      <button type="button" class="btn-main" [class.danger]="q.tone !== 'primary'" (click)="confirm.answer(true)" autofocus>
+        {{ q.confirmText ?? 'Confirm' }}
+      </button>
+    </div>
+  }
+</dialog>

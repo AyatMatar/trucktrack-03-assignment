@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, Subject, debounceTime, finalize } from 'rxjs';
 import { ZoneService } from '../../../core/services/zone.service';
@@ -6,20 +8,36 @@ import { ZoneRequest, ZoneResponse, ZoneType } from '../../../core/models/zone.m
 import { ZoneMap } from '../../../shared/zone-map/zone-map';
 import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerResponse } from '../../../core/models/customer.models';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
+import { pageList } from '../../../shared/paging';
 
 @Component({
-  imports: [ReactiveFormsModule, ZoneMap,FormsModule],
+  imports: [ReactiveFormsModule, ZoneMap, FormsModule, DecimalPipe, RouterLink],
   selector: 'app-zones',
-  styleUrl: './zones.css',
+  styleUrls: [
+    '../../../shared/styles/admin-page.css',
+    '../../../shared/styles/admin-dialog.css',
+    './zones.css',
+  ],
   templateUrl: './zones.html',
 })
 export class Zones implements OnInit {
   private readonly toast = inject(ToastService);
+  private readonly confirmService = inject(ConfirmService);
   private readonly zoneService = inject(ZoneService);
   private readonly fb = inject(FormBuilder);
 private readonly customerService = inject(CustomerService);
+  private readonly formDialog = viewChild<ElementRef<HTMLDialogElement>>('formDialog');
+  readonly formError = signal('');
+
+  readonly typeTabs: { value: '' | ZoneType; label: string }[] = [
+    { value: '', label: 'All' },
+    { value: 'Delivery', label: 'Delivery' },
+    { value: 'Warehouse', label: 'Warehouse' },
+    { value: 'Restricted', label: 'Restricted' },
+  ];
 readonly search = signal('');
   readonly typeFilter = signal('');
   readonly customerFilter = signal<number | null>(null);
@@ -39,6 +57,12 @@ readonly search = signal('');
 
   showForm = signal(false);
   editingZoneId = signal<number | null>(null);
+
+  readonly pages = computed(() => pageList(this.currentPage(), this.totalPages()));
+  readonly from = computed(() =>
+    this.totalCount() === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1,
+  );
+  readonly to = computed(() => Math.min(this.currentPage() * this.pageSize(), this.totalCount()));
 
   readonly form = this.fb.group({
     name: this.fb.nonNullable.control('', [
@@ -62,6 +86,15 @@ readonly search = signal('');
     radiusMeters: this.fb.control<number | null>(null, [
       Validators.required,
     ]),
+  });
+
+  // edit popup: the zone as it was opened, so Save is off until something changes
+  private readonly initialZone = signal<string | null>(null);
+  private readonly formValue = toSignal(this.form.valueChanges);
+
+  hasChanges = computed(() => {
+    this.formValue();
+    return this.editingZoneId() === null || JSON.stringify(this.form.getRawValue()) !== this.initialZone();
   });
     constructor() {
     this.search$
@@ -140,13 +173,43 @@ readonly search = signal('');
   openCreateForm(): void {
     this.editingZoneId.set(null);
     this.form.reset();
+    this.formError.set('');
     this.showForm.set(true);
+    this.formDialog()?.nativeElement.showModal();
   }
 
   cancelForm(): void {
     this.showForm.set(false);
     this.editingZoneId.set(null);
+    this.formError.set('');
     this.form.reset();
+    const dialog = this.formDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+  }
+
+  // A click on the dark backdrop closes the popup.
+  onDialogClick(event: MouseEvent): void {
+    if (event.target === this.formDialog()?.nativeElement) this.cancelForm();
+  }
+
+  sortIcon(col: string): string {
+    if (this.sortBy() !== col) return 'bi bi-arrow-down-up';
+    return this.sortDescending() ? 'bi bi-arrow-down' : 'bi bi-arrow-up';
+  }
+
+  typeColor(type: ZoneType): string {
+    return type === 'Delivery' ? 'green' : type === 'Warehouse' ? 'blue' : 'red';
+  }
+
+  customerName(id: number): string {
+    return this.customers().find((c) => c.id === id)?.name ?? 'Customer #' + id;
+  }
+
+  goTo(page: number): void {
+    if (page !== this.currentPage() && !this.loading() && !this.saving()) {
+      this.currentPage.set(page);
+      this.loadZones();
+    }
   }
 
   editZone(zone: ZoneResponse): void {
@@ -161,8 +224,11 @@ readonly search = signal('');
       longitude: zone.longitude,
       radiusMeters: zone.radiusMeters,
     });
+    this.initialZone.set(JSON.stringify(this.form.getRawValue()));
 
+    this.formError.set('');
     this.showForm.set(true);
+    this.formDialog()?.nativeElement.showModal();
   }
 
   onCenterPicked(center: {
@@ -179,6 +245,8 @@ readonly search = signal('');
 }
 
   saveZone(): void {
+    if (!this.hasChanges()) return;
+
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
@@ -192,12 +260,12 @@ readonly search = signal('');
       values.radiusMeters === null ||
       values.radiusMeters <= 0
     ) {
-      this.toast.error('Select a location and enter a positive radius.');
+      this.formError.set('Select a location on the map and enter a positive radius.');
       return;
     }
 
     if (values.type === 'Delivery') {
-      this.toast.error('Delivery zones must be managed from the customer page.');
+      this.formError.set('Delivery zones must be managed from the customer page.');
       return;
     }
 
@@ -227,19 +295,16 @@ readonly search = signal('');
           this.loadZones();
         },
         error: () => {
-          this.toast.error(
-            id === null
-              ? 'Failed to create zone.'
-              : 'Failed to update zone.'
-          );
+          // Shown inside the popup, a toast would sit behind it.
+          this.formError.set(id === null ? 'Failed to create zone.' : 'Failed to update zone.');
         },
       });
   }
 
-  deleteZone(zone: ZoneResponse): void {
+  async deleteZone(zone: ZoneResponse): Promise<void> {
     if (this.saving() || zone.type === 'Delivery') return;
 
-    if (!confirm(`Delete ${zone.name}?`)) return;
+    if (!(await this.confirmService.ask({ title: 'Delete zone', message: `Delete ${zone.name}? This cannot be undone.`, confirmText: 'Delete' }))) return;
 
     this.saving.set(true);
 

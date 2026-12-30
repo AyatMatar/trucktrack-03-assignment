@@ -1,10 +1,20 @@
-import { Component , DestroyRef, OnInit, inject, signal} from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { finalize } from 'rxjs';
-import { RouterLink } from '@angular/router';
+import { Subscription, debounceTime, finalize } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import {
   TripListResponse,
@@ -21,11 +31,18 @@ import { TruckService } from '../../../core/services/truck.service';
 import { DriverResponse } from '../../../core/models/user.models';
 import { UserService } from '../../../core/services/user.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { pageList } from '../../../shared/paging';
+import { Reports } from '../reports/reports';
 
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, RouterLink],
+  imports: [ReactiveFormsModule, DatePipe, RouterLink, Reports],
   selector: 'app-trips',
-  styleUrl: './trips.css',
+  styleUrls: [
+    '../../../shared/styles/admin-page.css',
+    '../../../shared/styles/admin-filters.css',
+    '../../../shared/styles/admin-dialog.css',
+    './trips.css',
+  ],
   templateUrl: './trips.html',
 })
 export class Trips implements OnInit {
@@ -36,6 +53,20 @@ export class Trips implements OnInit {
   private readonly userService = inject(UserService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly exportDialog = viewChild<ElementRef<HTMLDialogElement>>('exportDialog');
+  private readonly reports = viewChild(Reports);
+
+  constructor() {
+    // /admin/reports sends the user here with ?export=1: open the export popup straight away
+    afterNextRender(() => {
+      if (this.route.snapshot.queryParamMap.has('export')) {
+        this.openExport();
+        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+      }
+    });
+  }
 
   readonly trips = signal<TripListResponse[]>([]);
   readonly customers = signal<CustomerResponse[]>([]);
@@ -65,6 +96,30 @@ export class Trips implements OnInit {
     'Cancelled',
   ];
 
+  readonly statusTabs: { value: TripStatus | ''; label: string }[] = [
+    { value: '', label: 'All' },
+    ...this.statuses.map((value) => ({ value, label: this.statusLabel(value) })),
+  ];
+
+  readonly columns: { key: TripSortBy; label: string }[] = [
+    { key: 'reference', label: 'Reference' },
+    { key: 'customerName', label: 'Customer' },
+    { key: 'driverName', label: 'Driver' },
+    { key: 'truckPlateNumber', label: 'Truck' },
+    { key: 'plannedStart', label: 'Start (UTC)' },
+    { key: 'expectedArrival', label: 'Arrival (UTC)' },
+    { key: 'status', label: 'Status' },
+  ];
+
+  readonly from = computed(() =>
+    this.totalCount() === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1,
+  );
+  readonly to = computed(() =>
+    Math.min(this.currentPage() * this.pageSize(), this.totalCount()),
+  );
+
+  readonly pages = computed(() => pageList(this.currentPage(), this.totalPages()));
+
   readonly sortBy = signal<TripSortBy>('plannedStart');
   readonly sortDescending = signal(true);
 
@@ -78,9 +133,42 @@ export class Trips implements OnInit {
     toDate: this.fb.nonNullable.control(''),
   });
 
-  private appliedFilters = this.form.getRawValue();
+  // Filters the list is showing now.
+  private readonly applied = signal(this.form.getRawValue());
+  private loadSub?: Subscription;
+
+  readonly filtersOpen = signal(false);
+
+  // The extra filters in use, shown as chips under the search.
+  readonly chips = computed(() => {
+    const f = this.applied();
+    const list: { key: 'customerId' | 'driverId' | 'truckId' | 'dates'; label: string }[] = [];
+    if (f.customerId !== null) {
+      list.push({ key: 'customerId', label: 'Customer: ' + (this.customers().find((c) => c.id === f.customerId)?.name ?? f.customerId) });
+    }
+    if (f.driverId !== null) {
+      list.push({ key: 'driverId', label: 'Driver: ' + (this.drivers().find((d) => d.id === f.driverId)?.fullName ?? f.driverId) });
+    }
+    if (f.truckId !== null) {
+      list.push({ key: 'truckId', label: 'Truck: ' + (this.trucks().find((t) => t.id === f.truckId)?.plateNumber ?? f.truckId) });
+    }
+    if (f.fromDate || f.toDate) {
+      list.push({ key: 'dates', label: 'Dates: ' + this.shortDate(f.fromDate) + ' – ' + this.shortDate(f.toDate) });
+    }
+    return list;
+  });
+
+  readonly hasAnyFilter = computed(() => {
+    const f = this.applied();
+    return this.chips().length > 0 || f.searchTerm.trim() !== '' || f.status !== '';
+  });
 
   ngOnInit(): void {
+    // Every change filters the list on its own, no Apply button.
+    this.form.valueChanges
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyFilters());
+
     this.loadTrips();
     this.loadCustomers();
     this.loadTrucks();
@@ -88,8 +176,6 @@ export class Trips implements OnInit {
   }
 
   applyFilters(): void {
-    if (this.loading()) return;
-
     this.filterError.set('');
 
     const values = this.form.getRawValue();
@@ -113,16 +199,33 @@ export class Trips implements OnInit {
       return;
     }
 
-    this.appliedFilters = values;
+    if (JSON.stringify(values) === JSON.stringify(this.applied())) return;
+
+    this.applied.set(values);
     this.currentPage.set(1);
     this.loadTrips();
   }
 
   resetFilters(): void {
-    if (this.loading()) return;
-
     this.form.reset();
     this.applyFilters();
+  }
+
+  removeChip(key: 'customerId' | 'driverId' | 'truckId' | 'dates'): void {
+    if (key === 'dates') {
+      this.form.patchValue({ fromDate: '', toDate: '' });
+    } else {
+      this.form.controls[key].setValue(null);
+    }
+  }
+
+  private shortDate(value: string): string {
+    if (!value) return '…';
+    return new Date(value + 'T00:00:00Z').toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
   }
 
   changeSort(field: TripSortBy): void {
@@ -137,6 +240,50 @@ export class Trips implements OnInit {
 
     this.currentPage.set(1);
     this.loadTrips();
+  }
+
+  setStatus(status: TripStatus | ''): void {
+    this.form.controls.status.setValue(status);
+    this.applyFilters();
+  }
+
+  statusColor(status: TripStatus): string {
+    const colors: Record<TripStatus, string> = {
+      Planned: '',
+      Dispatched: 'sky',
+      InTransit: 'blue',
+      Delivered: 'orange',
+      Completed: 'green',
+      Cancelled: 'red',
+    };
+    return colors[status];
+  }
+
+  statusLabel(status: TripStatus): string {
+    return status === 'InTransit' ? 'In transit' : status;
+  }
+
+  openExport(): void {
+    const { fromDate, toDate } = this.applied();
+    this.reports()?.setRange(fromDate, toDate);
+    this.exportDialog()?.nativeElement.showModal();
+  }
+
+  closeExport(): void {
+    const dialog = this.exportDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+  }
+
+  // A click on the dark backdrop closes the popup.
+  onExportClick(event: MouseEvent): void {
+    if (event.target === this.exportDialog()?.nativeElement) this.closeExport();
+  }
+
+  goTo(page: number): void {
+    if (page !== this.currentPage() && page >= 1 && page <= this.totalPages() && !this.loading()) {
+      this.currentPage.set(page);
+      this.loadTrips();
+    }
   }
 
   previousPage(): void {
@@ -204,12 +351,13 @@ export class Trips implements OnInit {
   }
 
   loadTrips(): void {
-    if (this.loading()) return;
+    // A newer request replaces one still running.
+    this.loadSub?.unsubscribe();
 
     this.loading.set(true);
     this.error.set('');
 
-    const values = this.appliedFilters;
+    const values = this.applied();
 
     const query: TripListQuery = {
       page: this.currentPage(),
@@ -225,7 +373,7 @@ export class Trips implements OnInit {
       sortDescending: this.sortDescending(),
     };
 
-    this.tripService
+    this.loadSub = this.tripService
       .getAll(query)
       .pipe(
         finalize(() => this.loading.set(false)),
@@ -288,7 +436,8 @@ export class Trips implements OnInit {
         },
       });
   }
-    private loadDrivers(): void {
+
+  private loadDrivers(): void {
     this.userService
       .getDrivers()
       .pipe(takeUntilDestroyed(this.destroyRef))

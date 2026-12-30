@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
@@ -12,7 +12,7 @@ import { ToastService } from '../../../core/services/toast.service';
   selector: 'app-reports',
   imports: [ReactiveFormsModule],
   templateUrl: './reports.html',
-  styleUrl: './reports.css',
+  styleUrls: ['../../../shared/styles/admin-dialog.css', './reports.css'],
 })
 export class Reports {
   private readonly toast = inject(ToastService);
@@ -22,11 +22,21 @@ export class Reports {
 
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly format = signal<ReportFormat>('Excel');
+
+  readonly exported = output<void>();
+  readonly cancelled = output<void>();
 
   readonly form = this.fb.nonNullable.group({
     from: ['', Validators.required],
     to: ['', Validators.required],
   });
+
+  // Opens with the dates the trips list is filtered by, if any.
+  setRange(from: string, to: string): void {
+    this.error.set('');
+    this.form.reset({ from, to });
+  }
 
   exportReport(format: ReportFormat): void {
     if (this.loading()) {
@@ -48,6 +58,7 @@ export class Reports {
       return;
     }
 
+    this.format.set(format);
     this.loading.set(true);
 
     this.reportService
@@ -65,9 +76,11 @@ export class Reports {
 
           this.downloadFile(file, fileName);
           this.toast.success(`${format} report downloaded.`);
+          this.exported.emit();
         },
         error: () => {
-          this.toast.error('Failed to export the trip report. Please try again.');
+          // Shown inside the popup, a toast would sit behind it.
+          this.error.set('Failed to export the trip report. Please try again.');
         },
       });
   }

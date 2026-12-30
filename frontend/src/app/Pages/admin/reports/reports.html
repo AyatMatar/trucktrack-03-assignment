@@ -1,71 +1,37 @@
-<h1 class="h3 mb-3">Trip Reports</h1>
-
-<div class="card">
-  <div class="card-header">
-    <h5 class="card-title mb-0">Export Trip Report</h5>
+<div class="sheet-head">
+  <span class="sheet-icon" aria-hidden="true"><i class="bi bi-file-earmark-arrow-down"></i></span>
+  <div class="sheet-heading">
+    <h2 id="export-title" class="sheet-title">Export trip report</h2>
+    <p class="sheet-sub">Every trip in the date range, with times, distance and alerts. Dates are in UTC.</p>
   </div>
-
-  <div class="card-body">
-    <p class="text-muted">
-      Select a date range and export the trip report to Excel or PDF.
-    </p>
-
-    <form [formGroup]="form">
-      <div class="row">
-        <div class="col-md-6 mb-3">
-          <label for="from" class="form-label">From Date</label>
-          <input
-            id="from"
-            type="date"
-            class="form-control"
-            formControlName="from"
-          />
-        </div>
-
-        <div class="col-md-6 mb-3">
-          <label for="to" class="form-label">To Date</label>
-          <input
-            id="to"
-            type="date"
-            class="form-control"
-            formControlName="to"
-          />
-        </div>
-      </div>
-
-      <p class="text-muted">All dates are in UTC.</p>
-
-      @if (error()) {
-        <div class="alert alert-danger" role="alert">
-          {{ error() }}
-        </div>
-      }
-
-      <div class="d-flex flex-wrap gap-2">
-        <button
-          type="button"
-          class="btn btn-success"
-          [disabled]="loading()"
-          (click)="exportReport('Excel')"
-        >
-          Export Excel
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-danger"
-          [disabled]="loading()"
-          (click)="exportReport('Pdf')"
-        >
-          Export PDF
-        </button>
-      </div>
-
-      @if (loading()) {
-        <div class="mt-3 text-muted">
-          Generating report...
-        </div>
-      }
-    </form>
-  </div>
+  <button type="button" class="close-btn" aria-label="Close" (click)="cancelled.emit()">
+    <i class="bi bi-x-lg" aria-hidden="true"></i>
+  </button>
 </div>
+
+<form class="sheet-form" [formGroup]="form" novalidate>
+  <div class="field">
+    <label for="reportFrom">From</label>
+    <input id="reportFrom" type="date" formControlName="from" />
+  </div>
+
+  <div class="field">
+    <label for="reportTo">To</label>
+    <input id="reportTo" type="date" formControlName="to" />
+  </div>
+
+  @if (error()) {
+    <p class="form-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ error() }}</p>
+  }
+
+  <div class="sheet-actions">
+    <button type="button" class="btn-ghost" [disabled]="loading()" (click)="exportReport('Excel')">
+      <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+      {{ loading() && format() === 'Excel' ? 'Generating...' : 'Export Excel' }}
+    </button>
+    <button type="button" class="btn-main" [disabled]="loading()" (click)="exportReport('Pdf')">
+      <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+      {{ loading() && format() === 'Pdf' ? 'Generating...' : 'Export PDF' }}
+    </button>
+  </div>
+</form>

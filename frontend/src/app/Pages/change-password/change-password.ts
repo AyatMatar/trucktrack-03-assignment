@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -20,11 +21,28 @@ export class ChangePassword {
   private router = inject(Router);
 
   loading = signal(false);
+  showCurrent = signal(false);
+  showNew = signal(false);
+  // shown inside the panel, like the login page
+  formError = signal('');
 
   form = this.fb.nonNullable.group({
     currentPassword: ['', Validators.required],
     newPassword: ['', [Validators.required, Validators.minLength(8)]],
   });
+
+  // live checklist under the new password
+  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  longEnough = computed(() => (this.values().newPassword ?? '').length >= 8);
+  different = computed(() => {
+    const { currentPassword, newPassword } = this.values();
+    return !!newPassword && newPassword !== currentPassword;
+  });
+
+  logout(): void {
+    this.auth.logout();
+    this.router.navigateByUrl('/login');
+  }
 
   submit(): void {
     if (this.form.invalid) {
@@ -34,11 +52,12 @@ export class ChangePassword {
 
     const { currentPassword, newPassword } = this.form.getRawValue();
     if (currentPassword === newPassword) {
-      this.toast.error('The new password must be different from the current password.');
+      this.formError.set('The new password must be different from the current password.');
       return;
     }
 
     this.loading.set(true);
+    this.formError.set('');
 
     this.accountService
       .changePassword({ currentPassword, newPassword })
@@ -51,8 +70,7 @@ export class ChangePassword {
           this.router.navigateByUrl('/login');
         },
         error: (err) => {
-          console.log(err);
-          this.toast.error(
+          this.formError.set(
             err.status === 400
               ? 'Check your current password and try again.'
               : 'Could not change the password. Please try again.',

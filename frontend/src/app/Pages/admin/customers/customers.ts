@@ -1,4 +1,4 @@
-import { Component , OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { debounceTime, finalize, Observable, Subject  } from 'rxjs';
 import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerResponse } from '../../../core/models/customer.models';
@@ -7,18 +7,26 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
+import { pageList } from '../../../shared/paging';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink,FormsModule],
   selector: 'app-customers',
-  styleUrl: './customers.css',
+  styleUrls: [
+    '../../../shared/styles/admin-page.css',
+    '../../../shared/styles/admin-dialog.css',
+    './customers.css',
+  ],
   templateUrl: './customers.html',
 })
 export class Customers implements OnInit {
    private readonly toast = inject(ToastService);
+   private readonly confirmService = inject(ConfirmService);
    private readonly customerService = inject(CustomerService);
 
    private readonly fb = inject(FormBuilder);
+   private readonly formDialog = viewChild<ElementRef<HTMLDialogElement>>('formDialog');
 
 showForm = signal(false);
 editingCustomerId = signal<number | null>(null);
@@ -38,6 +46,20 @@ readonly form = this.fb.nonNullable.group({
   loading = signal(false);
   error = signal('');
 saving = signal(false);
+  readonly formError = signal('');
+
+  readonly columns = [
+    { key: 'name', label: 'Customer' },
+    { key: 'email', label: 'Email' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'isactive', label: 'Status' },
+  ];
+
+  readonly pages = computed(() => pageList(this.currentPage(), this.totalPages()));
+  readonly from = computed(() =>
+    this.totalCount() === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1,
+  );
+  readonly to = computed(() => Math.min(this.currentPage() * this.pageSize(), this.totalCount()));
 
   readonly search = signal('');
   readonly sortBy = signal('name');
@@ -67,14 +89,40 @@ saving = signal(false);
 openCreateForm(): void {
   this.editingCustomerId.set(null);
   this.form.reset();
+  this.formError.set('');
   this.showForm.set(true);
+  this.formDialog()?.nativeElement.showModal();
 }
 
 cancelForm(): void {
   this.showForm.set(false);
   this.editingCustomerId.set(null);
+  this.formError.set('');
   this.form.reset();
+  const dialog = this.formDialog()?.nativeElement;
+  if (dialog?.open) dialog.close();
 }
+
+  // A click on the dark backdrop closes the popup.
+  onDialogClick(event: MouseEvent): void {
+    if (event.target === this.formDialog()?.nativeElement) this.cancelForm();
+  }
+
+  initials(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('');
+  }
+
+  goTo(page: number): void {
+    if (page !== this.currentPage() && !this.loading() && !this.saving()) {
+      this.currentPage.set(page);
+      this.loadCustomers();
+    }
+  }
 editCustomer(customer: CustomerResponse): void {
   this.editingCustomerId.set(customer.id);
 
@@ -84,7 +132,9 @@ editCustomer(customer: CustomerResponse): void {
   phone: customer.phone,
   isActive: customer.isActive,
 });
+  this.formError.set('');
   this.showForm.set(true);
+  this.formDialog()?.nativeElement.showModal();
 }
 saveCustomer(): void {
   if (this.form.invalid || this.saving()) {
@@ -116,18 +166,17 @@ const request: Observable<CustomerResponse | void> = id === null
         this.loadCustomers();
       },
       error: () => {
-       this.toast.error(
-  id === null
-    ? 'Failed to create customer.'
-    : 'Failed to update customer.'
-);
+        // Shown inside the popup, a toast would sit behind it.
+        this.formError.set(
+          id === null ? 'Failed to create customer.' : 'Failed to update customer.',
+        );
       },
     });
 }
-deactivateCustomer(customer: CustomerResponse): void {
+async deactivateCustomer(customer: CustomerResponse): Promise<void> {
   if (this.saving()) return;
 
-  if (!confirm(`Deactivate ${customer.name}?`)) return;
+  if (!(await this.confirmService.ask({ title: 'Deactivate customer', message: `Deactivate ${customer.name}? It can no longer be chosen for new trips.`, confirmText: 'Deactivate' }))) return;
 
   this.saving.set(true);
 
@@ -145,10 +194,10 @@ deactivateCustomer(customer: CustomerResponse): void {
       },
     });
 }
-deleteCustomer(customer: CustomerResponse): void {
+async deleteCustomer(customer: CustomerResponse): Promise<void> {
   if (this.saving()) return;
 
-  if (!confirm(`Delete ${customer.name}?`)) return;
+  if (!(await this.confirmService.ask({ title: 'Delete customer', message: `Delete ${customer.name}? This cannot be undone.`, confirmText: 'Delete' }))) return;
 
   this.saving.set(true);
 

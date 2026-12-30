@@ -1,0 +1,190 @@
+/* the new user form, shown in the popup on the users page */
+
+:host {
+  display: block;
+  color: #0b1730;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+:host *,
+:host *::before,
+:host *::after {
+  box-sizing: border-box;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1.5rem 1.5rem 1.1rem;
+}
+
+.sheet-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #0b1730;
+  color: #8fb6ff;
+  font-size: 1.3rem;
+}
+
+.sheet-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-title {
+  margin: 0;
+  color: #0b1730;
+  font: 700 1.4rem 'Poppins', 'Inter', sans-serif;
+}
+
+.sheet-sub {
+  margin: 0.25rem 0 0;
+  color: #5b6b85;
+  font-size: 0.875rem;
+}
+
+.close-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e2e8f4;
+  border-radius: 10px;
+  background: #fff;
+  color: #5b6b85;
+  cursor: pointer;
+}
+
+.close-btn:hover {
+  border-color: #8fb6ff;
+  color: #2166f3;
+}
+
+.sheet-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0.25rem 1.5rem 1.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.field.wide,
+.sheet-actions {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  height: 46px;
+  padding: 0 0.9rem;
+  border: 1px solid #d5ddeb;
+  border-radius: 12px;
+  background: #fff;
+  color: #0b1730;
+  font: 400 0.9rem 'Inter', sans-serif;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: #2166f3;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(33, 102, 243, 0.15);
+}
+
+.field input.ng-touched.ng-invalid {
+  border-color: #d23b4b;
+}
+
+.field-error {
+  color: #b42332;
+  font-size: 0.8rem;
+}
+
+.form-error {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #f5c2c7;
+  border-radius: 12px;
+  background: #fdecee;
+  color: #b42332;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eef2f8;
+}
+
+.btn-ghost,
+.btn-main {
+  min-height: 46px;
+  padding: 0 1.3rem;
+  border-radius: 999px;
+  font: 600 0.9rem 'Inter', sans-serif;
+  cursor: pointer;
+}
+
+.btn-ghost {
+  border: 1px solid #e2e8f4;
+  background: #fff;
+  color: #0b1730;
+}
+
+.btn-ghost:hover {
+  border-color: #8fb6ff;
+}
+
+.btn-main {
+  border: 0;
+  background: #2166f3;
+  color: #fff;
+}
+
+.btn-main:hover:not(:disabled) {
+  background: #1550c8;
+}
+
+.btn-main:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+@media (max-width: 575.98px) {
+  .sheet-form {
+    grid-template-columns: 1fr;
+  }
+
+  .sheet-actions {
+    flex-direction: column-reverse;
+  }
+}
