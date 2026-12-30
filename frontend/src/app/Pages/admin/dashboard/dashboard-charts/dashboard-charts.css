@@ -1,48 +1,297 @@
-.chart-card {
-  height: 100%;
-  border: 1px solid #e9ecef;
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
-}
+/* same panels and charts as the driver dashboard */
 
-.chart-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.chart-title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #212529;
-}
-
-.chart-period {
-  flex-shrink: 0;
-  font-size: 0.78rem;
-  color: #6c757d;
-}
-
-.chart-wrap {
-  position: relative;
-  height: 280px;
-}
-
-.chart-canvas {
+:host {
   display: block;
 }
 
-.chart-empty {
-  margin: 2.5rem 0;
-  text-align: center;
-  color: #6c757d;
+/* wide screens: the three charts side by side; the line chart gets the most room */
+.chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1.75rem;
 }
 
-@media (max-width: 575.98px) {
-  .chart-wrap {
-    height: 240px;
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 2rem;
+  border: 1px solid #e2e8f4;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: #0b1730;
+  text-align: center;
+}
+
+.panel-title {
+  margin: 0;
+  color: #0b1730;
+  font: 600 1.35rem 'Poppins', 'Inter', sans-serif;
+}
+
+.panel-sub {
+  margin: 0.4rem 0 1.5rem;
+  color: #4a5568;
+}
+
+/* both chart panels share a height: keep each chart in the middle of its panel */
+.panel > .chart-box {
+  margin-block: auto;
+}
+
+.chart-box {
+  position: relative;
+}
+
+.donut {
+  width: min(100%, 300px);
+  margin-inline: auto;
+}
+
+.donut svg,
+.line-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.tick {
+  stroke: #8fb6ff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.arc,
+.arc-rest {
+  fill: none;
+  stroke-width: 55;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.2s;
+}
+
+.arc {
+  stroke: #2166f3;
+}
+
+.arc-rest {
+  stroke: transparent;
+  pointer-events: stroke;
+}
+
+.arc:hover,
+.arc:focus-visible {
+  opacity: 0.85;
+}
+
+.arc-rest:focus-visible,
+.hit:focus-visible {
+  stroke: #4d8dff;
+  stroke-width: 2;
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donut-center strong {
+  font: 800 2.4rem 'Poppins', 'Inter', sans-serif;
+}
+
+.donut-center span {
+  color: #4a5568;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: #2166f3;
+}
+
+.swatch.late {
+  border: 1px solid #8fb6ff;
+  background: repeating-linear-gradient(90deg, #8fb6ff 0 2px, #fff 2px 4px);
+}
+
+.line-chart {
+  margin-top: 1rem;
+}
+
+.grid-line {
+  stroke: #e8edf5;
+}
+
+.axis-text {
+  fill: #4a5568;
+  font: 13px 'Inter', sans-serif;
+}
+
+.line {
+  fill: none;
+  stroke: #2166f3;
+  stroke-width: 2.5;
+}
+
+.dot {
+  fill: #2166f3;
+  stroke: #fff;
+  stroke-width: 2;
+  transition: r 0.15s;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background: #0b1730;
+  box-shadow: 0 12px 28px -12px rgba(11, 23, 48, 0.6);
+  color: #dbe6ff;
+  font-size: 0.85rem;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 14px));
+}
+
+.tip strong {
+  display: block;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+/* the browser moves the truck on its own (transform + opacity), so the page does no work per frame */
+.truck {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 30px;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+.truck svg {
+  display: block;
+}
+
+.truck-body { fill: #2166f3; }
+.truck-cab { fill: #1747b8; }
+.truck-wheel { fill: #0b1730; stroke: #fff; stroke-width: 1.5; }
+
+/* alerts by type: a bar chart, one bar per type */
+.vbars {
+  display: flex;
+  justify-content: center;
+}
+
+.vbar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 8rem;
+}
+
+/* one shared baseline under the bars; the value rides on top of each bar */
+.vbar-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+  height: 15rem;
+  border-bottom: 2px solid #e2e8f4;
+}
+
+.vbar-value {
+  font: 800 1.75rem/1 'Poppins', 'Inter', sans-serif;
+}
+
+.vbar-fill {
+  width: 1.75rem;
+  border-radius: 10px 10px 0 0;
+  transition: height 0.6s ease;
+}
+
+.vbar-label {
+  color: #4a5568;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.chart-empty {
+  margin: 2rem 0;
+  color: #4a5568;
+}
+
+/* medium screens: the line chart on its own row, the other two under it */
+@media (max-width: 1399.98px) {
+  .chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trips {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  /* keep the line chart at its normal size on the wide row */
+  .trips > .chart-box {
+    width: min(100%, 36rem);
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .panel {
+    padding: 1.5rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vbar-fill {
+    transition: none;
   }
 }

@@ -1,5 +1,27 @@
-<h1 class="h3 mb-3">Dashboard</h1>
+<div class="dash-main">
+  <header class="dash-head">
+    <div class="title-wrap">
+      <span class="title-icon" aria-hidden="true"><i class="bi bi-graph-up"></i></span>
+      <h1 class="dash-title">Dashboard</h1>
+    </div>
+    <span class="dash-month"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ today | date: 'EEEE, MMM d' }}</span>
+  </header>
 
-<app-kpi-cards />
-
-<app-dashboard-charts />
+  @if (error()) {
+    <div class="dash-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="retry-btn" (click)="load()">Retry</button>
+    </div>
+  } @else if (loading()) {
+    <div class="skel-grid" aria-busy="true">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="shimmer skel-stat"></div>
+      }
+      <div class="shimmer skel-chart"></div>
+      <div class="shimmer skel-chart"></div>
+    </div>
+  } @else if (kpis(); as k) {
+    <app-kpi-cards [kpis]="k" />
+    <app-dashboard-charts [kpis]="k" />
+  }
+</div>
