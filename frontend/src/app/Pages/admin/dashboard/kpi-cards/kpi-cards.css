@@ -62,14 +62,24 @@
   font-weight: 600;
 }
 
-/* four in a row: smaller icon and number so the text keeps its room */
-@media (min-width: 1600px) {
+/* four in a row: the number sits above its label, next to a smaller icon */
+@media (min-width: 1200px) {
   .kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 
   .kpi {
-    gap: 1rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: 1rem;
+    row-gap: 0.35rem;
+    padding: 1.25rem;
+  }
+
+  .kpi-icon {
+    grid-row: span 2;
   }
 
   .kpi-icon {
@@ -80,6 +90,24 @@
 
   .kpi-value {
     font-size: 2.25rem;
+  }
+}
+
+/* narrow screens with four in a row: a bit smaller so long values like 86.7% still fit */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .kpi {
+    column-gap: 0.75rem;
+    padding: 1.1rem;
+  }
+
+  .kpi-icon {
+    width: 50px;
+    height: 50px;
+    font-size: 1.25rem;
+  }
+
+  .kpi-value {
+    font-size: 1.85rem;
   }
 }
 
