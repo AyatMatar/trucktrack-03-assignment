@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { MyTrip, MyTripsService } from '../../core/services/my-trip.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ProfileService } from '../../core/services/profile.service';
 import { TRIP_STATUS_VIEW } from './trip-status';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -19,10 +20,12 @@ export class MyTrips implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly service = inject(MyTripsService);
   private readonly auth = inject(AuthService);
+  private readonly profileService = inject(ProfileService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly addedLinks: HTMLLinkElement[] = [];
 
+  readonly userName = signal('');
   readonly trips = signal<MyTrip[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -75,7 +78,22 @@ export class MyTrips implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
+    this.loadUserName();
     this.load();
+  }
+
+  // the name of the signed in user, shown at the top of the page
+  private loadUserName(): void {
+    this.profileService.getMyProfile().subscribe({
+      next: (profile) => this.userName.set(profile.fullName),
+      error: () => this.userName.set(''), // the trips still work without the name
+    });
+  }
+
+  // remove the token, then go to login
+  logout(): void {
+    this.auth.logout();
+    this.router.navigateByUrl('/login');
   }
 
   ngOnDestroy(): void {

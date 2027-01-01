@@ -1,6 +1,16 @@
 <div class="driver-page">
   <main class="driver-main">
     <section class="trips" aria-labelledby="trips-title">
+      <div class="user-bar">
+        <p class="welcome">
+          Welcome@if (userName()) {, <strong>{{ userName() }}</strong>}
+        </p>
+        <button type="button" class="logout-btn" (click)="logout()">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+          Logout
+        </button>
+      </div>
+
       <div class="trips-head">
         <h1 id="trips-title" class="trips-title">Your trips</h1>
 
