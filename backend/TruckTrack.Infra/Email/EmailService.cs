@@ -32,6 +32,27 @@ public class EmailService(IOptions<EmailSettings> options, ILogger<EmailService>
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
     }
+    public async Task SendPasswordResetAsync(string toEmail, string toName, string token)
+    {
+        var resetLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/reset-password?token={token}";
+
+        var body = $"""
+        <p>Hello {WebUtility.HtmlEncode(toName)},</p>
+        <p>We received a request to reset your TruckTrack password.</p>
+        <p><a href="{resetLink}">Choose a new password</a></p>
+        <p>The link works once and expires in 15 minutes. If you did not ask for it, ignore this email.</p>
+        """;
+
+        try
+        {
+            await SendAsync(toEmail, toName, "Reset your TruckTrack password", body);
+        }
+        catch (Exception ex)
+        {
+            // only log it, the user must see the same message in every case
+            logger.LogError(ex, "Failed to send the password reset email.");
+        }
+    }
     public async Task SendTripStartedAsync(Trip trip)
     {
         var trackingLink = $"{_settings.FrontendBaseUrl.TrimEnd('/')}/track/{trip.TrackingToken}";
