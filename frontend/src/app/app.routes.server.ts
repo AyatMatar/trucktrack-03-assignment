@@ -1,6 +1,8 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
+  // the token is in the link, so only the browser can read it
+  { path: 'reset-password', renderMode: RenderMode.Client },
   {
   path: 'admin/customers/:id',
   renderMode: RenderMode.Client,

@@ -6,6 +6,34 @@ export interface LoginRequest {
   password: string;
 }
 
+// what we send to POST /api/auth/register
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+// what the API returns after creating the account
+export interface RegisterResponse {
+  id: number;
+  fullName: string;
+  email: string;
+  role: UserRole;
+}
+
+// what we send to POST /api/auth/forgot-password
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+// what we send to POST /api/auth/reset-password
+export interface ResetPasswordRequest {
+  token: string;
+  password: string;
+  confirmPassword: string;
+}
+
 // what the API returns on a successful login
 export interface LoginResponse {
   token: string;

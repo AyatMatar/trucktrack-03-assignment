@@ -3,7 +3,15 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse, UserRole } from '../models/auth.models';
+import {
+  ForgotPasswordRequest,
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  RegisterResponse,
+  ResetPasswordRequest,
+  UserRole,
+} from '../models/auth.models';
 
 @Service()
 export class AuthService {
@@ -14,6 +22,18 @@ export class AuthService {
     return this.http
       .post<LoginResponse>(`${environment.apiUrl}/auth/login`, body)
       .pipe(tap((res) => this.saveSession(res))); // tap allows us to save the token.
+  }
+  // create a new account, the user signs in after it
+  register(body: RegisterRequest): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(`${environment.apiUrl}/auth/register`, body);
+  }
+  // ask for a reset link by email
+  forgotPassword(body: ForgotPasswordRequest): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${environment.apiUrl}/auth/forgot-password`, body);
+  }
+  // save the new password, the token comes from the email link
+  resetPassword(body: ResetPasswordRequest): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/reset-password`, body);
   }
   // the token info is part of every http request.
   getToken(): string | null {

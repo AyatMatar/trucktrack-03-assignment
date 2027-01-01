@@ -1,0 +1,6 @@
+/* the page look comes from change-password.css, here only the links */
+a { color: #a9bdff; text-decoration: none; }
+a:hover { color: #fff; }
+.back { display: flex; align-items: center; gap: 8px; min-height: 44px; color: #b4bed6; font: 500 14px Poppins, sans-serif; }
+.switch { margin: 20px 0 0; color: #a9b4cf; font-size: 14px; text-align: center; }
+.switch a { font-weight: 500; text-decoration: underline; }
